@@ -104,6 +104,9 @@ function ago(iso, now) {
 // Both resolve to { players }: the roster after the change, straight from the server.
 const joinGame = (gameId) => api('POST', `${gameUrl(gameId)}/join`)
 const leaveGame = (gameId) => api('DELETE', `${gameUrl(gameId)}/join`)
+// These two resolve to { players, waitlist } too.
+const joinWaitlist = (gameId) => api('POST', `${gameUrl(gameId)}/waitlist`)
+const leaveWaitlist = (gameId) => api('DELETE', `${gameUrl(gameId)}/waitlist`)
 
 // Comment calls. Each resolves to the saved comment (delete resolves to null).
 // Anyone can post, reply and edit their own; the host can pin; the author or the host can delete.
@@ -394,6 +397,7 @@ function GameView({ game: initialGame, me }) {
   const [game, setGame] = useState(initialGame)
   const [dialog, setDialog] = useState(null) // { type: 'edit' } | { type: 'remove', player }
   const [players, setPlayers] = useState(initialGame.players)
+  const [waitlist, setWaitlist] = useState(initialGame.waitlist)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState(null)
 
@@ -408,6 +412,13 @@ function GameView({ game: initialGame, me }) {
   const spotsLeft = game.maxPlayers - count
   const isFull = spotsLeft <= 0
   const joined = players.some((p) => p.id === me.id)
+  const waitPosition = waitlist.findIndex((p) => p.id === me.id) + 1 // 0 when not waiting
+  const onWaitlist = waitPosition > 0
+  // Roster and waitlist change together (someone leaving promotes the next in line).
+  const applyLists = (lists) => {
+    setPlayers(lists.players)
+    setWaitlist(lists.waitlist)
+  }
   const startsIn = startsInText(game.startsAt, now)
   const [sportBg, sportFg] = SPORT_TINTS[game.sport] ?? SPORT_TINTS.Basketball
   const miles = me.homeLocation && location.lat != null ? distanceMi(me.homeLocation, location) : null
@@ -469,10 +480,17 @@ function GameView({ game: initialGame, me }) {
     setNotice(null)
     try {
       if (joined) {
-        setPlayers((await leaveGame(game.id)).players)
+        applyLists(await leaveGame(game.id))
         setNotice({ kind: 'info', text: 'You left the game.' })
+      } else if (onWaitlist) {
+        applyLists(await leaveWaitlist(game.id))
+        setNotice({ kind: 'info', text: 'You left the waitlist.' })
+      } else if (isFull) {
+        const lists = await joinWaitlist(game.id)
+        applyLists(lists)
+        setNotice({ kind: 'success', text: `You’re #${lists.waitlist.findIndex((p) => p.id === me.id) + 1} on the waitlist. We’ll add you if a spot opens.` })
       } else {
-        setPlayers((await joinGame(game.id)).players)
+        applyLists(await joinGame(game.id))
         setNotice({ kind: 'success', text: `✅ You’re in. See you at ${startClock}.` })
       }
     } catch (err) {
@@ -484,8 +502,18 @@ function GameView({ game: initialGame, me }) {
 
   const leftText = isFull ? 'Full' : spotsLeft === 1 ? '1 spot left' : `${spotsLeft} spots left`
   const isCanceled = game.status === 'canceled'
-  const buttonDisabled = busy || isHost || ((isFull || isCanceled) && !joined)
-  const buttonLabel = isHost ? 'You’re hosting' : joined ? 'Leave game' : isCanceled ? 'Game canceled' : isFull ? 'Game full' : 'Join game'
+  const buttonDisabled = busy || isHost || (isCanceled && !joined && !onWaitlist)
+  const buttonLabel = isHost
+    ? 'You’re hosting'
+    : joined
+      ? 'Leave game'
+      : onWaitlist
+        ? 'Leave waitlist'
+        : isCanceled
+          ? 'Game canceled'
+          : isFull
+            ? 'Join waitlist'
+            : 'Join game'
   const noticeColor = notice?.kind === 'success' ? 'var(--success)' : notice?.kind === 'error' ? 'var(--error)' : 'var(--muted)'
 
   return (
@@ -629,6 +657,23 @@ function GameView({ game: initialGame, me }) {
               </div>
             </section>
 
+            {waitlist.length > 0 && (
+              <section aria-labelledby="waitlist" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <h2 id="waitlist" style={{ fontSize: 20, fontWeight: 400, letterSpacing: '0.02em' }}>
+                  Waitlist <span style={{ color: 'var(--muted)' }}>({waitlist.length})</span>
+                </h2>
+                <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                  {waitlist.map((player, i) => (
+                    <li key={player.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 16, background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--muted)', minWidth: 18 }}>{i + 1}</span>
+                      <Avatar userId={player.id} name={player.name} size={34} />
+                      <span style={{ fontSize: 15, fontWeight: 600 }}>{player.id === me.id ? `${player.name} (you)` : player.name}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
             <section aria-labelledby="thread" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <h2 id="thread" style={{ fontSize: 20, fontWeight: 400, letterSpacing: '0.02em' }}>Updates &amp; comments</h2>
               <div style={{ ...card, borderRadius: 22, overflow: 'hidden' }}>
@@ -700,7 +745,14 @@ function GameView({ game: initialGame, me }) {
                 <div style={{ width: `${Math.min(100, (count / game.maxPlayers) * 100)}%`, height: 8, borderRadius: 999, background: 'var(--ink)' }} />
               </div>
               <p role="status" style={{ margin: 0, minHeight: 22, fontSize: 15, fontWeight: 600, color: noticeColor }}>
-                {notice?.text ?? (isCanceled ? 'This game was canceled.' : isFull && !joined ? 'This game is full.' : '')}
+                {notice?.text ??
+                  (isCanceled
+                    ? 'This game was canceled.'
+                    : onWaitlist
+                      ? `You’re #${waitPosition} on the waitlist.`
+                      : isFull && !joined
+                        ? 'This game is full. Join the waitlist to get a spot if one opens.'
+                        : '')}
               </p>
               <button
                 type="button"
@@ -784,7 +836,7 @@ function GameView({ game: initialGame, me }) {
       </main>
 
       {dialog?.type === 'remove' && (
-        <RemovePlayerDialog gameId={game.id} player={dialog.player} onClose={() => setDialog(null)} onRemoved={setPlayers} />
+        <RemovePlayerDialog gameId={game.id} player={dialog.player} onClose={() => setDialog(null)} onRemoved={applyLists} />
       )}
       {dialog?.type === 'edit' && (
         <EditGameDialog
@@ -793,7 +845,7 @@ function GameView({ game: initialGame, me }) {
           onClose={() => setDialog(null)}
           onSaved={(saved) => {
             setGame(saved)
-            setPlayers(saved.players)
+            applyLists(saved)
           }}
         />
       )}

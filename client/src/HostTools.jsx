@@ -63,7 +63,7 @@ function Modal({ title, onClose, children }) {
   )
 }
 
-// Removes a player and sends them the host's message. Calls onRemoved with the new roster.
+// Removes a player and sends them the host's message. Calls onRemoved with the new { players, waitlist } (a waiting player may have taken the spot).
 export function RemovePlayerDialog({ gameId, player, onClose, onRemoved }) {
   const [message, setMessage] = useState(`Hi ${player.name.split(' ')[0]}, I need to free up your spot in this game. Sorry about that!`)
   const [busy, setBusy] = useState(false)
@@ -74,8 +74,7 @@ export function RemovePlayerDialog({ gameId, player, onClose, onRemoved }) {
     setBusy(true)
     setError(null)
     try {
-      const { players } = await api('DELETE', `${gameUrl(gameId)}/players/${encodeURIComponent(player.id)}`, { message })
-      onRemoved(players)
+      onRemoved(await api('DELETE', `${gameUrl(gameId)}/players/${encodeURIComponent(player.id)}`, { message }))
       onClose()
     } catch (err) {
       setError(err.message)

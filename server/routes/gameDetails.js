@@ -38,6 +38,45 @@ const rosterOf = async (orm, game) => {
     .map((u) => ({ id: u.id, name: u.name, skill: u.sports[0]?.skill ?? null }))
 }
 
+// Waiting players, oldest first.
+const waitlistOf = async (orm, game) => {
+  const entries = await orm.WaitlistEntry.where({ gameId: game.id })
+    .orderBy((e) => e.createdAt.asc())
+    .all()
+  const users = await orm.User.where((u) => u.id.in(entries.map((e) => e.userId))).all()
+  return entries
+    .map((e) => users.find((u) => u.id === e.userId))
+    .filter(Boolean)
+    .map((u) => ({ id: u.id, name: u.name }))
+}
+
+// The roster and waitlist together, the reply for every endpoint that changes either.
+const listsOf = async (orm, game) => ({ players: await rosterOf(orm, game), waitlist: await waitlistOf(orm, game) })
+
+// Moves waiting players into open spots, oldest first, and leaves each a message. Call after
+// anything that frees a spot (a player leaving, being removed, or the limit going up). Canceled
+// games don't promote anyone.
+const promoteWaitlist = async (orm, game) => {
+  if (game.status !== 'open') return
+  const taken = (await orm.GameParticipant.where({ gameId: game.id }).all()).length + 1
+  const open = game.maxPlayers - taken
+  if (open <= 0) return
+  const next = await orm.WaitlistEntry.where({ gameId: game.id })
+    .orderBy((e) => e.createdAt.asc())
+    .limit(open)
+    .all()
+  for (const entry of next) {
+    await orm.WaitlistEntry.where({ gameId: game.id, userId: entry.userId }).delete()
+    await orm.GameParticipant.create({ gameId: game.id, userId: entry.userId })
+    await orm.PlayerMessage.create({
+      gameId: game.id,
+      toUserId: entry.userId,
+      fromUserId: game.ownerId,
+      body: 'A spot opened up and you’re in off the waitlist. See you there!',
+    })
+  }
+}
+
 const titleOf = (game) => game.title ?? `${game.sport} at ${game.place}`
 
 // Comments are one level deep: top-level comments can have replies, replies can't.
@@ -81,6 +120,7 @@ const loadGame = async (id) => {
       ? { id: game.location.id, name: game.location.name, address: game.location.address, lat: game.location.lat, lng: game.location.lng }
       : { id: null, name: game.place, address: null, lat: null, lng: null },
     players: await rosterOf(db, game),
+    waitlist: await waitlistOf(db, game),
     comments: comments.map(formatComment),
   }
 }
@@ -160,7 +200,8 @@ router.patch('/:id', (req, res, next) =>
     }
     if (Object.keys(changes).length === 0) return fail(400, 'Nothing to change')
 
-    await orm.Game.where({ id: game.id }).update(changes)
+    const updated = await orm.Game.where({ id: game.id }).update(changes)
+    await promoteWaitlist(orm, updated)
     return { status: 200, reload: true }
   }),
 )
@@ -179,7 +220,8 @@ router.delete('/:id/players/:userId', (req, res, next) =>
     const removed = userId === null ? 0 : await orm.GameParticipant.where({ gameId: game.id, userId }).deleteAndCount()
     if (removed === 0) return fail(404, 'That player isn’t in this game')
     if (message) await orm.PlayerMessage.create({ gameId: game.id, toUserId: userId, fromUserId: me, body: message })
-    return { status: 200, body: { players: await rosterOf(orm, game) } }
+    await promoteWaitlist(orm, game)
+    return { status: 200, body: await listsOf(orm, game) }
   }),
 )
 
@@ -194,8 +236,34 @@ router.post(['/:id/join', '/:id/participants'], (req, res, next) =>
     if (game.ownerId === me || participants.some((p) => p.userId === me)) return fail(409, 'You’re already in this game')
     if (participants.length + 1 >= game.maxPlayers) return fail(409, 'Sorry, this game just filled up')
 
+    await orm.WaitlistEntry.where({ gameId: game.id, userId: me }).delete()
     await orm.GameParticipant.create({ gameId: game.id, userId: me })
-    return { status: 201, body: { players: await rosterOf(orm, game) } }
+    return { status: 201, body: await listsOf(orm, game) }
+  }),
+)
+
+// POST /game-details/:id/waitlist
+// Puts the current user on the waitlist of a full game. Returns the roster and waitlist.
+router.post('/:id/waitlist', (req, res, next) =>
+  withLockedGame(req, res, next, async (orm, game, me) => {
+    if (game.status !== 'open') return fail(409, 'This game has been canceled')
+    const participants = await orm.GameParticipant.where({ gameId: game.id }).all()
+    if (game.ownerId === me || participants.some((p) => p.userId === me)) return fail(409, 'You’re already in this game')
+    if (participants.length + 1 < game.maxPlayers) return fail(409, 'There’s an open spot, so you can join directly')
+    if (await orm.WaitlistEntry.where({ gameId: game.id, userId: me }).first()) return fail(409, 'You’re already on the waitlist')
+
+    await orm.WaitlistEntry.create({ gameId: game.id, userId: me })
+    return { status: 201, body: await listsOf(orm, game) }
+  }),
+)
+
+// DELETE /game-details/:id/waitlist
+// Takes the current user off the waitlist.
+router.delete('/:id/waitlist', (req, res, next) =>
+  withLockedGame(req, res, next, async (orm, game, me) => {
+    const removed = await orm.WaitlistEntry.where({ gameId: game.id, userId: me }).deleteAndCount()
+    if (removed === 0) return fail(409, 'You’re not on the waitlist')
+    return { status: 200, body: await listsOf(orm, game) }
   }),
 )
 
@@ -206,7 +274,8 @@ router.delete(['/:id/join', '/:id/participants'], (req, res, next) =>
     if (game.ownerId === me) return fail(409, 'Hosts can’t leave their own game')
     const removed = await orm.GameParticipant.where({ gameId: game.id, userId: me }).deleteAndCount()
     if (removed === 0) return fail(409, 'You’re not in this game')
-    return { status: 200, body: { players: await rosterOf(orm, game) } }
+    await promoteWaitlist(orm, game)
+    return { status: 200, body: await listsOf(orm, game) }
   }),
 )
 
