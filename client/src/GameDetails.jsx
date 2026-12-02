@@ -6,7 +6,6 @@ import { EditGameDialog, RemovePlayerDialog } from './HostTools.jsx'
 
 // Game detail page (design/screens/Game.dc.html).
 // Loads the game from GET /api/game-details/:id and the viewer from GET /api/me.
-// The join/leave handlers below are still local stand-ins for the real endpoints.
 
 const TZ = 'America/Los_Angeles'
 const AVATARS = [
@@ -20,7 +19,7 @@ const AVATARS = [
 const SPORT_TINTS = {
   Basketball: ['#F3E6D8', '#7A4A1E'],
   Soccer: ['#E0F0E6', '#22663F'],
-  'Beach Volleyball': ['#E3EEF7', '#24598C'],
+  'Beach volleyball': ['#E3EEF7', '#24598C'],
   Tennis: ['#E3E9F5', '#2F62B0'],
   Ultimate: ['#DDEEE8', '#22594A'],
   Spikeball: ['#FBF0D4', '#7A5A0C'],
