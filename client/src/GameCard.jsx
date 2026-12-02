@@ -38,7 +38,7 @@ function GameCard({ game }) {
             <span className="card-label-separator" aria-hidden="true">|</span>
             <span className="card-label"><FaRunning aria-hidden="true" /><span>{game.skill}</span></span>
           </div>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <div className="card-actions">
             <button type="button" className={gameJoinable ? 'join-button' : 'join-button full'} disabled={!gameJoinable}>
               {gameJoinable ? 'JOIN GAME' : 'GAME FULL'}
             </button>

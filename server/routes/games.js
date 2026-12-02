@@ -117,7 +117,7 @@ router.get('/', async (req, res, next) => {
     const games = await db.Game.include('participants').all()
     res.json(games.map(({ participants, ...game }) => ({
         ...game,
-        playerCount: participants.length
+        playerCount: participants.length + 1
     })))
 })
 

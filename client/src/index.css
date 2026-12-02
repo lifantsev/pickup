@@ -71,6 +71,12 @@ h3 {
   --accent-2: #780000;
   --error: #a3263a;
 
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: 1280px;
+  margin: 48px auto;
+  padding: 32px;
   color: var(--text-2);
   background: var(--bg);
 }
@@ -108,7 +114,6 @@ h3 {
   padding: 10px;
   margin: 4px;
   text-align: center;
-  min-width: 800px;
   min-height: 200px;
   height: auto;
   justify-content: space-between;
@@ -146,10 +151,9 @@ h3 {
 }
 
 .filter-button-container{
-   display: flex;            
-  flex-direction: row;       
-  gap: 5px;                
-  justify-content: flex-start; 
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
 .filter-button.active{
@@ -167,7 +171,6 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  overflow-x: auto;
 }
 
 .join-button{
@@ -200,8 +203,13 @@ h3 {
   color: var(--label);
   font-weight: 700;
   width: fit-content;
+  max-width: 100%;
   font-size:smaller;
   line-height: 1.4;
+}
+
+.card-label > span {
+  overflow-wrap: anywhere;
 }
 
 .card-label > svg {
@@ -252,6 +260,13 @@ h3 {
   gap: 12px;
 }
 
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .card-section{
   display: flex;
   flex-direction: column;
@@ -261,8 +276,10 @@ h3 {
 
 
 .calendar-bar{
-  display:flex;
+  display: flex;
   gap: 5px;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
 }
 
 
@@ -278,7 +295,7 @@ h3 {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  width: 250px;
+  flex: 1 0 64px;
   height: 48px;
   font-weight: 700;
   font-family: 'Integral CF';
@@ -305,6 +322,7 @@ h3 {
   font-style: italic;
   font-weight: 500;
   text-align: start;
+  overflow-wrap: anywhere;
   color : var(--accent)
 }
 
@@ -359,6 +377,29 @@ h3 {
  * - Test long titles, full games, each sport, and missing images.
  * - Ensure the information doesn't overlap the slanted image edge.
  */
+
+@media (max-width: 640px) {
+  .discover-page {
+    gap: 24px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  .game-card {
+    flex-direction: column;
+  }
+
+  .card-information {
+    width: 100%;
+  }
+
+  .card-media {
+    position: static;
+    width: 100%;
+    aspect-ratio: 12 / 5;
+    clip-path: none;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .game-card {
