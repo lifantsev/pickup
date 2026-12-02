@@ -116,11 +116,18 @@ function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesErr
   const [joinableOnly, setJoinableOnly] = useState(false)
   const [selectedLocationId, setSelectedLocationId] = useState(null)
 
+  // id -> location, built once per locations list, so each game finds its park in one step
+  // instead of searching the whole list.
+  const locationsById = useMemo(
+    () => Object.fromEntries(locations.map((l) => [l.id, l])),
+    [locations],
+  )
+
   // Every filter narrows the same list, so the markers and the game list
   // below the map always agree.
   const q = query.trim().toLowerCase()
   const games = allGames.filter((g) => {
-    const location = locations.find((l) => l.id === g.locationId)
+    const location = locationsById[g.locationId]
     if (!sameDay(g.startsAt, day)) return false
     if (sport && g.sport !== sport) return false
     if (joinableOnly && g.playerCount >= g.maxPlayers) return false
@@ -140,7 +147,7 @@ function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesErr
   // Fit around the parks when there are some, otherwise start centered on campus.
   const camera = bounds ? { defaultBounds: bounds } : { defaultCenter: UCLA, defaultZoom: 14 }
 
-  const selectedLocation = locations.find((l) => l.id === selectedLocationId)
+  const selectedLocation = locationsById[selectedLocationId]
   const selectedGames = games.filter((g) => g.locationId === selectedLocationId)
 
   return (
