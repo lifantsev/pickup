@@ -18,15 +18,16 @@ function GameCard({ game }) {
     hour: '2-digit',
     minute: '2-digit',
   })
-  
-  const image = typeof game.sport === 'string' ? sportImages[game.sport.trim().toLowerCase()] : null
-  
+  const sport = typeof game.sport === 'string' ? game.sport.trim() : ''
+  const title = game.title ?? `${sport || 'Pickup game'} at ${game.place}`
+  const image = sport ? sportImages[sport.toLowerCase()] : null
+
   return (
     <div className="game-card">
       <div className="card-information">
         <div className="card-header">
-          <h2 className="card-game-sport">{game.sport}</h2>
-          <h2 className="card-game-title">{game.title}</h2>
+          <h2 className="card-game-sport">{sport}</h2>
+          <h2 className="card-game-title">{title}</h2>
           <div className="card-more-info">
             <span className="card-label time-label"><FaClock aria-hidden="true" /><span>{startsAt}</span></span>
           </div>
