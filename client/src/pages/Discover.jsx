@@ -48,7 +48,6 @@ function Discover({ games, loading, error }) {
   return (
     <main className="discover-page">
       <header style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <h2 style={{ fontFamily: 'system-ui' }}>pickup</h2>
         <h1 style={{ fontStyle: 'italic' }}>Discover</h1>
       </header>
 

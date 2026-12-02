@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
+import Profile from './pages/Profile.jsx'
 
 // App loads the data; Discover decides how to display it.
 function App() {
@@ -49,7 +52,17 @@ function App() {
 
   if (checking) return <p role="status">Checking your session...</p>
   if (!user) return <SignIn onSignedIn={setUser} />
-  return <Discover games={games} loading={loading} error={error} />
+
+  return (
+    <>
+      <MenuBar />
+      <Routes>
+        <Route path="/discover" element={<Discover games={games} loading={loading} error={error} />} />
+        <Route path="/profile" element={<Profile user={user} />} />
+        <Route path="*" element={<Navigate to="/discover" replace />} />
+      </Routes>
+    </>
+  )
 }
 
 export default App
