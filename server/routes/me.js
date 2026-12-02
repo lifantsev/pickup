@@ -26,11 +26,11 @@ meRouter.get('/', async (req, res, next) => {
 })
 
 // GET /locations
-// Every place a game can be held, for the host's edit form.
+// Every place a game can be held, for the host's edit form and the map's markers.
 locationsRouter.get('/', async (req, res, next) => {
   try {
     const rows = await db.Location.orderBy((l) => l.name.asc()).all()
-    res.json(rows.map((l) => ({ id: l.id, name: l.name, address: l.address })))
+    res.json(rows.map((l) => ({ id: l.id, name: l.name, address: l.address, lat: l.lat, lng: l.lng })))
   } catch (err) {
     next(err)
   }
