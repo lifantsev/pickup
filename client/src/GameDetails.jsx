@@ -1,8 +1,14 @@
 import { Fragment, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { FaLocationPin } from 'react-icons/fa6'
+import { FaClock, FaRunning } from 'react-icons/fa'
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api, gameUrl } from './api.js'
 import { EditGameDialog, RemovePlayerDialog } from './HostTools.jsx'
+import basketballImg from './assets/images/basketball-court.svg'
+import soccerImg from './assets/images/soccer-pitch.svg'
+import volleyballImg from './assets/images/beach-volleyball-court.svg'
 
 // Game detail page (design/screens/Game.dc.html).
 // Loads the game from GET /api/game-details/:id and the viewer from GET /api/me.
@@ -25,13 +31,11 @@ const SPORT_TINTS = {
   Spikeball: ['#FBF0D4', '#7A5A0C'],
 }
 
-const SPORT_EMOJI = {
-  Basketball: '🏀',
-  Soccer: '⚽',
-  'Beach volleyball': '🏐',
-  Tennis: '🎾',
-  Ultimate: '🥏',
-  Spikeball: '🥎',
+// Hero image per sport (same art as the Discover cards). Sports without one keep the tinted block.
+const SPORT_IMAGES = {
+  basketball: basketballImg,
+  soccer: soccerImg,
+  'beach volleyball': volleyballImg,
 }
 
 const initials = (name) =>
@@ -82,14 +86,6 @@ function calendarUrl(game) {
     location: [game.location.name, game.location.address].filter(Boolean).join(', '),
   })
   return `https://calendar.google.com/calendar/render?${params}`
-}
-
-function distanceMi(a, b) {
-  const rad = (d) => (d * Math.PI) / 180
-  const h =
-    Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
-    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2
-  return 3958.8 * 2 * Math.asin(Math.sqrt(h))
 }
 
 function ago(iso, now) {
@@ -157,9 +153,7 @@ function InfoTile({ label, value, icon }) {
           color: 'var(--ink)',
         }}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-          {icon}
-        </svg>
+        <span aria-hidden="true" style={{ display: 'flex', fontSize: 20 }}>{icon}</span>
       </span>
       <span style={{ display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 13, color: 'var(--muted)' }}>{label}</span>
@@ -420,7 +414,7 @@ function GameView({ game: initialGame, me }) {
   }
   const startsIn = startsInText(game.startsAt, now)
   const [sportBg, sportFg] = SPORT_TINTS[game.sport] ?? SPORT_TINTS.Basketball
-  const miles = me.homeLocation && location.lat != null ? distanceMi(me.homeLocation, location) : null
+  const sportImage = SPORT_IMAGES[game.sport.toLowerCase()]
   const startClock = fmt(new Date(game.startsAt), { hour: 'numeric', minute: '2-digit' }).replace(' PM', '').replace(' AM', '')
 
   const submitComment = async (event) => {
@@ -517,24 +511,13 @@ function GameView({ game: initialGame, me }) {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
-      <header style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
-        <nav aria-label="Primary" style={{ maxWidth: 1280, margin: '0 auto', padding: '14px 32px', display: 'flex', alignItems: 'center', gap: 32 }}>
-          <a href="/" style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.05em', textDecoration: 'none', color: 'var(--ink)' }}>
-            pickup
-          </a>
-          <span style={{ marginLeft: 'auto' }}>
-            <Avatar userId={me.id} name={me.name} size={44} />
-          </span>
-        </nav>
-      </header>
-
       <main style={{ maxWidth: 1280, margin: '0 auto', padding: '28px 32px 96px', display: 'flex', flexDirection: 'column', gap: 28 }}>
-        <a href="/" style={{ alignSelf: 'flex-start', fontSize: 15, fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none' }}>
+        <Link to="/discover" style={{ alignSelf: 'flex-start', fontSize: 15, fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none' }}>
           ← All games
-        </a>
+        </Link>
 
-        {/* Placeholder for the shared Court component */}
         <div style={{ position: 'relative', height: 320, borderRadius: 30, overflow: 'hidden', background: sportBg, color: sportFg }}>
+          {sportImage && <img src={sportImage} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
           {startsIn && (
             <span style={{ position: 'absolute', left: 22, top: 22, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 15px', borderRadius: 999, background: 'var(--ink)', color: '#fff', fontSize: 14, fontWeight: 600 }}>
               <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--live)' }} />
@@ -542,11 +525,11 @@ function GameView({ game: initialGame, me }) {
             </span>
           )}
           <div style={{ position: 'absolute', left: 22, bottom: 22, display: 'flex', gap: 8 }}>
+            <Pill>{game.sport}</Pill>
             <Pill>
-              <span aria-hidden="true" style={{ marginRight: 7 }}>{SPORT_EMOJI[game.sport] ?? '🏅'}</span>
-              {game.sport}
+              <FaRunning aria-hidden="true" style={{ marginRight: 7 }} />
+              {game.skill}
             </Pill>
-            <Pill>{game.skill}</Pill>
           </div>
         </div>
 
@@ -558,12 +541,12 @@ function GameView({ game: initialGame, me }) {
                 <InfoTile
                   label="When"
                   value={whenText(game.startsAt, game.durationMin, now)}
-                  icon={<><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>}
+                  icon={<FaClock />}
                 />
                 <InfoTile
                   label="Where"
-                  value={`${location.name}${miles != null ? ` · ${miles.toFixed(1)} mi` : ''}`}
-                  icon={<><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>}
+                  value={location.name}
+                  icon={<FaLocationPin />}
                 />
               </div>
             </div>
