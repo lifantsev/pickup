@@ -232,7 +232,7 @@ function Message({ title, children }) {
       <h1>{title}</h1>
       <p>{children}</p>
       <p>
-        <a href="/">Back to all games</a>
+        <Link to="/discover">Back to all games</Link>
       </p>
     </main>
   )
@@ -240,6 +240,11 @@ function Message({ title, children }) {
 
 export default function GameDetails({ gameId }) {
   const [state, setState] = useState({ status: 'loading' })
+
+  // Client-side navigation keeps Discover's scroll position, so start at the top.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [gameId])
 
   useEffect(() => {
     let cancelled = false

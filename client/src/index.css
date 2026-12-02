@@ -393,6 +393,69 @@ h3 {
 }
 
 
+/* The title link covers the whole card, so clicking anywhere opens the details page. */
+.card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-link:focus-visible {
+  outline: none; /* the whole card shows focus instead */
+}
+
+.card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* Keep the button above the card-wide link. */
+.game-card .join-button {
+  position: relative;
+  z-index: 1;
+}
+
+.game-card:has(.card-link:focus-visible) {
+  border-color: var(--accent-2);
+  outline: 3px solid var(--label);
+  outline-offset: 2px;
+}
+
+.card-details-cue {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--label);
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: none; /* clicks go to the link underneath */
+  transition: transform 220ms ease-out, opacity 220ms ease-out;
+}
+
+/* Slide the cue in on hover or keyboard focus. Touch screens have no hover, so it stays visible. */
+@media (hover: hover) {
+  .card-details-cue {
+    opacity: 0;
+    transform: translateX(calc(100% + 16px));
+  }
+
+  .game-card:hover .card-details-cue,
+  .game-card:has(.card-link:focus-visible) .card-details-cue {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Over the button, a click joins rather than opening details. */
+  .game-card:has(.join-button:hover) .card-details-cue {
+    opacity: 0;
+    transform: translateX(calc(100% + 16px));
+  }
+}
+
 /* Diagonal game card rebuild — pair these steps with the GameCard.jsx TODOs.
  *
  * TODO 2: Lay out the two panels.
@@ -453,5 +516,9 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   .game-card {
     animation: none;
+  }
+
+  .card-details-cue {
+    transition: none;
   }
 }

@@ -6,9 +6,10 @@ import Discover from './pages/Discover.jsx'
 import Profile from './pages/Profile.jsx'
 import GameDetails from './GameDetails.jsx'
 
+// The key starts the page fresh when the URL switches to another game.
 function GameDetailsRoute() {
   const { id } = useParams()
-  return <GameDetails gameId={id} />
+  return <GameDetails key={id} gameId={id} />
 }
 
 // App loads the data; Discover decides how to display it.
