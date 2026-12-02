@@ -2,13 +2,31 @@ name: Gemini PR Code Review
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '**.png'
+      - '**.jpg'
+      - '**.svg'
+      - 'package-lock.json'
+      - 'yarn.lock'
+      - 'pnpm-lock.yaml'
   workflow_dispatch:
     inputs:
       pr_number:
         description: 'Pull request number to review (e.g., 42)'
         required: true
         type: string
+      model:
+        description: 'Gemini model to use'
+        required: false
+        default: 'gemini-3.8-flash'
+        type: choice
+        options:
+          - gemini-3.8-flash
+          - gemini-3.5-flash-lite
+          - gemini-4-hydrogen
 
 concurrency:
   group: gemini-review-${{ github.event.pull_request.number || inputs.pr_number }}
@@ -21,43 +39,91 @@ permissions:
 
 jobs:
   gemini-review:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     env:
-      GEMINI_CLI_TRUST_WORKSPACE: 'true'
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+      MODEL: ${{ inputs.model || 'gemini-3.8-flash' }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Run Gemini PR Review
-        uses: google-github-actions/run-gemini-cli@v0
-        env:
-          GEMINI_CLI_TRUST_WORKSPACE: 'true'
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        with:
-          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
-          prompt: |
-            You are an expert senior software engineer conducting a thorough, constructive pull request review on PR #${{ github.event.pull_request.number || inputs.pr_number }}.
+      - name: Prepare filtered PR diff
+        id: diff
+        run: |
+          BASE_REF=$(gh pr view "$PR_NUMBER" --json baseRefName -q .baseRefName)
+          git fetch origin "$BASE_REF"
+          git fetch origin "pull/${PR_NUMBER}/head:pr-${PR_NUMBER}"
 
-            First, inspect the pull request metadata and diff using the GitHub CLI:
-            - `gh pr view ${{ github.event.pull_request.number || inputs.pr_number }}`
-            - `gh pr diff ${{ github.event.pull_request.number || inputs.pr_number }}`
+          # Exclude lockfiles, minified files, and build outputs; cap at 800 lines
+          git diff "origin/${BASE_REF}...pr-${PR_NUMBER}" -- \
+            ':!*lock*' ':!*.min.*' ':!*.map' ':!*.snap' ':!dist/*' ':!build/*' \
+            | head -n 800 > /tmp/pr_diff.txt
 
-            Focus strictly on the modified and newly added code rather than unrelated legacy files.
+          if [ ! -s /tmp/pr_diff.txt ]; then
+            echo "empty=true" >> "$GITHUB_OUTPUT"
+            echo "No reviewable code changes found. Skipping API call."
+            exit 0
+          fi
 
-            Evaluate the changes across these priorities:
-            1. **Bugs & Edge Cases:** Logic errors, null/undefined handling, race conditions, off-by-one errors, unhandled promise rejections/exceptions, or broken state transitions.
-            2. **Security & Data Integrity:** Exposed secrets, injection risks, improper authentication/authorization checks, or unsafe input handling.
-            3. **Performance & Architecture:** Unnecessary re-renders, N+1 queries, memory leaks, or tight coupling that hurts maintainability.
-            4. **Clarity & Conventions:** Confusing naming, dead code, or missing error handling. Skip trivial nitpicks (e.g., minor formatting or subjective style preferences).
+          echo "empty=false" >> "$GITHUB_OUTPUT"
+          gh pr view "$PR_NUMBER" --json title,body \
+            -q '"Title: " + .title + "\n\nDescription:\n" + (.body // "None")' > /tmp/pr_meta.txt
 
-            Output Rules:
-            - Post your review directly to the pull request using `gh pr review ${{ github.event.pull_request.number || inputs.pr_number }} --comment --body "..."`.
-            - Do not approve or request changes; post a comment review only.
-            - Format your review cleanly in Markdown with:
-              - **Summary:** 2–3 sentences summarizing what the PR does and an overall assessment.
-              - **Actionable Findings:** Group by severity (`Critical`, `Warning`, `Suggestion`). For each item, cite the exact `file:line`, explain *why* it is an issue, and include a concise code snippet showing the fix.
-            - If the diff is clean and has no meaningful issues, state that clearly in a brief comment without inventing filler feedback.
+      - name: Review PR via Gemini API
+        if: steps.diff.outputs.empty == 'false'
+        run: |
+          SYSTEM_PROMPT="You are an expert senior software engineer conducting a concise pull request review.
+          Focus strictly on the provided diff:
+          1. Bugs & Edge Cases (logic errors, null/undefined handling, race conditions, unhandled errors)
+          2. Security & Data Integrity (exposed secrets, injection risks, auth/input validation)
+          3. Performance & Architecture (N+1 queries, memory leaks, unnecessary re-renders)
+
+          Format in Markdown:
+          - **Summary:** 2 sentences summarizing the PR and overall assessment.
+          - **Actionable Findings:** Up to 5 highest-impact issues grouped by Critical, Warning, Suggestion. Cite file:line, explain why, and give a short fix snippet.
+          - Skip formatting nitpicks. If clean, post a brief 1-sentence comment without filler."
+
+          jq -n \
+            --arg system "$SYSTEM_PROMPT" \
+            --arg meta "$(cat /tmp/pr_meta.txt)" \
+            --arg diff "$(cat /tmp/pr_diff.txt)" \
+            '{
+              systemInstruction: { parts: [{ text: $system }] },
+              contents: [{
+                role: "user",
+                parts: [{ text: ("PR Metadata:\n" + $meta + "\n\nFiltered Diff:\n```diff\n" + $diff + "\n```") }]
+              }],
+              generationConfig: {
+                maxOutputTokens: 1500,
+                thinkingConfig: {
+                  thinkingLevel: "medium"
+                }
+              }
+            }' > /tmp/payload.json
+
+          HTTP_STATUS=$(curl -sS -w "%{http_code}" -o /tmp/response.json \
+            -X POST "https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent" \
+            -H "Content-Type: application/json" \
+            -H "x-goog-api-key: ${GEMINI_API_KEY}" \
+            -d @/tmp/payload.json)
+
+          if [ "$HTTP_STATUS" -ne 200 ]; then
+            echo "Gemini API error (HTTP $HTTP_STATUS):"
+            cat /tmp/response.json
+            exit 1
+          fi
+
+          jq -r '.candidates[0].content.parts[0].text // empty' /tmp/response.json > /tmp/review.md
+
+          if [ ! -s /tmp/review.md ]; then
+            echo "Empty response from Gemini API:"
+            cat /tmp/response.json
+            exit 1
+          fi
+
+          gh pr review "$PR_NUMBER" --comment --body-file /tmp/review.md
