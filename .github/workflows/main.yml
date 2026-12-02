@@ -56,18 +56,36 @@ jobs:
         id: diff
         run: |
           BASE_REF=$(gh pr view "$PR_NUMBER" --json baseRefName -q .baseRefName)
-          git fetch origin "$BASE_REF"
-          git fetch origin "pull/${PR_NUMBER}/head:pr-${PR_NUMBER}"
+          git fetch --force origin "$BASE_REF"
+          git fetch --force origin "pull/${PR_NUMBER}/head:pr-${PR_NUMBER}"
 
-          # Exclude lockfiles, minified files, and build outputs; cap at 800 lines
-          git diff "origin/${BASE_REF}...pr-${PR_NUMBER}" -- \
-            ':!*lock*' ':!*.min.*' ':!*.map' ':!*.snap' ':!dist/*' ':!build/*' \
-            | head -n 800 > /tmp/pr_diff.txt
+          DIFF_RANGE="origin/${BASE_REF}...pr-${PR_NUMBER}"
+          EXCLUDES=(
+            ':!*lock*'
+            ':!*.min.*'
+            ':!*.map'
+            ':!*.snap'
+            ':!dist/*'
+            ':!build/*'
+          )
 
-          if [ ! -s /tmp/pr_diff.txt ]; then
+          # Capture file-level summary and full filtered diff with 5 lines of context
+          git diff --stat "$DIFF_RANGE" -- "${EXCLUDES[@]}" > /tmp/pr_stat.txt
+          git diff -U5 "$DIFF_RANGE" -- "${EXCLUDES[@]}" > /tmp/pr_diff_full.txt
+
+          if [ ! -s /tmp/pr_diff_full.txt ]; then
             echo "empty=true" >> "$GITHUB_OUTPUT"
             echo "No reviewable code changes found. Skipping API call."
             exit 0
+          fi
+
+          # Safely cap at 15000 lines without triggering SIGPIPE
+          TOTAL_LINES=$(wc -l < /tmp/pr_diff_full.txt)
+          if [ "$TOTAL_LINES" -gt 15000 ]; then
+            head -n 15000 /tmp/pr_diff_full.txt > /tmp/pr_diff.txt
+            printf '\n\n[Diff truncated: showing first 15000 of %s lines]\n' "$TOTAL_LINES" >> /tmp/pr_diff.txt
+          else
+            cp /tmp/pr_diff_full.txt /tmp/pr_diff.txt
           fi
 
           echo "empty=false" >> "$GITHUB_OUTPUT"
@@ -77,31 +95,47 @@ jobs:
       - name: Review PR via Gemini API
         if: steps.diff.outputs.empty == 'false'
         run: |
-          SYSTEM_PROMPT="You are an expert senior software engineer conducting a concise pull request review.
-          Focus strictly on the provided diff:
-          1. Bugs & Edge Cases (logic errors, null/undefined handling, race conditions, unhandled errors)
-          2. Security & Data Integrity (exposed secrets, injection risks, auth/input validation)
-          3. Performance & Architecture (N+1 queries, memory leaks, unnecessary re-renders)
+          cat << 'EOF' > /tmp/system_prompt.txt
+          You are an expert senior software engineer conducting a thorough, constructive pull request review.
 
-          Format in Markdown:
-          - **Summary:** 2 sentences summarizing the PR and overall assessment.
-          - **Actionable Findings:** Up to 5 highest-impact issues grouped by Critical, Warning, Suggestion. Cite file:line, explain why, and give a short fix snippet.
-          - Skip formatting nitpicks. If clean, post a brief 1-sentence comment without filler."
+          Focus strictly on the provided diff and evaluate across these priorities:
+          1. **Bugs & Edge Cases:** Logic errors, null/undefined handling, race conditions, off-by-one errors, unhandled exceptions, or broken state transitions.
+          2. **Security & Data Integrity:** Exposed secrets, injection risks, improper auth checks, or unsafe input handling.
+          3. **Performance & Architecture:** Unnecessary re-renders, N+1 queries, memory leaks, or tight coupling.
+          4. **Clarity & Maintainability:** Confusing naming, dead code, or missing error handling. Skip trivial formatting nitpicks.
+
+          Format your response cleanly in GitHub-flavored Markdown:
+          ## Summary
+          2-3 sentences summarizing what the PR does and your overall assessment.
+
+          ## Findings
+          Group issues under `### Critical`, `### Warning`, and `### Suggestion` (omit any empty section).
+          For each finding:
+          - Reference the exact `file:line`
+          - Clearly explain *why* it matters
+          - Include a short, properly fenced code block showing the recommended fix
+
+          If the diff looks clean and has no meaningful issues, keep the review brief and state that clearly without inventing filler feedback.
+          EOF
 
           jq -n \
-            --arg system "$SYSTEM_PROMPT" \
-            --arg meta "$(cat /tmp/pr_meta.txt)" \
-            --arg diff "$(cat /tmp/pr_diff.txt)" \
+            --rawfile system /tmp/system_prompt.txt \
+            --rawfile meta /tmp/pr_meta.txt \
+            --rawfile stat /tmp/pr_stat.txt \
+            --rawfile diff /tmp/pr_diff.txt \
             '{
               systemInstruction: { parts: [{ text: $system }] },
               contents: [{
                 role: "user",
-                parts: [{ text: ("PR Metadata:\n" + $meta + "\n\nFiltered Diff:\n```diff\n" + $diff + "\n```") }]
+                parts: [{
+                  text: ("PR Metadata:\n" + $meta + "\n\nChanged Files:\n```\n" + $stat + "\n```\n\nFiltered Diff:\n```diff\n" + $diff + "\n```")
+                }]
               }],
               generationConfig: {
-                maxOutputTokens: 1500,
+                maxOutputTokens: 16384,
                 thinkingConfig: {
-                  thinkingLevel: "medium"
+                  thinkingLevel: "high",
+                  includeThoughts: false
                 }
               }
             }' > /tmp/payload.json
@@ -118,12 +152,21 @@ jobs:
             exit 1
           fi
 
-          jq -r '.candidates[0].content.parts[0].text // empty' /tmp/response.json > /tmp/review.md
+          FINISH_REASON=$(jq -r '.candidates[0].finishReason // "UNKNOWN"' /tmp/response.json)
+          echo "Finish reason: $FINISH_REASON"
+
+          # Extract only non-thought response text
+          jq -r '[.candidates[0].content.parts[] | select(.thought != true) | .text] | join("")' \
+            /tmp/response.json > /tmp/review.md
 
           if [ ! -s /tmp/review.md ]; then
             echo "Empty response from Gemini API:"
             cat /tmp/response.json
             exit 1
+          fi
+
+          if [ "$FINISH_REASON" = "MAX_TOKENS" ]; then
+            printf '\n\n---\n*Note: Review output was truncated due to the token limit.*\n' >> /tmp/review.md
           fi
 
           gh pr review "$PR_NUMBER" --comment --body-file /tmp/review.md
