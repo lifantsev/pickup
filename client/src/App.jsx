@@ -73,6 +73,9 @@ function App() {
             <MapPage
               user={user}
               onSignInNeeded={() => navigate('/signin', { state: { from: '/map' } })}
+              games={games}
+              gamesLoading={loading}
+              gamesError={error}
             />
           }
         />

@@ -1,14 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { APIProvider, AdvancedMarker, Map } from '@vis.gl/react-google-maps'
 import { FaClock, FaLocationArrow } from 'react-icons/fa'
 import { FaLocationPin } from 'react-icons/fa6'
 import { IoPerson } from 'react-icons/io5'
 import { MdBarChart } from 'react-icons/md'
-import { getGames, getLocations, home } from './mock/games.js'
+import { api } from './api.js'
 import './MapPage.css'
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY
 const MAP_ID = import.meta.env.VITE_GOOGLE_MAP_ID
+
+// Where distances are measured from until the map asks for the browser's location.
+const UCLA = { lat: 34.0689, lng: -118.4452 }
 
 const SPORTS = ['Soccer', 'Basketball', 'Beach volleyball']
 
@@ -59,10 +62,50 @@ function boundsAround(locations) {
   }
 }
 
-function MapPage({ user, onSignInNeeded }) {
+// The API's game shape, turned into what this page uses. Doing it in one place means the rest of
+// the page doesn't care how the server names things (e.g. `time` vs `startsAt`).
+function toMapGame(g) {
+  return {
+    id: g.id,
+    sport: g.sport,
+    skill: g.skill,
+    title: g.title ?? `${g.sport} at ${g.place}`,
+    locationId: g.locationId,
+    startsAt: new Date(g.time),
+    maxPlayers: g.maxPlayers,
+    playerCount: g.playerCount,
+  }
+}
+
+// `games`, `gamesLoading` and `gamesError` come from App, which loads the games once for every page.
+function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesError }) {
   const days = useMemo(() => nextSevenDays(), [])
-  const locations = useMemo(() => getLocations(), [])
-  const allGames = useMemo(() => getGames(), [])
+  const allGames = useMemo(() => apiGames.map(toMapGame), [apiGames])
+
+  const [locations, setLocations] = useState([])
+  const [locationsLoading, setLocationsLoading] = useState(true)
+  const [locationsError, setLocationsError] = useState(null)
+
+  useEffect(() => {
+    // If the page closes before the request finishes, ignore the late answer.
+    let cancelled = false
+    api('GET', '/api/locations')
+      .then((rows) => {
+        if (!cancelled) setLocations(rows)
+      })
+      .catch((err) => {
+        if (!cancelled) setLocationsError(err.message)
+      })
+      .finally(() => {
+        if (!cancelled) setLocationsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const loading = gamesLoading || locationsLoading
+  const error = gamesError || locationsError
 
   const [query, setQuery] = useState('')
   const [day, setDay] = useState(days[0])
@@ -141,7 +184,10 @@ function MapPage({ user, onSignInNeeded }) {
         ))}
       </div>
 
-      {API_KEY ? (
+      {loading && <p role="status">Loading the map…</p>}
+      {error && <p role="alert">Couldn't load the map: {error}</p>}
+
+      {loading || error ? null : API_KEY ? (
         <APIProvider apiKey={API_KEY}>
           <Map
             className="map-canvas"
@@ -188,7 +234,7 @@ function MapPage({ user, onSignInNeeded }) {
           <h2>{selectedLocation.name}</h2>
           <p className="park-meta">
             <FaLocationPin /> {selectedGames.length} game{selectedGames.length === 1 ? '' : 's'} on{' '}
-            {dayLabel(day)} <span>|</span> {formatMiles(milesBetween(home, selectedLocation))}
+            {dayLabel(day)} <span>|</span> {formatMiles(milesBetween(UCLA, selectedLocation))}
           </p>
 
           {selectedGames.length === 0 && <p>No games here that match your filters.</p>}
@@ -203,11 +249,11 @@ function MapPage({ user, onSignInNeeded }) {
               </p>
               <p className="card-meta">
                 <FaLocationPin /> {selectedLocation.name} <span>|</span> <FaLocationArrow />{' '}
-                {formatMiles(milesBetween(home, selectedLocation))} <span>|</span> <MdBarChart />{' '}
+                {formatMiles(milesBetween(UCLA, selectedLocation))} <span>|</span> <MdBarChart />{' '}
                 {game.skill}
               </p>
               <div className="card-actions">
-                {/* TODO: join through the API once games come from the server */}
+                {/* TODO: join through POST /api/game-details/:id/join (next PR) */}
                 <button
                   type="button"
                   disabled={game.playerCount >= game.maxPlayers}
