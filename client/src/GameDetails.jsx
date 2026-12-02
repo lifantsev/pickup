@@ -95,14 +95,6 @@ function calendarUrl(game) {
   return `https://calendar.google.com/calendar/render?${params}`
 }
 
-function distanceMi(a, b) {
-  const rad = (d) => (d * Math.PI) / 180
-  const h =
-    Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
-    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2
-  return 3958.8 * 2 * Math.asin(Math.sqrt(h))
-}
-
 function ago(iso, now) {
   const mins = Math.max(0, Math.round((now - new Date(iso)) / 60000))
   if (mins < 1) return 'just now'
@@ -177,6 +169,26 @@ function InfoTile({ label, value, icon }) {
         <strong style={{ fontSize: 16, color: 'var(--ink)' }}>{value}</strong>
       </span>
     </div>
+  )
+}
+
+// Skill level as signal-style bars (like the wifi icon): more filled bars, higher level.
+const SKILL_BARS = {
+  Beginner: { filled: 1, color: '#4ADE80' },
+  Intermediate: { filled: 2, color: '#FBBF24' },
+  Advanced: { filled: 3, color: '#F87171' },
+  'All levels': { filled: 3, color: '#FFFFFF' },
+}
+
+function SkillBars({ skill }) {
+  const { filled, color } = SKILL_BARS[skill] ?? { filled: 0, color: '#FFFFFF' }
+  return (
+    <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" style={{ marginRight: 8 }}>
+      {[0, 1, 2].map((i) => {
+        const height = 5 + i * 4
+        return <rect key={i} x={i * 6} y={14 - height} width="4" height={height} rx="1.2" fill={i < filled ? color : 'rgba(255,255,255,0.3)'} />
+      })}
+    </svg>
   )
 }
 
@@ -432,7 +444,6 @@ function GameView({ game: initialGame, me }) {
   const startsIn = startsInText(game.startsAt, now)
   const [sportBg, sportFg] = SPORT_TINTS[game.sport] ?? SPORT_TINTS.Basketball
   const sportImage = SPORT_IMAGES[game.sport.toLowerCase()]
-  const miles = me.homeLocation && location.lat != null ? distanceMi(me.homeLocation, location) : null
   const startClock = fmt(new Date(game.startsAt), { hour: 'numeric', minute: '2-digit' }).replace(' PM', '').replace(' AM', '')
 
   const submitComment = async (event) => {
@@ -547,7 +558,10 @@ function GameView({ game: initialGame, me }) {
               <span aria-hidden="true" style={{ marginRight: 7 }}>{SPORT_EMOJI[game.sport] ?? '🏅'}</span>
               {game.sport}
             </Pill>
-            <Pill>{game.skill}</Pill>
+            <Pill>
+              <SkillBars skill={game.skill} />
+              {game.skill}
+            </Pill>
           </div>
         </div>
 
@@ -563,7 +577,7 @@ function GameView({ game: initialGame, me }) {
                 />
                 <InfoTile
                   label="Where"
-                  value={`${location.name}${miles != null ? ` · ${miles.toFixed(1)} mi` : ''}`}
+                  value={location.name}
                   icon={<><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>}
                 />
               </div>
