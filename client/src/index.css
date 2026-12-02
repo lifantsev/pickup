@@ -421,39 +421,80 @@ h3 {
   outline-offset: 2px;
 }
 
-.card-details-cue {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  z-index: 3;
-  padding: 8px 12px;
+.join-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.details-button {
+  position: relative;
+  z-index: 1;
+  padding: 8px 14px;
+  border: 2px solid var(--label);
   border-radius: 6px;
   background: #ffffff;
   color: var(--label);
-  font-size: 14px;
-  font-weight: 700;
-  pointer-events: none; /* clicks go to the link underneath */
-  transition: transform 220ms ease-out, opacity 220ms ease-out;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 600;
+  font-size: large;
+  text-decoration: none;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
-/* Slide the cue in on hover or keyboard focus. Touch screens have no hover, so it stays visible. */
-@media (hover: hover) {
-  .card-details-cue {
-    opacity: 0;
-    transform: translateX(calc(100% + 16px));
-  }
+.join-button,
+.details-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
 
-  .game-card:hover .card-details-cue,
-  .game-card:has(.card-link:focus-visible) .card-details-cue {
+.details-button:hover,
+.details-button:focus-visible {
+  background: var(--label);
+  color: #ffffff;
+}
+
+.details-button:focus-visible {
+  outline: 3px solid var(--label);
+  outline-offset: 2px;
+}
+
+.details-chevrons {
+  display: inline-flex;
+  font-size: 0.7em;
+}
+
+.details-chevrons svg {
+  stroke: currentColor; /* thickens the icon to match the label */
+  stroke-width: 50;
+}
+
+/* The chevrons light up one after another, left to right. */
+@keyframes chevron-run {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateX(-2px);
+  }
+  40% {
     opacity: 1;
-    transform: none;
+    transform: translateX(2px);
   }
+}
 
-  /* Over the button, a click joins rather than opening details. */
-  .game-card:has(.join-button:hover) .card-details-cue {
-    opacity: 0;
-    transform: translateX(calc(100% + 16px));
-  }
+.details-button:hover svg,
+.details-button:focus-visible svg {
+  animation: chevron-run 900ms ease-in-out var(--delay, 0ms) infinite both;
+}
+
+.details-chevrons svg:nth-child(2) {
+  --delay: 150ms;
+}
+
+.details-chevrons svg:nth-child(3) {
+  --delay: 300ms;
 }
 
 /* Diagonal game card rebuild — pair these steps with the GameCard.jsx TODOs.
@@ -518,7 +559,12 @@ h3 {
     animation: none;
   }
 
-  .card-details-cue {
+  .details-button {
     transition: none;
+  }
+
+  .details-button:hover svg,
+  .details-button:focus-visible svg {
+    animation: none;
   }
 }

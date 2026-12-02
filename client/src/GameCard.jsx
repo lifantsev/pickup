@@ -2,8 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 import basketballImg from './assets/images/basketball-court.svg'
 import soccerImg from './assets/images/soccer-pitch.svg'
 import volleyballImg from './assets/images/beach-volleyball-court.svg'
-import { Link } from 'react-router-dom'
-import { FaLocationPin } from 'react-icons/fa6'
+import { FaChevronRight, FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import { IoPerson } from 'react-icons/io5'
 
@@ -25,13 +24,16 @@ function GameCard({ game }) {
   const title = game.title ?? `${sport || 'Pickup game'} at ${game.place}`
   const image = sport ? sportImages[sport.toLowerCase()] : null
 
+  const detailsTo = `/games/${game.id}`
+  const detailsState = { discoverSearch: search }
+
   return (
     <div className="game-card">
       <div className="card-information">
         <div className="card-header">
           <h2 className="card-game-sport">{sport}</h2>
           <h2 className="card-game-title">
-            <Link className="card-link" to={`/games/${game.id}`} state={{ discoverSearch: search }}>{title}</Link>
+            <Link className="card-link" to={detailsTo} state={detailsState}>{title}</Link>
           </h2>
           <div className="card-more-info">
             <span className="card-label time-label"><FaClock aria-hidden="true" /><span>{startsAt}</span></span>
@@ -45,12 +47,20 @@ function GameCard({ game }) {
           </div>
           <div className="card-actions">
             <button type="button" className={gameJoinable ? 'join-button' : 'join-button full'} disabled={!gameJoinable}>
-              {gameJoinable ? 'JOIN GAME' : 'GAME FULL'}
+              {gameJoinable ? 'JOIN' : 'FULL'}
+              <span className="join-count">
+                <IoPerson aria-hidden="true" />
+                {game.playerCount} / {game.maxPlayers}
+              </span>
             </button>
-            <span className="card-label" style={{ fontSize: '20px' }}>
-              <IoPerson aria-hidden="true" />
-              <span>{game.playerCount} / {game.maxPlayers}</span>
-            </span>
+            <Link className="details-button" to={detailsTo} state={detailsState} aria-label={`Details for ${title}`}>
+              DETAILS
+              <span className="details-chevrons" aria-hidden="true">
+                <FaChevronRight />
+                <FaChevronRight />
+                <FaChevronRight />
+              </span>
+            </Link>
           </div>
         </div>
       </div>
@@ -60,8 +70,6 @@ function GameCard({ game }) {
           <img className="card-image" src={image} alt="" />
         </div>
       )}
-
-      <span className="card-details-cue" aria-hidden="true">View details →</span>
     </div>
   )
 }
