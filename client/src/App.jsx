@@ -10,6 +10,34 @@ function App() {
   const [user, setUser] = useState(null) 
   const [checking, setChecking] = useState(true)
 
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState(null)
+
+  async function handleLogout() {
+    setLoggingOut(true)
+    setLogoutError(null)
+
+    try {
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+        // requireSameOrigin middleware requires json content type
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+
+      if (response.status !== 204) {
+        throw new Error(`Logout failed with HTTP ${response.status}`)
+      }
+
+      setUser(null)
+    } catch {
+      setLogoutError('Could not log out. Please try again.')
+    } finally {
+      setLoggingOut(false)
+    }
+  }
+
   useEffect(() => {
     fetch('/api/games')
       .then((res) => {
@@ -24,10 +52,20 @@ function App() {
       .then((data) => setUser(data?.user ?? null))
       .catch(() => setUser(null))
       .finally(() => setChecking(false))
+
+    
   }, [])
 
   if (checking) return <p>Checking your session...</p>
-  if (user) return <p>Signed in as {user.name}</p>
+  if (user) return (
+    <div>
+    <p>Signed in as {user.name}</p> 
+    <button type="button" onClick={handleLogout} disabled={loggingOut}>
+      {loggingOut ? 'Logging out...' : 'Log out'}
+    </button>
+    {logoutError && <p role="alert">{logoutError}</p>}
+    </div>
+  )
   return <SignIn onSignedIn={setUser} />
   /*
   return (
