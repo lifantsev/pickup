@@ -38,7 +38,8 @@ function Discover({ games, loading, error }) {
   const selectedSports = new Set(Array.from(sportFilter, (sport) => sport.toLowerCase()))
   const visibleGames = games.filter((game) => {
     const startDate = new Date(game.time)
-    const matchesSport = selectedSports.size === 0 || selectedSports.has(game.sport.trim().toLowerCase())
+    const sport = typeof game.sport === 'string' ? game.sport.trim().toLowerCase() : ''
+    const matchesSport = selectedSports.size === 0 || selectedSports.has(sport)
     const joinable = game.playerCount < game.maxPlayers
 
     return startDate.toDateString() === dateFilter && matchesSport && (!onlyJoinable || joinable)

@@ -18,8 +18,9 @@ function GameCard({ game }) {
     hour: '2-digit',
     minute: '2-digit',
   })
-  const image = sportImages[game.sport.trim().toLowerCase()]
-
+  
+  const image = typeof game.sport === 'string' ? sportImages[game.sport.trim().toLowerCase()] : null
+  
   return (
     <div className="game-card">
       <div className="card-information">
