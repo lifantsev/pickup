@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { FaLocationPin } from 'react-icons/fa6'
+import { FaClock, FaRunning } from 'react-icons/fa'
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api, gameUrl } from './api.js'
@@ -34,15 +36,6 @@ const SPORT_IMAGES = {
   basketball: basketballImg,
   soccer: soccerImg,
   'beach volleyball': volleyballImg,
-}
-
-const SPORT_EMOJI = {
-  Basketball: '🏀',
-  Soccer: '⚽',
-  'Beach volleyball': '🏐',
-  Tennis: '🎾',
-  Ultimate: '🥏',
-  Spikeball: '🥎',
 }
 
 const initials = (name) =>
@@ -160,35 +153,13 @@ function InfoTile({ label, value, icon }) {
           color: 'var(--ink)',
         }}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-          {icon}
-        </svg>
+        <span aria-hidden="true" style={{ display: 'flex', fontSize: 20 }}>{icon}</span>
       </span>
       <span style={{ display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 13, color: 'var(--muted)' }}>{label}</span>
         <strong style={{ fontSize: 16, color: 'var(--ink)' }}>{value}</strong>
       </span>
     </div>
-  )
-}
-
-// Skill level as signal-style bars (like the wifi icon): more filled bars, higher level.
-const SKILL_BARS = {
-  Beginner: { filled: 1, color: '#4ADE80' },
-  Intermediate: { filled: 2, color: '#FBBF24' },
-  Advanced: { filled: 3, color: '#F87171' },
-  'All levels': { filled: 3, color: '#FFFFFF' },
-}
-
-function SkillBars({ skill }) {
-  const { filled, color } = SKILL_BARS[skill] ?? { filled: 0, color: '#FFFFFF' }
-  return (
-    <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" style={{ marginRight: 8 }}>
-      {[0, 1, 2].map((i) => {
-        const height = 5 + i * 4
-        return <rect key={i} x={i * 6} y={14 - height} width="4" height={height} rx="1.2" fill={i < filled ? color : 'rgba(255,255,255,0.3)'} />
-      })}
-    </svg>
   )
 }
 
@@ -554,12 +525,9 @@ function GameView({ game: initialGame, me }) {
             </span>
           )}
           <div style={{ position: 'absolute', left: 22, bottom: 22, display: 'flex', gap: 8 }}>
+            <Pill>{game.sport}</Pill>
             <Pill>
-              <span aria-hidden="true" style={{ marginRight: 7 }}>{SPORT_EMOJI[game.sport] ?? '🏅'}</span>
-              {game.sport}
-            </Pill>
-            <Pill>
-              <SkillBars skill={game.skill} />
+              <FaRunning aria-hidden="true" style={{ marginRight: 7 }} />
               {game.skill}
             </Pill>
           </div>
@@ -573,12 +541,12 @@ function GameView({ game: initialGame, me }) {
                 <InfoTile
                   label="When"
                   value={whenText(game.startsAt, game.durationMin, now)}
-                  icon={<><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>}
+                  icon={<FaClock />}
                 />
                 <InfoTile
                   label="Where"
                   value={location.name}
-                  icon={<><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>}
+                  icon={<FaLocationPin />}
                 />
               </div>
             </div>
