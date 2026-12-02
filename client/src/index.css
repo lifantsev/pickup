@@ -110,7 +110,7 @@ h3 {
 .game-card {
   background-color: white;
   border:3px solid transparent;
-  border-radius:10px;
+  border-radius: 6px;
   padding: 10px;
   margin: 4px;
   text-align: center;
@@ -144,7 +144,7 @@ h3 {
   background-color: white;
   color: var(--accent-2);
   border: 2px solid transparent;
-  border-radius: 20px;
+  border-radius: 10px;
   padding: 10px;
   font-size: 18px;
   font-weight: 800;
@@ -180,7 +180,7 @@ h3 {
   font-family: 'Helvetica Neue';
   font-weight: 600;
   font-size: large;
-  border-radius: 10px;
+  border-radius: 6px;
   padding:8px;
   transition: border-color 180ms ease ;
 }
@@ -229,7 +229,7 @@ h3 {
 .card-location{
 
   border: 1px solid #e2e2e6;
-  border-radius: 10px;
+  border-radius: 6px;
   background-color: var(--label);
   color:#dfdfe3;
   padding: 5px;
@@ -300,7 +300,7 @@ h3 {
   font-weight: 700;
   font-family: 'Integral CF';
   border: 3px solid transparent;
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 5px;
   text-align: left;
   background-color: #669bbc;
