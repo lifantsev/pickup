@@ -1,7 +1,12 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import GameCard from '../GameCard.jsx'
 import FilterBar from '../FilterBar.jsx'
 import CalendarBar from '../CalendarBar.jsx'
+
+// Local date as YYYY-MM-DD (toISOString would give the UTC day).
+const dateParam = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 // App passes in games. Discover owns the calendar and filters.
 function Discover({ games, loading, error }) {
@@ -13,25 +18,40 @@ function Discover({ games, loading, error }) {
       return date
     })
   })
-  const [onlyJoinable, setOnlyJoinable] = useState(false)
-  const [sportFilter, setSportFilter] = useState(() => new Set())
-  const [dateFilter, setDateFilter] = useState(() => dates[0].toDateString())
 
-  function toggleDateFilter(date) {
-    setDateFilter(date.toDateString())
+  // Filters live in the URL so they survive opening a game and coming back.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const onlyJoinable = searchParams.get('joinable') === '1'
+  const sportFilter = new Set(searchParams.getAll('sport'))
+  // Fall back to today if the URL's date is missing or no longer on the calendar.
+  const selectedDate = dates.find((date) => dateParam(date) === searchParams.get('date')) ?? dates[0]
+  const dateFilter = selectedDate.toDateString()
+
+  // Replaces the history entry so Back leaves Discover instead of undoing each filter.
+  function updateParams(change) {
+    const next = new URLSearchParams(searchParams)
+    change(next)
+    setSearchParams(next, { replace: true })
   }
 
-  
+  function toggleDateFilter(date) {
+    updateParams((params) => params.set('date', dateParam(date)))
+  }
+
+  function toggleJoinable() {
+    updateParams((params) => {
+      if (onlyJoinable) params.delete('joinable')
+      else params.set('joinable', '1')
+    })
+  }
 
   function toggleSport(sport) {
-    setSportFilter((previous) => {
-      const next = new Set(previous)
-      if (next.has(sport)) {
-        next.delete(sport)
-      } else {
-        next.add(sport)
-      }
-      return next
+    const next = new Set(sportFilter)
+    if (next.has(sport)) next.delete(sport)
+    else next.add(sport)
+    updateParams((params) => {
+      params.delete('sport')
+      next.forEach((name) => params.append('sport', name))
     })
   }
 
@@ -57,7 +77,7 @@ function Discover({ games, loading, error }) {
         sportFilter={sportFilter}
         toggleSport={toggleSport}
         onlyJoinable={onlyJoinable}
-        onToggleJoinable={() => setOnlyJoinable((previous) => !previous)}
+        onToggleJoinable={toggleJoinable}
       />
 
       <section className="card-section" aria-labelledby="games-heading">

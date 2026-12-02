@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useMatch, useParams } from 'react-router-dom'
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
@@ -21,7 +21,12 @@ function App() {
   const [user, setUser] = useState(null)
   const [checking, setChecking] = useState(true)
 
+  const onDiscover = useMatch('/discover') !== null
+
+  // Refetch each time Discover opens so player counts are current. The previous list stays on
+  // screen meanwhile, which also lets the browser restore the scroll position.
   useEffect(() => {
+    if (!onDiscover) return
     const controller = new AbortController()
     const { signal } = controller
 
@@ -33,7 +38,9 @@ function App() {
         return res.json()
       })
       .then((data) => {
-        if (!signal.aborted) setGames(data)
+        if (signal.aborted) return
+        setGames(data)
+        setError(null)
       })
       .catch((err) => {
         if (!signal.aborted) setError(err.message)
@@ -41,6 +48,13 @@ function App() {
       .finally(() => {
         if (!signal.aborted) setLoading(false)
       })
+
+    return () => controller.abort()
+  }, [onDiscover])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
 
     fetch('/api/auth/me', { credentials: 'include', signal })
       .then((res) => res.ok ? res.json() : null)

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
@@ -226,13 +226,19 @@ const fetchJson = async (url) => {
   return res.json()
 }
 
+// Returns to Discover with the filters that were on when the game was opened.
+function BackToGames(props) {
+  const { state } = useLocation()
+  return <Link to={`/discover${state?.discoverSearch ?? ''}`} {...props} />
+}
+
 function Message({ title, children }) {
   return (
     <main style={{ maxWidth: 1280, margin: '0 auto', padding: 32 }}>
       <h1>{title}</h1>
       <p>{children}</p>
       <p>
-        <Link to="/discover">Back to all games</Link>
+        <BackToGames>Back to all games</BackToGames>
       </p>
     </main>
   )
@@ -517,9 +523,9 @@ function GameView({ game: initialGame, me }) {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
       <main style={{ maxWidth: 1280, margin: '0 auto', padding: '28px 32px 96px', display: 'flex', flexDirection: 'column', gap: 28 }}>
-        <Link to="/discover" style={{ alignSelf: 'flex-start', fontSize: 15, fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none' }}>
+        <BackToGames style={{ alignSelf: 'flex-start', fontSize: 15, fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none' }}>
           ← All games
-        </Link>
+        </BackToGames>
 
         <div style={{ position: 'relative', height: 320, borderRadius: 30, overflow: 'hidden', background: sportBg, color: sportFg }}>
           {sportImage && <img src={sportImage} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}

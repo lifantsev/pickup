@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import basketballImg from './assets/images/basketball-court.svg'
 import soccerImg from './assets/images/soccer-pitch.svg'
 import volleyballImg from './assets/images/beach-volleyball-court.svg'
@@ -15,6 +15,7 @@ const sportImages = {
 
 // TODOs for the diagonal card layout are in index.css and todo.txt.
 function GameCard({ game }) {
+  const { search } = useLocation()
   const gameJoinable = game.playerCount < game.maxPlayers
   const startsAt = new Date(game.time).toLocaleTimeString([], {
     hour: '2-digit',
@@ -30,7 +31,7 @@ function GameCard({ game }) {
         <div className="card-header">
           <h2 className="card-game-sport">{sport}</h2>
           <h2 className="card-game-title">
-            <Link className="card-link" to={`/games/${game.id}`}>{title}</Link>
+            <Link className="card-link" to={`/games/${game.id}`} state={{ discoverSearch: search }}>{title}</Link>
           </h2>
           <div className="card-more-info">
             <span className="card-label time-label"><FaClock aria-hidden="true" /><span>{startsAt}</span></span>
