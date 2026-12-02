@@ -4,6 +4,9 @@ import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api, gameUrl } from './api.js'
 import { EditGameDialog, RemovePlayerDialog } from './HostTools.jsx'
+import basketballImg from './assets/images/basketball-court.svg'
+import soccerImg from './assets/images/soccer-pitch.svg'
+import volleyballImg from './assets/images/beach-volleyball-court.svg'
 
 // Game detail page (design/screens/Game.dc.html).
 // Loads the game from GET /api/game-details/:id and the viewer from GET /api/me.
@@ -24,6 +27,13 @@ const SPORT_TINTS = {
   Tennis: ['#E3E9F5', '#2F62B0'],
   Ultimate: ['#DDEEE8', '#22594A'],
   Spikeball: ['#FBF0D4', '#7A5A0C'],
+}
+
+// Hero image per sport (same art as the Discover cards). Sports without one keep the tinted block.
+const SPORT_IMAGES = {
+  basketball: basketballImg,
+  soccer: soccerImg,
+  'beach volleyball': volleyballImg,
 }
 
 const SPORT_EMOJI = {
@@ -421,6 +431,7 @@ function GameView({ game: initialGame, me }) {
   }
   const startsIn = startsInText(game.startsAt, now)
   const [sportBg, sportFg] = SPORT_TINTS[game.sport] ?? SPORT_TINTS.Basketball
+  const sportImage = SPORT_IMAGES[game.sport.toLowerCase()]
   const miles = me.homeLocation && location.lat != null ? distanceMi(me.homeLocation, location) : null
   const startClock = fmt(new Date(game.startsAt), { hour: 'numeric', minute: '2-digit' }).replace(' PM', '').replace(' AM', '')
 
@@ -523,8 +534,8 @@ function GameView({ game: initialGame, me }) {
           ← All games
         </Link>
 
-        {/* Placeholder for the shared Court component */}
         <div style={{ position: 'relative', height: 320, borderRadius: 30, overflow: 'hidden', background: sportBg, color: sportFg }}>
+          {sportImage && <img src={sportImage} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
           {startsIn && (
             <span style={{ position: 'absolute', left: 22, top: 22, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 15px', borderRadius: 999, background: 'var(--ink)', color: '#fff', fontSize: 14, fontWeight: 600 }}>
               <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--live)' }} />
