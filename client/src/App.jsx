@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
@@ -14,6 +14,9 @@ function App() {
 
   const [user, setUser] = useState(null)
   const [checking, setChecking] = useState(true)
+
+  const location = useLocation()
+  const navigate = useNavigate()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -52,16 +55,37 @@ function App() {
   }, [])
 
   if (checking) return <p role="status">Checking your session...</p>
-  if (!user) return <SignIn onSignedIn={setUser} />
+
+  // Pages that need an account send signed-out visitors to /signin and remember where they
+  // were headed, so sign-in can bring them back there.
+  const requireSignIn = (page) =>
+    user ? page : <Navigate to="/signin" replace state={{ from: location.pathname }} />
+  const afterSignIn = location.state?.from ?? '/discover'
 
   return (
     <>
-      <MenuBar />
+      {location.pathname !== '/signin' && <MenuBar />}
       <Routes>
-        <Route path="/discover" element={<Discover games={games} loading={loading} error={error} />} />
-        <Route path="/map" element={<MapPage user={user} />} />
-        <Route path="/profile" element={<Profile user={user} />} />
-        <Route path="*" element={<Navigate to="/discover" replace />} />
+        {/* The map is public. Joining a game from it still needs an account. */}
+        <Route
+          path="/map"
+          element={
+            <MapPage
+              user={user}
+              onSignInNeeded={() => navigate('/signin', { state: { from: '/map' } })}
+            />
+          }
+        />
+        <Route
+          path="/signin"
+          element={user ? <Navigate to={afterSignIn} replace /> : <SignIn onSignedIn={setUser} />}
+        />
+        <Route
+          path="/discover"
+          element={requireSignIn(<Discover games={games} loading={loading} error={error} />)}
+        />
+        <Route path="/profile" element={requireSignIn(<Profile user={user} />)} />
+        <Route path="*" element={requireSignIn(<Navigate to="/discover" replace />)} />
       </Routes>
     </>
   )
