@@ -50,7 +50,10 @@ function formatMiles(miles) {
 }
 
 // Fit the map around every location instead of hard-coding a zoom level.
+// Returns null when there are no locations: Math.max() of nothing is -Infinity, which would
+// give Google Maps an impossible box.
 function boundsAround(locations) {
+  if (locations.length === 0) return null
   const lats = locations.map((l) => l.lat)
   const lngs = locations.map((l) => l.lng)
   return {
@@ -121,7 +124,8 @@ function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesErr
     if (!sameDay(g.startsAt, day)) return false
     if (sport && g.sport !== sport) return false
     if (joinableOnly && g.playerCount >= g.maxPlayers) return false
-    if (q && !g.title.toLowerCase().includes(q) && !location.name.toLowerCase().includes(q))
+    // A game can have no location (locationId is optional), so `location` may be undefined.
+    if (q && !g.title.toLowerCase().includes(q) && !location?.name.toLowerCase().includes(q))
       return false
     return true
   })
@@ -131,6 +135,10 @@ function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesErr
         (l) => l.name.toLowerCase().includes(q) || games.some((g) => g.locationId === l.id),
       )
     : locations
+
+  const bounds = boundsAround(locations)
+  // Fit around the parks when there are some, otherwise start centered on campus.
+  const camera = bounds ? { defaultBounds: bounds } : { defaultCenter: UCLA, defaultZoom: 14 }
 
   const selectedLocation = locations.find((l) => l.id === selectedLocationId)
   const selectedGames = games.filter((g) => g.locationId === selectedLocationId)
@@ -187,12 +195,13 @@ function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesErr
       {loading && <p role="status">Loading the map…</p>}
       {error && <p role="alert">Couldn't load the map: {error}</p>}
 
-      {loading || error ? null : API_KEY ? (
+      {/* Custom markers (AdvancedMarker) only work on a map with a Map ID, so both are required. */}
+      {loading || error ? null : API_KEY && MAP_ID ? (
         <APIProvider apiKey={API_KEY}>
           <Map
             className="map-canvas"
             mapId={MAP_ID}
-            defaultBounds={boundsAround(locations)}
+            {...camera}
             disableDefaultUI
             zoomControl
             clickableIcons={false}
