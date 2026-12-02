@@ -94,28 +94,6 @@ function MapPage({ user, onSignInNeeded }) {
 
   return (
     <div className="map-page">
-      <header className="map-nav">
-        <span className="map-wordmark">pickup</span>
-        <nav>
-          <a href="#">Discover</a>
-          <a href="#" className="active">Map</a>
-          <a href="#">Create game</a>
-          {user ? (
-            <a href="#">Profile</a>
-          ) : (
-            <a
-              href="#"
-              onClick={(e) => {
-                e.preventDefault()
-                onSignInNeeded()
-              }}
-            >
-              Sign in
-            </a>
-          )}
-        </nav>
-      </header>
-
       <h1 className="map-title">Map</h1>
 
       <label className="map-search">

@@ -4,6 +4,7 @@ import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
 import Profile from './pages/Profile.jsx'
+import MapPage from './MapPage.jsx'
 
 // App loads the data; Discover decides how to display it.
 function App() {
@@ -58,6 +59,7 @@ function App() {
       <MenuBar />
       <Routes>
         <Route path="/discover" element={<Discover games={games} loading={loading} error={error} />} />
+        <Route path="/map" element={<MapPage user={user} />} />
         <Route path="/profile" element={<Profile user={user} />} />
         <Route path="*" element={<Navigate to="/discover" replace />} />
       </Routes>
