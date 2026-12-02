@@ -87,8 +87,11 @@ Host only. Edit `sport`, `skill`, `locationId`, `maxPlayers` or `startsAt`.
 ### POST /game-details/:id/join, DELETE /game-details/:id/join
 Join or leave as the current user. Joining locks the game row, so the last spot can't be taken twice.
 
+### POST /game-details/:id/waitlist, DELETE /game-details/:id/waitlist
+Join or leave the waitlist of a full game (409 if the game has an open spot, or you're already in or waiting). Returns `{ players, waitlist }`. When a spot opens (someone leaves, the host removes a player, or the host raises `maxPlayers`), the oldest waiting players are added to the roster and sent a `PlayerMessage`. Stored in `WaitlistEntry`.
+
 ### DELETE /game-details/:id/players/:userId
-Host only. Removes a player and saves an optional `message` to them (`PlayerMessage`).
+Host only. Removes a player and saves an optional `message` to them (`PlayerMessage`). Returns `{ players, waitlist }`.
 
 ### POST /game-details/:id/comments, PATCH/DELETE /game-details/:id/comments/:commentId
 Comments, replies (one level deep), edit (author), pin (host) and delete (author or host).
