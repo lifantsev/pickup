@@ -131,8 +131,14 @@ function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesErr
     if (!sameDay(g.startsAt, day)) return false
     if (sport && g.sport !== sport) return false
     if (joinableOnly && g.playerCount >= g.maxPlayers) return false
+    // Search matches the title, the sport ("soccer") or the park's name.
     // A game can have no location (locationId is optional), so `location` may be undefined.
-    if (q && !g.title.toLowerCase().includes(q) && !location?.name.toLowerCase().includes(q))
+    if (
+      q &&
+      !g.title.toLowerCase().includes(q) &&
+      !g.sport.toLowerCase().includes(q) &&
+      !location?.name.toLowerCase().includes(q)
+    )
       return false
     return true
   })
@@ -158,7 +164,7 @@ function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesErr
         <span>Search parks and games</span>
         <input
           type="search"
-          placeholder="Park name or keyword"
+          placeholder="Park, sport or keyword"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
