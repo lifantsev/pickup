@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
 import Profile from './pages/Profile.jsx'
+import GameDetails from './GameDetails.jsx'
+
+function GameDetailsRoute() {
+  const { id } = useParams()
+  return <GameDetails gameId={id} />
+}
 
 // App loads the data; Discover decides how to display it.
 function App() {
@@ -58,6 +64,7 @@ function App() {
       <MenuBar />
       <Routes>
         <Route path="/discover" element={<Discover games={games} loading={loading} error={error} />} />
+        <Route path="/games/:id" element={<GameDetailsRoute />} />
         <Route path="/profile" element={<Profile user={user} />} />
         <Route path="*" element={<Navigate to="/discover" replace />} />
       </Routes>

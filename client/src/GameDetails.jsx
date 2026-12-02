@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api, gameUrl } from './api.js'
@@ -517,21 +518,10 @@ function GameView({ game: initialGame, me }) {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
-      <header style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
-        <nav aria-label="Primary" style={{ maxWidth: 1280, margin: '0 auto', padding: '14px 32px', display: 'flex', alignItems: 'center', gap: 32 }}>
-          <a href="/" style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.05em', textDecoration: 'none', color: 'var(--ink)' }}>
-            pickup
-          </a>
-          <span style={{ marginLeft: 'auto' }}>
-            <Avatar userId={me.id} name={me.name} size={44} />
-          </span>
-        </nav>
-      </header>
-
       <main style={{ maxWidth: 1280, margin: '0 auto', padding: '28px 32px 96px', display: 'flex', flexDirection: 'column', gap: 28 }}>
-        <a href="/" style={{ alignSelf: 'flex-start', fontSize: 15, fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none' }}>
+        <Link to="/discover" style={{ alignSelf: 'flex-start', fontSize: 15, fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none' }}>
           ← All games
-        </a>
+        </Link>
 
         {/* Placeholder for the shared Court component */}
         <div style={{ position: 'relative', height: 320, borderRadius: 30, overflow: 'hidden', background: sportBg, color: sportFg }}>
