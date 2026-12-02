@@ -49,15 +49,15 @@ You need Node.js 22+ and PostgreSQL 16+.
 
 ## Running
 
-After completing setup, start PostgreSQL and run this command from the project root to launch both the backend and frontend in one terminal:
+After completing setup, run this command from the project root to start PostgreSQL, the backend, and the frontend in one terminal:
 
 ```bash
 bash scripts/dev.sh
 ```
 
-Then open http://localhost:5173. Press **Ctrl+C** to stop both servers.
+Then open http://localhost:5173. Press **Ctrl+C** to stop the servers. The script also stops PostgreSQL if it started it; an instance that was already running is left running.
 
-The script checks that dependencies are installed and creates `server/.env` from `server/.env.example` if it is missing. It does not start PostgreSQL, create the database, or reset existing data.
+The script checks that dependencies are installed and creates `server/.env` from `server/.env.example` if it is missing. It uses `pg_ctl` from your PATH and the data directory at `server/.postgres`, waiting for PostgreSQL to start before launching the app. It does not initialize the data directory, create the database, or reset existing data. See [server setup](server/README.md) for database initialization.
 
 Alternatively, start the servers separately in two terminals, each from the project root:
 

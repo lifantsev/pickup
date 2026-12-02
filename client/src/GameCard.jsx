@@ -1,0 +1,62 @@
+import basketballImg from './assets/images/basketball-court.svg'
+import soccerImg from './assets/images/soccer-pitch.svg'
+import volleyballImg from './assets/images/beach-volleyball-court.svg'
+import { FaLocationPin } from 'react-icons/fa6'
+import { FaClock, FaRunning } from 'react-icons/fa'
+import { IoPerson } from 'react-icons/io5'
+
+const sportImages = {
+  basketball: basketballImg,
+  soccer: soccerImg,
+  'beach volleyball': volleyballImg,
+}
+
+// TODOs for the diagonal card layout are in index.css and todo.txt.
+function GameCard({ game }) {
+  const gameJoinable = game.playerCount < game.maxPlayers
+  const startsAt = new Date(game.time).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  const sport = typeof game.sport === 'string' ? game.sport.trim() : ''
+  const title = game.title ?? `${sport || 'Pickup game'} at ${game.place}`
+  const image = sport ? sportImages[sport.toLowerCase()] : null
+
+  return (
+    <div className="game-card">
+      <div className="card-information">
+        <div className="card-header">
+          <h2 className="card-game-sport">{sport}</h2>
+          <h2 className="card-game-title">{title}</h2>
+          <div className="card-more-info">
+            <span className="card-label time-label"><FaClock aria-hidden="true" /><span>{startsAt}</span></span>
+          </div>
+        </div>
+        <div className="card-footer">
+          <div className="card-location-section">
+            <span className="card-label"><FaLocationPin aria-hidden="true" /><span>{game.place}</span></span>
+            <span className="card-label-separator" aria-hidden="true">|</span>
+            <span className="card-label"><FaRunning aria-hidden="true" /><span>{game.skill}</span></span>
+          </div>
+          <div className="card-actions">
+            <button type="button" className={gameJoinable ? 'join-button' : 'join-button full'} disabled={!gameJoinable}>
+              {gameJoinable ? 'JOIN GAME' : 'GAME FULL'}
+            </button>
+            <span className="card-label" style={{ fontSize: '20px' }}>
+              <IoPerson aria-hidden="true" />
+              <span>{game.playerCount} / {game.maxPlayers}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {image && (
+        <div className="card-media">
+          <img className="card-image" src={image} alt="" />
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default GameCard
