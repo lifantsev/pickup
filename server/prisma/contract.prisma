@@ -6,6 +6,10 @@ model User {
   email        String           @unique
   name         String
   googleSub    String?          @unique
+  preferredSports      String[] @default([])
+  bio                  String?
+  homeLocation         Json?
+  onboardingCompleted  Boolean  @default(false)
   
   ownedGames   Game[]           @relation("GameOwner")
   joinedGames  GameParticipant[]

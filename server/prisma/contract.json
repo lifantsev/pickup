@@ -209,6 +209,13 @@
           },
           "User": {
             "fields": {
+              "bio": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -233,6 +240,13 @@
                   "kind": "scalar"
                 }
               },
+              "homeLocation": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -241,6 +255,23 @@
                 }
               },
               "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "onboardingCompleted": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "preferredSports": {
+                "many": {
+                  "elementNullable": false
+                },
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
@@ -282,6 +313,9 @@
             },
             "storage": {
               "fields": {
+                "bio": {
+                  "column": "bio"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -291,11 +325,20 @@
                 "googleSub": {
                   "column": "googleSub"
                 },
+                "homeLocation": {
+                  "column": "homeLocation"
+                },
                 "id": {
                   "column": "id"
                 },
                 "name": {
                   "column": "name"
+                },
+                "onboardingCompleted": {
+                  "column": "onboardingCompleted"
+                },
+                "preferredSports": {
+                  "column": "preferredSports"
                 }
               },
               "namespaceId": "public",
@@ -491,7 +534,19 @@
               "uniques": []
             },
             "User": {
+              "checks": [
+                {
+                  "expression": "array_position(\"preferredSports\", NULL) IS NULL",
+                  "name": "User_preferredSports_elem_not_null_7afc8b96",
+                  "prefix": "User_preferredSports_elem_not_null"
+                }
+              ],
               "columns": {
+                "bio": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -514,6 +569,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "homeLocation": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -526,6 +586,27 @@
                 "name": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "onboardingCompleted": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "preferredSports": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": []
+                  },
+                  "many": {
+                    "elementNullable": false
+                  },
                   "nullable": false
                 }
               },
@@ -555,7 +636,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "91998c3f90e339b0331688fdf9e297680143768aeef7ec3436d9e9dddebc8d7b"
+    "storageHash": "474fef933f2aa16b44842a6485cbd75748c85e6296acd6ac33da7cddb63168a3"
   },
   "capabilities": {
     "postgres": {
