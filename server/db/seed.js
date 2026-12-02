@@ -12,6 +12,24 @@ const data = JSON.parse(
   await readFile(new URL('../../design/sample-data.json', import.meta.url), 'utf8'),
 )
 
+// The sample data was written for the week of data.now (Oct 30). Move every date forward by the
+// same number of days so the sample week starts today and the pages always have upcoming games.
+// The calendar day is read from the string itself, so the result doesn't depend on the timezone.
+const daysSinceSample = (() => {
+  const [year, month, day] = data.now.slice(0, 10).split('-').map(Number)
+  const sampleDay = new Date(year, month - 1, day)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return Math.round((today - sampleDay) / 86_400_000)
+})()
+
+// setDate keeps the local time of day (6:30 pm stays 6:30 pm), even across daylight saving.
+const shiftToThisWeek = (iso) => {
+  const date = new Date(iso)
+  date.setDate(date.getDate() + daysSinceSample)
+  return date
+}
+
 try {
   // TRUNCATE ... RESTART IDENTITY so game ids start at 1 again.
   await client.execute(
@@ -49,7 +67,7 @@ try {
     const game = await db.Game.create({
       sport: g.sport,
       place: location.name,
-      time: new Date(g.startsAt),
+      time: shiftToThisWeek(g.startsAt),
       ownerId: userIds[g.hostId],
       title: g.title,
       skill: g.skill,
@@ -72,7 +90,7 @@ try {
       authorId: userIds[c.authorId],
       body: c.body,
       pinned: c.pinned ?? false,
-      createdAt: new Date(c.createdAt),
+      createdAt: shiftToThisWeek(c.createdAt),
     })
   }
 
