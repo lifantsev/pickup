@@ -103,8 +103,18 @@ const loadGame = async (id) => {
     .include('author')
     .orderBy((c) => c.createdAt.asc())
     .all()
-  // Pinned first. The sort is stable, so each group stays oldest first.
-  comments.sort((a, b) => b.pinned - a.pinned)
+  // Pinned threads first, then threads by latest activity so the newest message is last. Replies
+  // stay under their comment, oldest first.
+  const threadOf = (c) => c.parentId ?? c.id
+  const pinned = new Set(comments.filter((c) => c.parentId === null && c.pinned).map((c) => c.id))
+  const latest = new Map()
+  for (const c of comments) latest.set(threadOf(c), Math.max(latest.get(threadOf(c)) ?? 0, c.createdAt.getTime()))
+  comments.sort(
+    (a, b) =>
+      pinned.has(threadOf(b)) - pinned.has(threadOf(a)) ||
+      latest.get(threadOf(a)) - latest.get(threadOf(b)) ||
+      a.createdAt - b.createdAt,
+  )
   return {
     id: game.id,
     sport: game.sport,
