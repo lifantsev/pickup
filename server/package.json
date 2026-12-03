@@ -3,11 +3,15 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch index.js",
     "start": "node --env-file-if-exists=.env index.js",
     "db:seed": "node --env-file-if-exists=.env db/seed.js",
-    "db:demo-games": "node --env-file-if-exists=.env db/addDemoGames.js"
+    "db:demo-games": "node --env-file-if-exists=.env db/addDemoGames.js",
+    "db:demo-host": "node --env-file-if-exists=.env db/demoHost.js"
   },
   "dependencies": {
     "@prisma/orm-postgres": "^8.0.0-rc.23",

@@ -12,6 +12,7 @@ dist-ssr/
 
 # Logs
 *.log
+logfile
 npm-debug.log*
 
 # OS and editor files
