@@ -39,7 +39,7 @@ model Game {
 
   // Fields used by the game details page. The host is the owner and is not a GameParticipant row.
   title        String?
-  skill        String           @default("All levels")  // All levels | Beginner | Intermediate | Advanced
+  skill        String           @default("All levels")  // TODO make this into enum. All levels | Beginner | Intermediate | Advanced
   durationMin  Int              @default(60)
   maxPlayers   Int              @default(10)            // counts the host
   notes        String           @default("")

@@ -5,6 +5,7 @@ import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
 import MyGames from './pages/MyGames.jsx'
 import Profile from './pages/Profile.jsx'
+import CreateGame from './pages/CreateGame.jsx'
 import GameDetails from './GameDetails.jsx'
 import { useUserLocation } from './useUserLocation.js'
 
@@ -25,8 +26,9 @@ function App() {
 
   const onDiscover = useMatch('/discover') !== null
   const onMyGames = useMatch('/my-games') !== null
-  // Both pages are built from the same /api/games response.
-  const needsGames = onDiscover || onMyGames
+  const onCreateGame = useMatch('/create-game') !== null
+  // All three pages are built from the same /api/games response.
+  const needsGames = onDiscover || onMyGames || onCreateGame
 
   const userId = user?.id ?? null
   const userLocation = useUserLocation(needsGames && userId !== null)
@@ -114,6 +116,7 @@ function App() {
         } />
         <Route path="/games/:id" element={<GameDetailsRoute />} />
         <Route path="/profile" element={<Profile user={user} />} />
+        <Route path="/create-game" element={<CreateGame games={games} user={user} />} />
         <Route path="*" element={<Navigate to="/discover" replace />} />
       </Routes>
     </>

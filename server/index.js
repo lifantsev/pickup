@@ -4,7 +4,8 @@ import authRouter from './routes/auth.js'
 import gamesRouter from './routes/games.js'
 import usersRouter from './routes/users.js'
 import gameDetailsRouter from './routes/gameDetails.js'
-import { meRouter, locationsRouter } from './routes/me.js'
+import { meRouter } from './routes/me.js'
+import { locationsRouter } from './routes/locations.js'
 import db from './prisma/db.js'
 
 const app = express()
