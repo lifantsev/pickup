@@ -31,6 +31,10 @@
     "UserSport": {
       "model": "UserSport",
       "namespace": "public"
+    },
+    "WaitlistEntry": {
+      "model": "WaitlistEntry",
+      "namespace": "public"
     }
   },
   "domain": {
@@ -373,6 +377,21 @@
                 },
                 "to": {
                   "model": "GameParticipant",
+                  "namespace": "public"
+                }
+              },
+              "waitlist": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "gameId"
+                  ]
+                },
+                "to": {
+                  "model": "WaitlistEntry",
                   "namespace": "public"
                 }
               }
@@ -772,6 +791,10 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/bool@1",
+              "passwordHash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               }
@@ -866,6 +889,21 @@
                   "model": "UserSport",
                   "namespace": "public"
                 }
+              },
+              "waitlistEntries": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "WaitlistEntry",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -899,6 +937,8 @@
                 },
                 "onboardingCompleted": {
                   "column": "onboardingCompleted"
+                "passwordHash": {
+                  "column": "passwordHash"
                 }
               },
               "namespaceId": "public",
@@ -961,6 +1001,83 @@
               },
               "namespaceId": "public",
               "table": "UserSport"
+            }
+          },
+          "WaitlistEntry": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "gameId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "game": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "gameId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Game",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "gameId": {
+                  "column": "gameId"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "WaitlistEntry"
             }
           }
         }
@@ -1648,6 +1765,10 @@
                     "value": false
                   },
                   "nullable": false
+                "passwordHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 }
               },
               "foreignKeys": [],
@@ -1727,6 +1848,99 @@
                 ]
               },
               "uniques": []
+            },
+            "WaitlistEntry": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "gameId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "WaitlistEntry_userId_idx_a489d58a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "WaitlistEntry"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "WaitlistEntry_gameId_idx_6cdb47f8"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "gameId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "WaitlistEntry"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Game"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "gameId"
+                  ],
+                  "name": "WaitlistEntry_gameId_idx_6cdb47f8",
+                  "prefix": "WaitlistEntry_gameId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "WaitlistEntry_userId_idx_a489d58a",
+                  "prefix": "WaitlistEntry_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "userId",
+                  "gameId"
+                ]
+              },
+              "uniques": []
             }
           }
         },
@@ -1734,7 +1948,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "bdc4e98cae9fea4444aed0d28c0f4416a89bd343444d19f4a0dae2a0f7fcb5a5"
+    "storageHash": "c8fa1fbc0812009e8d55f9ac99f261dc3f1624989c87bb595e5baba0e70148aa"
   },
   "capabilities": {
     "postgres": {

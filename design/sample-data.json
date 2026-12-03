@@ -18,11 +18,11 @@
     { "id": "u_tyler", "name": "Tyler Brooks" }
   ],
   "locations": [
-    { "id": "loc_pauley", "name": "Pauley Pavilion courts", "address": "301 Westwood Plaza, Los Angeles, CA 90095", "lat": 34.0702, "lng": -118.4468 },
-    { "id": "loc_drake", "name": "Drake Stadium fields", "lat": 34.0683, "lng": -118.4451 },
-    { "id": "loc_sunset", "name": "Sunset Rec", "lat": 34.0748, "lng": -118.4519 },
-    { "id": "loc_westwood_park", "name": "Westwood Park", "lat": 34.0517, "lng": -118.4443 },
-    { "id": "loc_sm_beach", "name": "Santa Monica beach courts", "lat": 34.0092, "lng": -118.4975 }
+    { "id": "loc_pauley", "name": "Pauley Pavilion Courts", "address": "301 Westwood Plaza, Los Angeles, CA 90095", "lat": 34.0703, "lng": -118.4469 },
+    { "id": "loc_drake", "name": "Drake Stadium Fields", "address": "340 Charles E. Young Dr N, Los Angeles, CA 90095", "lat": 34.072, "lng": -118.4485 },
+    { "id": "loc_sunset", "name": "Sunset Rec", "address": "111 Easton Dr, Los Angeles, CA 90095", "lat": 34.0747, "lng": -118.4516 },
+    { "id": "loc_westwood_park", "name": "Westwood Park", "address": "1350 S Sepulveda Blvd, Los Angeles, CA 90025", "lat": 34.0534, "lng": -118.4484 },
+    { "id": "loc_sm_beach", "name": "Santa Monica Beach Courts", "address": "Ocean Front Walk, Santa Monica, CA 90401", "lat": 34.0079, "lng": -118.4964 }
   ],
   "games": [
     { "id": "g_friday_runs", "sport": "Basketball", "skill": "Intermediate", "title": "Night Runs: 5v5 full court", "locationId": "loc_pauley", "startsAt": "2026-10-30T18:30:00-07:00", "durationMin": 120, "maxPlayers": 10, "hostId": "u_jordan", "playerIds": ["u_jordan", "u_aisha", "u_marcus", "u_diego", "u_kevin", "u_ben", "u_ray", "u_tyler"], "notes": "Full-court 5v5, games to 15 by 1s and 2s. Winners stay on. Bring a light and a dark shirt so we can split teams fast. Meet at the north entrance." },
@@ -85,11 +85,11 @@
     { "id": "c6", "gameId": "g_my_game", "authorId": "u_aisha", "body": "In! Can I bring a friend if there is room?", "pinned": false, "createdAt": "2026-11-13T10:15:00-08:00" }
   ],
   "matchHistory_u_me": [
-    { "title": "Late-night 4v4", "sport": "Basketball", "location": "Pauley Pavilion courts", "date": "2026-10-29", "role": "Played", "players": 8 },
-    { "title": "Beginner beach doubles", "sport": "Beach volleyball", "location": "Santa Monica beach courts", "date": "2026-10-27", "role": "Hosted", "players": 8 },
-    { "title": "7v7", "sport": "Soccer", "location": "Drake Stadium fields", "date": "2026-10-24", "role": "Played", "players": 14 },
-    { "title": "Night Runs", "sport": "Basketball", "location": "Pauley Pavilion courts", "date": "2026-10-16", "role": "Played", "players": 10 },
-    { "title": "Sunset doubles", "sport": "Beach volleyball", "location": "Santa Monica beach courts", "date": "2026-10-11", "role": "Played", "players": 4 },
-    { "title": "Welcome week pickup", "sport": "Soccer", "location": "Drake Stadium fields", "date": "2026-09-27", "role": "Hosted", "players": 12 }
+    { "title": "Late-night 4v4", "sport": "Basketball", "location": "Pauley Pavilion Courts", "date": "2026-10-29", "role": "Played", "players": 8 },
+    { "title": "Beginner beach doubles", "sport": "Beach volleyball", "location": "Santa Monica Beach Courts", "date": "2026-10-27", "role": "Hosted", "players": 8 },
+    { "title": "7v7", "sport": "Soccer", "location": "Drake Stadium Fields", "date": "2026-10-24", "role": "Played", "players": 14 },
+    { "title": "Night Runs", "sport": "Basketball", "location": "Pauley Pavilion Courts", "date": "2026-10-16", "role": "Played", "players": 10 },
+    { "title": "Sunset doubles", "sport": "Beach volleyball", "location": "Santa Monica Beach Courts", "date": "2026-10-11", "role": "Played", "players": 4 },
+    { "title": "Welcome week pickup", "sport": "Soccer", "location": "Drake Stadium Fields", "date": "2026-09-27", "role": "Hosted", "players": 12 }
   ]
 }

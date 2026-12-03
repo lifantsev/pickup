@@ -5,11 +5,48 @@ import './Onboarding.css'
 
 const clientID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
+const fieldStyle = {
+    height: 44,
+    padding: '0 14px',
+    borderRadius: 8,
+    border: '1px solid #cfcfd5',
+    background: '#fff',
+    font: 'inherit',
+}
+
 function SignIn({ onSignedIn }) {
     const buttonRef = useRef(null)
     const [status, setStatus] = useState('loading') // 'loading', 'ready', 'error'
     const [signingIn, setSigningIn] = useState(false)
     const [error, setError] = useState(null)
+
+    // Email + password form (an alternative to Google)
+    const [mode, setMode] = useState('signin') // 'signin' or 'register'
+    const [name, setName] = useState('')
+    const [email, setEmail] = useState('')
+    const [password, setPassword] = useState('')
+    const [submitting, setSubmitting] = useState(false)
+    const [formError, setFormError] = useState(null)
+
+    async function submitEmailForm(event) {
+        event.preventDefault()
+        setSubmitting(true)
+        setFormError(null)
+        try {
+            const res = await fetch(`/api/auth/${mode === 'register' ? 'register' : 'login'}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify(mode === 'register' ? { name, email, password } : { email, password }),
+            })
+            const data = await res.json().catch(() => ({}))
+            if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.')
+            onSignedIn(data.user)
+        } catch (err) {
+            setFormError(err.message)
+            setSubmitting(false)
+        }
+    }
 
     useEffect( () => {
         let cancelled = false
@@ -107,21 +144,79 @@ function SignIn({ onSignedIn }) {
                         Sign in to join, comment or create a game.
                     </p>
 
-                    <div ref={buttonRef} inert={signingIn} />
+                    <div ref={buttonRef} inert={signingIn || submitting} />
 
                     {status === 'loading' && <p role="status">Loading Google sign-in…</p>}
                     {signingIn && <p role="status">Signing you in…</p>}
                     {error && <p role="alert">{error}</p>}
 
-                    <p style={{
-                        marginTop: 16,
-                        paddingTop: 10,
-                        borderTop: '1px solid var(--border-2)',
-                        color: 'var(--muted-2)',
-                        fontSize: 12,
-                    }}>
-                        New to pickup? Signing in with Google creates your account.
-                    </p>
+                    <form
+                        onSubmit={submitEmailForm}
+                        style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 24 }}
+                    >
+                        <h2 style={{ fontSize: 20, fontWeight: 700 }}>
+                            {mode === 'register' ? 'Create an account' : 'Sign in with email'}
+                        </h2>
+                        {mode === 'register' && (
+                            <input
+                                type="text"
+                                aria-label="Name (optional)"
+                                placeholder="Name (optional)"
+                                autoComplete="name"
+                                maxLength={60}
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                style={fieldStyle}
+                            />
+                        )}
+                        <input
+                            type="email"
+                            aria-label="Email"
+                            required
+                            placeholder="Email"
+                            autoComplete="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            style={fieldStyle}
+                        />
+                        <input
+                            type="password"
+                            aria-label="Password"
+                            required
+                            placeholder={mode === 'register' ? 'Password (8+ characters)' : 'Password'}
+                            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                            minLength={mode === 'register' ? 8 : undefined}
+                            maxLength={128}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            style={fieldStyle}
+                        />
+                        {formError && <p role="alert" style={{ margin: 0 }}>{formError}</p>}
+                        <button
+                            type="submit"
+                            disabled={submitting || signingIn}
+                            style={{ ...fieldStyle, background: 'var(--live)', color: '#fff' }}
+                        >
+                            {submitting ? 'Please wait…' : mode === 'register' ? 'Create account' : 'Sign in'}
+                        </button>
+                        <button
+                            type="button"
+                            disabled={submitting || signingIn}
+                            onClick={() => {
+                                setMode(mode === 'register' ? 'signin' : 'register')
+                                setFormError(null)
+                            }}
+                            style={{
+                                background: 'none',
+                                border: 0,
+                                padding: 0,
+                                textAlign: 'left',
+                                textDecoration: 'underline',
+                            }}
+                        >
+                            {mode === 'register' ? 'Already have an account? Sign in' : 'New here? Create an account'}
+                        </button>
+                    </form>
                 </div>
 
                 <img className="pickup-profile-setup__court" src={soccerPitch} alt="" />

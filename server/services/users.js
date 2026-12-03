@@ -118,3 +118,17 @@ export async function findOrCreateGoogleUser({ sub, email, name }) {
 export async function getUserByID(id) {
   return db.User.where({ id }).first() 
 }
+
+export async function getUserByEmail(email) {
+  return db.User.where({ email }).first()
+}
+
+// Creates an email + password account. Throws EmailConflictError if the email is already used.
+export async function createPasswordUser({ email, name, passwordHash }) {
+  try {
+    return await db.User.create({ email, name, passwordHash })
+  } catch (err) {
+    if (err.sqlState === '23505') throw new EmailConflictError('An account with that email already exists')
+    throw err
+  }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="488" viewBox="0 0 300 122" fill="none" stroke-width="1.5">
+  <title>Table tennis</title>
+  <rect width="300" height="122" fill="#6598b6"/>
+  <path d="M0 0H77L52 122H0ZM243 0H300V122H281Z" fill="#032d42" fill-opacity=".16"/>
+  <rect x="48" y="23" width="204" height="82" fill="#032d42" fill-opacity=".32"/>
+  <rect x="45" y="19" width="210" height="82" fill="#032d42"/>
+  <path d="M49 23H251V97H49ZM49 60H251M150 16V104" stroke="#fbefd6"/>
+  <path d="M150 25V95" stroke="#6598b6" stroke-width="3" stroke-dasharray="2 2"/>
+  <g transform="rotate(34 207 64)">
+    <path d="M203 68H211V89Q207 92 203 89Z" fill="#fbefd6" stroke="#032d42" stroke-width="1.2"/>
+    <ellipse cx="207" cy="58" rx="14" ry="15" fill="#c81024" stroke="#fbefd6" stroke-width="1.4"/>
+  </g>
+  <circle cx="174" cy="43" r="5" fill="#fbefd6" stroke="#6598b6" stroke-width="1.2"/>
+</svg>

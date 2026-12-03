@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="488" viewBox="0 0 300 122" fill="none" stroke-width="1.5">
+  <title>Tennis court</title>
+  <rect width="300" height="122" fill="#032d42"/>
+  <rect x="25" y="21" width="250" height="80" fill="#6598b6" stroke="#fbefd6"/>
+  <path d="M25 32H275M25 90H275M88 32V90M212 32V90M88 61H212M25 61H31M269 61H275" stroke="#fbefd6"/>
+  <path d="M150 16V106" stroke="#032d42" stroke-width="4.5"/>
+  <path d="M150 16V106" stroke="#fbefd6" stroke-width="2"/>
+  <circle cx="183" cy="74" r="9" fill="#c81024" stroke="#032d42" stroke-width="1.2"/>
+  <path d="M178 67C177 72 179 77 184 83M187 66C186 71 188 76 191 78" stroke="#fbefd6" stroke-width="1"/>
+</svg>

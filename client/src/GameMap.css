@@ -1,0 +1,143 @@
+/* The Discover map and its pins. Colors come from the shared tokens in index.css. */
+
+/* Fills the whole right side, edge to edge. */
+.map-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+}
+
+.map-missing-key {
+  margin: 0;
+  padding: 40px;
+  background: var(--cream);
+  font-weight: 700;
+}
+
+/* Google outlines a clicked marker in orange. Each pin inside shows its own focus instead. */
+.map-canvas gmp-advanced-marker:focus,
+.map-canvas gmp-advanced-marker:focus-visible {
+  outline: none;
+}
+
+/* One marker per park: its pins (one per sport) side by side, centered on the park.
+   Google anchors a marker's bottom-center to its coordinate. */
+.park-pins {
+  display: flex;
+  gap: 4px;
+}
+
+/* Holds a pin and its hover preview. */
+.park-pin-wrap {
+  position: relative;
+  cursor: pointer;
+}
+
+.park-pin-wrap:focus-visible {
+  outline: none;
+}
+
+.park-pin-wrap:focus-visible .park-pin {
+  border-color: var(--label);
+}
+
+/* Pins are dewdrops (a circle with a point at the bottom) in the day buttons' colors:
+   light blue, dark navy when selected, with the same border animation on hover.
+   The shape is a square with three round corners, turned 45 degrees so the
+   square corner points down; the icon is turned back so it sits upright.
+   Google anchors a marker's bottom-center to its coordinate. Turning the square
+   pushes its tip about 8px lower, so translateY lifts it back onto the park. */
+.park-pin {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 3px solid transparent;
+  border-radius: 50% 50% 50% 0;
+  background-color: var(--secondary);
+  color: var(--ink);
+  box-shadow: 0 4px 10px rgba(18, 19, 22, 0.25);
+  transform: translateY(-8px) rotate(-45deg);
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+
+.park-pin-icon {
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  transform: rotate(45deg);
+}
+
+.park-pin-wrap:hover .park-pin {
+  border-color: var(--label);
+}
+
+.park-pin.selected {
+  background-color: var(--label);
+  color: #dfdfe3;
+}
+
+/* The preview above a hovered pin: a mini game card (GameRow compact) and a "+N more" line. */
+.pin-preview {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  width: 300px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(18, 19, 22, 0.22);
+  text-align: left;
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: pin-preview-in 140ms ease-out;
+  transition: box-shadow 150ms ease;
+}
+
+.pin-preview:hover {
+  box-shadow: 0 10px 28px rgba(18, 19, 22, 0.3);
+}
+
+/* Round the card's corners (the preview can't clip them: its ::after reaches outside). */
+.pin-preview > .game-row {
+  border-radius: 8px;
+}
+
+.pin-preview > .game-row:not(:last-child) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* Fills the gap down to the pin so moving the pointer onto the card doesn't close it. */
+.pin-preview::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 14px;
+}
+
+@keyframes pin-preview-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+.pin-preview-more {
+  margin: 0;
+  padding: 7px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--label);
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 0 0 8px 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin-preview {
+    animation: none;
+  }
+}

@@ -14,3 +14,9 @@ export async function api(method, url, body) {
 }
 
 export const gameUrl = (gameId) => `/api/game-details/${encodeURIComponent(gameId)}`
+
+// All resolve to { players, waitlist }: the lists after the change.
+export const joinGame = (gameId) => api('POST', `${gameUrl(gameId)}/join`)
+export const leaveGame = (gameId) => api('DELETE', `${gameUrl(gameId)}/join`)
+export const joinWaitlist = (gameId) => api('POST', `${gameUrl(gameId)}/waitlist`)
+export const leaveWaitlist = (gameId) => api('DELETE', `${gameUrl(gameId)}/waitlist`)

@@ -7,9 +7,11 @@ model User {
   name         String
   googleSub    String?          @unique
   onboardingCompleted  Boolean  @default(false)
+  passwordHash String?          // scrypt hash for email+password sign-in; null for Google-only accounts
   
   ownedGames   Game[]           @relation("GameOwner")
   joinedGames  GameParticipant[]
+  waitlistEntries WaitlistEntry[]
 
   // Profile fields used by the game details page
   bio          String           @default("")
@@ -34,10 +36,11 @@ model Game {
   owner        User             @relation("GameOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   
   participants GameParticipant[]
+  waitlist     WaitlistEntry[]
 
   // Fields used by the game details page. The host is the owner and is not a GameParticipant row.
   title        String?
-  skill        String           @default("All levels")  // All levels | Beginner | Intermediate | Advanced
+  skill        String           @default("All levels")  // TODO make this into enum. All levels | Beginner | Intermediate | Advanced
   durationMin  Int              @default(60)
   maxPlayers   Int              @default(10)            // counts the host
   notes        String           @default("")
@@ -58,6 +61,17 @@ model GameParticipant {
   joinedAt     DateTime         @default(now())
 
   @@id([userId, gameId]) // Composite primary key ensures a user can't join the same game twice
+}
+
+// Players waiting for a spot in a full game. Oldest entry is promoted first when a spot opens.
+model WaitlistEntry {
+  userId    Int
+  gameId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, gameId])
 }
 
 model Location {

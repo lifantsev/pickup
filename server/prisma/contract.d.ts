@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'bdc4e98cae9fea4444aed0d28c0f4416a89bd343444d19f4a0dae2a0f7fcb5a5'>;
+  StorageHashBase<'c8fa1fbc0812009e8d55f9ac99f261dc3f1624989c87bb595e5baba0e70148aa'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -342,7 +342,9 @@ export namespace Models {
     messages: public_PlayerMessage[];
     owner: public_User;
     participants: public_GameParticipant[];
-    readonly [RelationKeys]?: 'comments' | 'location' | 'messages' | 'owner' | 'participants';
+    waitlist: public_WaitlistEntry[];
+    readonly [RelationKeys]?:
+      'comments' | 'location' | 'messages' | 'owner' | 'participants' | 'waitlist';
   };
   export type public_GameParticipant = {
     gameId: FieldOutputTypes['public']['GameParticipant']['gameId'];
@@ -384,14 +386,22 @@ export namespace Models {
     id: FieldOutputTypes['public']['User']['id'];
     name: FieldOutputTypes['public']['User']['name'];
     onboardingCompleted: FieldOutputTypes['public']['User']['onboardingCompleted'];
+    passwordHash: FieldOutputTypes['public']['User']['passwordHash'];
     comments: public_Comment[];
     joinedGames: public_GameParticipant[];
     messagesReceived: public_PlayerMessage[];
     messagesSent: public_PlayerMessage[];
     ownedGames: public_Game[];
     sports: public_UserSport[];
+    waitlistEntries: public_WaitlistEntry[];
     readonly [RelationKeys]?:
-      'comments' | 'joinedGames' | 'messagesReceived' | 'messagesSent' | 'ownedGames' | 'sports';
+      | 'comments'
+      | 'joinedGames'
+      | 'messagesReceived'
+      | 'messagesSent'
+      | 'ownedGames'
+      | 'sports'
+      | 'waitlistEntries';
   };
   export type public_UserSport = {
     skill: FieldOutputTypes['public']['UserSport']['skill'];
@@ -399,6 +409,14 @@ export namespace Models {
     userId: FieldOutputTypes['public']['UserSport']['userId'];
     user: public_User;
     readonly [RelationKeys]?: 'user';
+  };
+  export type public_WaitlistEntry = {
+    createdAt: FieldOutputTypes['public']['WaitlistEntry']['createdAt'];
+    gameId: FieldOutputTypes['public']['WaitlistEntry']['gameId'];
+    userId: FieldOutputTypes['public']['WaitlistEntry']['userId'];
+    game: public_Game;
+    user: public_User;
+    readonly [RelationKeys]?: 'game' | 'user';
   };
 }
 
@@ -411,6 +429,7 @@ export declare const models: {
     PlayerMessage: Models.public_PlayerMessage;
     User: Models.public_User;
     UserSport: Models.public_UserSport;
+    WaitlistEntry: Models.public_WaitlistEntry;
   };
 };
 
@@ -1000,6 +1019,10 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/bool@1', false>;
                   };
+                readonly passwordHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
               };
@@ -1057,6 +1080,72 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly WaitlistEntry: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly gameId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['userId', 'gameId'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'WaitlistEntry_gameId_idx_6cdb47f8';
+                  readonly prefix: 'WaitlistEntry_gameId_idx';
+                  readonly columns: readonly ['gameId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'WaitlistEntry_userId_idx_a489d58a';
+                  readonly prefix: 'WaitlistEntry_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WaitlistEntry';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WaitlistEntry';
+                    readonly columns: readonly ['gameId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Game';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
         };
       };
@@ -1081,6 +1170,10 @@ type ContractBase = Omit<
     };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
     readonly UserSport: { readonly namespace: 'public' & NamespaceId; readonly model: 'UserSport' };
+    readonly WaitlistEntry: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'WaitlistEntry';
+    };
   };
   readonly domain: {
     readonly namespaces: {
@@ -1298,6 +1391,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'GameParticipant';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['gameId'];
+                };
+              };
+              readonly waitlist: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WaitlistEntry';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -1538,6 +1642,9 @@ type ContractBase = Omit<
               readonly onboardingCompleted: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              readonly passwordHash: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
             readonly relations: {
@@ -1604,6 +1711,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly waitlistEntries: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WaitlistEntry';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'User';
@@ -1619,6 +1737,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly name: { readonly column: 'name' };
                 readonly onboardingCompleted: { readonly column: 'onboardingCompleted' };
+                readonly passwordHash: { readonly column: 'passwordHash' };
               };
             };
           };
@@ -1654,6 +1773,55 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly skill: { readonly column: 'skill' };
                 readonly sport: { readonly column: 'sport' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly WaitlistEntry: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly gameId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly game: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Game' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['gameId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'WaitlistEntry';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly gameId: { readonly column: 'gameId' };
                 readonly userId: { readonly column: 'userId' };
               };
             };

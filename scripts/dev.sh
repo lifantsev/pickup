@@ -16,16 +16,26 @@ if [ ! -f server/.env ]; then
   echo "Created server/.env using the local database defaults."
 fi
 
-if ! command -v pg_ctl >/dev/null 2>&1; then
-  echo "PostgreSQL is missing from PATH. Install PostgreSQL and make pg_ctl available."
-  exit 1
-fi
-
 postgres_dir="$PWD/server/.postgres"
-if [ ! -f "$postgres_dir/PG_VERSION" ]; then
-  echo "PostgreSQL data directory is missing. Initialize it with: initdb -D server/.postgres"
-  echo "Then create the database and apply the schema as described in server/README.md."
-  exit 1
+
+# A PostgreSQL installed as a service (Ubuntu's package, Homebrew's, Postgres.app) may already be
+# serving port 5432. In that case we use it and never need a project-local data directory, so the
+# checks below only apply when this script has to start one itself.
+postgres_running() {
+  command -v pg_isready >/dev/null 2>&1 && pg_isready -q -h localhost -p 5432 && return 0
+  command -v pg_ctl >/dev/null 2>&1 && pg_ctl -D "$postgres_dir" status >/dev/null 2>&1
+}
+
+if ! postgres_running; then
+  if ! command -v pg_ctl >/dev/null 2>&1; then
+    echo "PostgreSQL is missing from PATH. Install PostgreSQL and make pg_ctl available."
+    exit 1
+  fi
+  if [ ! -f "$postgres_dir/PG_VERSION" ]; then
+    echo "PostgreSQL data directory is missing. Initialize it with: initdb -D server/.postgres"
+    echo "Then create the database and apply the schema as described in server/README.md."
+    exit 1
+  fi
 fi
 
 server_pid=''
@@ -44,7 +54,7 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-if pg_ctl -D "$postgres_dir" status >/dev/null 2>&1; then
+if postgres_running; then
   echo "Using the running PostgreSQL instance."
 else
   echo "Starting PostgreSQL..."

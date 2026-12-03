@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="488" viewBox="0 0 300 122" fill="none" stroke-width="1.5">
+  <title>Flag football field</title>
+  <rect width="300" height="122" fill="#032d42"/>
+  <path d="M21 22H279V100H21Z" fill="#6598b6" fill-opacity=".48"/>
+  <path d="M21 22H54V100H21ZM246 22H279V100H246Z" fill="#6598b6"/>
+  <g stroke="#032d42" stroke-opacity=".35">
+    <path d="M24 39L40 23M23 59L53 29M23 78L53 48M23 97L53 67M40 99L53 86M247 39L263 23M247 59L278 28M247 78L278 47M247 97L278 66M264 99L278 85"/>
+  </g>
+  <g stroke="#fbefd6">
+    <path d="M21 22H279V100H21ZM54 22V100M150 22V100M246 22V100"/>
+    <path d="M86 22V100M118 22V100M182 22V100M214 22V100" stroke-opacity=".53"/>
+    <path d="M70 43V48M102 43V48M134 43V48M166 43V48M198 43V48M230 43V48M70 74V79M102 74V79M134 74V79M166 74V79M198 74V79M230 74V79"/>
+  </g>
+  <g transform="rotate(-23 174 65)">
+    <path d="M156 65Q174 46 192 65Q174 84 156 65Z" fill="#c81024" stroke="#032d42" stroke-width="1.4"/>
+    <path d="M165 59V71M183 59V71M169 65H179M171 63V67M174 63V67M177 63V67" stroke="#fbefd6" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+</svg>
