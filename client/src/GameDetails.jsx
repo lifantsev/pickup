@@ -110,7 +110,23 @@ const updateComment = (gameId, commentId, fields) => api('PATCH', `${gameUrl(gam
 const deleteComment = (gameId, commentId) => api('DELETE', `${gameUrl(gameId)}/comments/${commentId}`)
 
 // Pinned comments first, then oldest to newest (matches the server's order).
-const sortComments = (list) => [...list].sort((a, b) => b.pinned - a.pinned || new Date(a.createdAt) - new Date(b.createdAt))
+// Pinned threads first, then threads by their latest activity (a thread with a new reply moves to
+// the bottom), so the newest message is always last. Replies stay under their comment, oldest first.
+const sortComments = (list) => {
+  const threadOf = (c) => c.parentId ?? c.id
+  const pinned = new Set(list.filter((c) => !c.parentId && c.pinned).map((c) => c.id))
+  const latest = new Map()
+  for (const c of list) {
+    const t = new Date(c.createdAt).getTime()
+    latest.set(threadOf(c), Math.max(latest.get(threadOf(c)) ?? 0, t))
+  }
+  return [...list].sort(
+    (a, b) =>
+      pinned.has(threadOf(b)) - pinned.has(threadOf(a)) ||
+      latest.get(threadOf(a)) - latest.get(threadOf(b)) ||
+      new Date(a.createdAt) - new Date(b.createdAt),
+  )
+}
 
 function Avatar({ userId, name, size = 38, you = false }) {
   const [bg, fg] = you ? ['#121316', '#FFFFFF'] : avatarColors(userId)
