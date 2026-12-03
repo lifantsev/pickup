@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import basketballImg from './assets/images/basketball-court.svg'
 import soccerImg from './assets/images/soccer-pitch.svg'
@@ -5,6 +6,8 @@ import volleyballImg from './assets/images/beach-volleyball-court.svg'
 import { FaChevronRight, FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import { IoPerson } from 'react-icons/io5'
+import { joinGame } from './api.js'
+import { joinStatus } from './joinStatus.js'
 
 const sportImages = {
   basketball: basketballImg,
@@ -13,9 +16,26 @@ const sportImages = {
 }
 
 // TODOs for the diagonal card layout are in index.css and todo.txt.
-function GameCard({ game }) {
+function GameCard({ game, onGameChange, onReload }) {
   const { search } = useLocation()
-  const gameJoinable = game.playerCount < game.maxPlayers
+  const [joining, setJoining] = useState(false)
+  const [joinError, setJoinError] = useState(null)
+  const { label, kind } = joinStatus(game)
+
+  const handleJoin = async () => {
+    setJoining(true)
+    setJoinError(null)
+    try {
+      const { players } = await joinGame(game.id)
+      onGameChange(game.id, { playerCount: players.length, viewerStatus: 'joined' })
+    } catch (err) {
+      setJoinError(err.message)
+      onReload() // the card was probably out of date, e.g. someone took the last spot
+    } finally {
+      setJoining(false)
+    }
+  }
+
   const startsAt = new Date(game.time).toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
@@ -46,8 +66,8 @@ function GameCard({ game }) {
             <span className="card-label"><FaRunning aria-hidden="true" /><span>{game.skill}</span></span>
           </div>
           <div className="card-actions">
-            <button type="button" className={gameJoinable ? 'join-button' : 'join-button full'} disabled={!gameJoinable}>
-              {gameJoinable ? 'JOIN' : 'FULL'}
+            <button type="button" className={`join-button ${kind}`} onClick={handleJoin} disabled={kind !== 'open' || joining}>
+              {joining ? 'JOINING…' : label}
               <span className="join-count">
                 <IoPerson aria-hidden="true" />
                 {game.playerCount} / {game.maxPlayers}
@@ -62,6 +82,7 @@ function GameCard({ game }) {
               </span>
             </Link>
           </div>
+          {joinError && <p className="join-error" role="alert">{joinError}</p>}
         </div>
       </div>
 

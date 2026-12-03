@@ -23,10 +23,18 @@ function App() {
 
   const onDiscover = useMatch('/discover') !== null
 
+  const userId = user?.id ?? null
+  // Bumping this refetches the games.
+  const [reloadKey, setReloadKey] = useState(0)
+
+  const updateGame = (id, changes) =>
+    setGames((list) => list.map((game) => (game.id === id ? { ...game, ...changes } : game)))
+
+  // Waits for sign-in, because the response includes the viewer's own status in each game.
   // Refetch each time Discover opens so player counts are current. The previous list stays on
   // screen meanwhile, which also lets the browser restore the scroll position.
   useEffect(() => {
-    if (!onDiscover) return
+    if (!onDiscover || userId === null) return
     const controller = new AbortController()
     const { signal } = controller
 
@@ -50,7 +58,7 @@ function App() {
       })
 
     return () => controller.abort()
-  }, [onDiscover])
+  }, [onDiscover, userId, reloadKey])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -78,7 +86,15 @@ function App() {
     <>
       <MenuBar />
       <Routes>
-        <Route path="/discover" element={<Discover games={games} loading={loading} error={error} />} />
+        <Route path="/discover" element={
+          <Discover
+            games={games}
+            loading={loading}
+            error={error}
+            onGameChange={updateGame}
+            onReload={() => setReloadKey((key) => key + 1)}
+          />
+        } />
         <Route path="/games/:id" element={<GameDetailsRoute />} />
         <Route path="/profile" element={<Profile user={user} />} />
         <Route path="*" element={<Navigate to="/discover" replace />} />

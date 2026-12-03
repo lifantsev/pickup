@@ -3,13 +3,14 @@ import { useSearchParams } from 'react-router-dom'
 import GameCard from '../GameCard.jsx'
 import FilterBar from '../FilterBar.jsx'
 import CalendarBar from '../CalendarBar.jsx'
+import { isJoinable } from '../joinStatus.js'
 
 // Local date as YYYY-MM-DD (toISOString would give the UTC day).
 const dateParam = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 // App passes in games. Discover owns the calendar and filters.
-function Discover({ games, loading, error }) {
+function Discover({ games, loading, error, onGameChange, onReload }) {
   const [dates] = useState(() => {
     const today = new Date()
     return Array.from({ length: 7 }, (_, index) => {
@@ -60,10 +61,9 @@ function Discover({ games, loading, error }) {
     const startDate = new Date(game.time)
     const sport = typeof game.sport === 'string' ? game.sport.trim().toLowerCase() : ''
     const matchesSport = selectedSports.size === 0 || selectedSports.has(sport)
-    const joinable = game.playerCount < game.maxPlayers
 
-    return startDate.toDateString() === dateFilter && matchesSport && (!onlyJoinable || joinable)
-  })
+    return startDate.toDateString() === dateFilter && matchesSport && (!onlyJoinable || isJoinable(game))
+  }).sort((a, b) => new Date(a.time) - new Date(b.time) || a.id - b.id)
 
   return (
     <main className="discover-page">
@@ -89,7 +89,7 @@ function Discover({ games, loading, error }) {
           <ul className="game-list">
             {visibleGames.map((game) => (
               <li key={game.id}>
-                <GameCard game={game} />
+                <GameCard game={game} onGameChange={onGameChange} onReload={onReload} />
               </li>
             ))}
           </ul>

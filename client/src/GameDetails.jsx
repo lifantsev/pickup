@@ -4,7 +4,7 @@ import { FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { api, gameUrl } from './api.js'
+import { api, gameUrl, joinGame } from './api.js'
 import { EditGameDialog, RemovePlayerDialog } from './HostTools.jsx'
 import basketballImg from './assets/images/basketball-court.svg'
 import soccerImg from './assets/images/soccer-pitch.svg'
@@ -97,7 +97,6 @@ function ago(iso, now) {
 }
 
 // Both resolve to { players }: the roster after the change, straight from the server.
-const joinGame = (gameId) => api('POST', `${gameUrl(gameId)}/join`)
 const leaveGame = (gameId) => api('DELETE', `${gameUrl(gameId)}/join`)
 // These two resolve to { players, waitlist } too.
 const joinWaitlist = (gameId) => api('POST', `${gameUrl(gameId)}/waitlist`)

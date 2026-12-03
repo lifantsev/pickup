@@ -147,7 +147,7 @@ const withLockedGame = async (req, res, next, work) => {
     const id = parseId(req.params.id)
     if (id === null) return reply(res, 404, 'Game not found')
     const me = await currentUserId(req)
-    if (me === null) return reply(res, 401, 'No current user. Run `npm run db:seed` in server/.')
+    if (me === null) return reply(res, 401, 'Please sign in and try again')
 
     const result = await client.transaction(async (tx) => {
       const orm = tx.orm.public
@@ -164,6 +164,8 @@ const withLockedGame = async (req, res, next, work) => {
 }
 
 const fail = (status, error) => ({ status, body: { error } })
+
+const hasStarted = (game) => new Date(game.time) <= new Date()
 
 // PATCH /game-details/:id  { sport?, skill?, locationId?, maxPlayers?, startsAt? }
 // Host only. Changes the listed fields and returns the game in the same shape as GET /:id.
@@ -231,6 +233,7 @@ router.delete('/:id/players/:userId', (req, res, next) =>
 router.post(['/:id/join', '/:id/participants'], (req, res, next) =>
   withLockedGame(req, res, next, async (orm, game, me) => {
     if (game.status !== 'open') return fail(409, 'This game has been canceled')
+    if (hasStarted(game)) return fail(409, 'This game has already started')
 
     const participants = await orm.GameParticipant.where({ gameId: game.id }).all()
     if (game.ownerId === me || participants.some((p) => p.userId === me)) return fail(409, 'You’re already in this game')
@@ -247,6 +250,7 @@ router.post(['/:id/join', '/:id/participants'], (req, res, next) =>
 router.post('/:id/waitlist', (req, res, next) =>
   withLockedGame(req, res, next, async (orm, game, me) => {
     if (game.status !== 'open') return fail(409, 'This game has been canceled')
+    if (hasStarted(game)) return fail(409, 'This game has already started')
     const participants = await orm.GameParticipant.where({ gameId: game.id }).all()
     if (game.ownerId === me || participants.some((p) => p.userId === me)) return fail(409, 'You’re already in this game')
     if (participants.length + 1 < game.maxPlayers) return fail(409, 'There’s an open spot, so you can join directly')

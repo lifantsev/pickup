@@ -234,7 +234,7 @@ h3 {
   border-color: var(--accent-2);
 }
 
-.join-button.full{
+.join-button.closed{
   background-color: #e2e2e6;
   color:#5c5f67;
 }
@@ -419,6 +419,21 @@ h3 {
   border-color: var(--accent-2);
   outline: 3px solid var(--label);
   outline-offset: 2px;
+}
+
+.join-button.mine {
+  background-color: var(--label);
+}
+
+.join-button:disabled:hover {
+  border-color: transparent;
+}
+
+.join-error {
+  margin: 0;
+  color: var(--error);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .join-count {
