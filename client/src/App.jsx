@@ -101,8 +101,6 @@ function App() {
     <>
       {location.pathname !== '/signin' && <MenuBar />}
       <Routes>
-        {/* The map is part of Discover now; old /map links go there. */}
-        <Route path="/map" element={<Navigate to="/discover" replace />} />
         <Route
           path="/signin"
           element={user ? <Navigate to={afterSignIn} replace /> : <SignIn onSignedIn={setUser} />}
