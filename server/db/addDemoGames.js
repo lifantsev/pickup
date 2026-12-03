@@ -8,10 +8,10 @@ import db, { client } from '../prisma/db.js'
 // Coordinates are approximate: good enough to rank by distance, verify before real use.
 const LOCATIONS = [
   { name: 'Pauley Pavilion courts', address: '301 Westwood Plaza, Los Angeles, CA 90095', lat: 34.0702, lng: -118.4468 },
-  { name: 'Drake Stadium fields', lat: 34.0683, lng: -118.4451 },
-  { name: 'Sunset Rec', lat: 34.0748, lng: -118.4519 },
-  { name: 'Westwood Park', lat: 34.0517, lng: -118.4443 },
-  { name: 'Santa Monica beach courts', lat: 34.0092, lng: -118.4975 },
+  { name: 'Drake Stadium fields', address: '340 Charles E. Young Dr N, Los Angeles, CA 90095', lat: 34.0683, lng: -118.4451 },
+  { name: 'Sunset Rec', address: '111 Easton Dr, Los Angeles, CA 90095', lat: 34.0748, lng: -118.4519 },
+  { name: 'Westwood Park', address: '1350 S Sepulveda Blvd, Los Angeles, CA 90025', lat: 34.0517, lng: -118.4443 },
+  { name: 'Santa Monica beach courts', address: '2600 Ocean Front Walk, Santa Monica, CA 90405', lat: 34.0092, lng: -118.4975 },
   { name: 'IM Field', lat: 34.0718, lng: -118.4465 },
   { name: 'Rec Center Court 1', lat: 34.0712, lng: -118.4455 },
   { name: 'Rec Center Court 2', lat: 34.0712, lng: -118.4455 },

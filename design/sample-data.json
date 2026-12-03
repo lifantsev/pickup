@@ -19,10 +19,10 @@
   ],
   "locations": [
     { "id": "loc_pauley", "name": "Pauley Pavilion courts", "address": "301 Westwood Plaza, Los Angeles, CA 90095", "lat": 34.0702, "lng": -118.4468 },
-    { "id": "loc_drake", "name": "Drake Stadium fields", "lat": 34.0683, "lng": -118.4451 },
-    { "id": "loc_sunset", "name": "Sunset Rec", "lat": 34.0748, "lng": -118.4519 },
-    { "id": "loc_westwood_park", "name": "Westwood Park", "lat": 34.0517, "lng": -118.4443 },
-    { "id": "loc_sm_beach", "name": "Santa Monica beach courts", "lat": 34.0092, "lng": -118.4975 }
+    { "id": "loc_drake", "name": "Drake Stadium fields", "address": "340 Charles E. Young Dr N, Los Angeles, CA 90095", "lat": 34.0683, "lng": -118.4451 },
+    { "id": "loc_sunset", "name": "Sunset Rec", "address": "111 Easton Dr, Los Angeles, CA 90095", "lat": 34.0748, "lng": -118.4519 },
+    { "id": "loc_westwood_park", "name": "Westwood Park", "address": "1350 S Sepulveda Blvd, Los Angeles, CA 90025", "lat": 34.0517, "lng": -118.4443 },
+    { "id": "loc_sm_beach", "name": "Santa Monica beach courts", "address": "2600 Ocean Front Walk, Santa Monica, CA 90405", "lat": 34.0092, "lng": -118.4975 }
   ],
   "games": [
     { "id": "g_friday_runs", "sport": "Basketball", "skill": "Intermediate", "title": "Night Runs: 5v5 full court", "locationId": "loc_pauley", "startsAt": "2026-10-30T18:30:00-07:00", "durationMin": 120, "maxPlayers": 10, "hostId": "u_jordan", "playerIds": ["u_jordan", "u_aisha", "u_marcus", "u_diego", "u_kevin", "u_ben", "u_ray", "u_tyler"], "notes": "Full-court 5v5, games to 15 by 1s and 2s. Winners stay on. Bring a light and a dark shirt so we can split teams fast. Meet at the north entrance." },
