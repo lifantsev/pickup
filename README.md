@@ -6,19 +6,20 @@ UCLA CS 35L project: a web app for finding, hosting and joining pickup games aro
 
 ## Features
 
+### Dynamic data
+The `Discover`, `My Games`, and `Create Game` pages all use dynamic user and games data from the tables in our postgres database.
 
+### Upload from Client to Backend
+Users can create & join games, create comments, edit profiles, and add game locations, all of which update data in the backend postgres database. Roster changes use atomic postgres transactions that prevent race conditions.
 
-## Features
+### Meaningful search
+The Discover page has fuzzy search of games by title, sport, location, address, skill and notes. 
 
-**Dynamic data** Every page renders from live server data. One `GET /api/games` response powers Discover, My Games and Create Game, computed per viewer with each game's current `playerCount` and your own `host` / `joined` / `waitlisted` status.
+### Security
+When the user creates an account, we using hashing and salting with scrypt to store sensitive data. Google SSO is also an option.
 
-**Uploads data from client to back-end** Users create games, join them, comment, edit profiles and add locations. Roster writes run in PostgreSQL transactions with the game row locked, so only one of two people racing for the last spot will get it. 
-
-**Meaningful search** The Discover page searches games by title, sport, location, address, skill and notes. Words match in any order, ignoring case and accents. Composes with sport, skill, distance and date filters.
-
-**Security** Auth required everywhere. Scrypt-hashed passwords with per-user salts, constant-time verification, server-side Google token checks, PostgreSQL-backed `httpOnly` sessions, `Origin` checks against CSRF, and per-action authorization.
-
-**Our own code on both ends** No backend-as-a-service. Our Express server handles routing, auth, sessions, hashing, transactions and the waitlist algorithm; our React client handles filtering, sorting, distance math and the map.
+### Code Written by us on Front & Back End
+We didn't use any backend-as-a-service. All the code was written by our team.
 
 ### Three more distinct features
 
