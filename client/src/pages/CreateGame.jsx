@@ -48,7 +48,8 @@ function CreateGame({ games, user }) {
     return Array.from(new Set(sports)).sort((a, b) => a.localeCompare(b))
   }, [games])
 
-  const [sport, setSport] = useState(existingSports[0] ?? ADD_NEW)
+  const [sport, setSport] = useState('')
+  const [sportInvalid, setSportInvalid] = useState(false)
   const [customSport, setCustomSport] = useState('')
   const [title, setTitle] = useState('')
   const [titleInvalid, setTitleInvalid] = useState(false)
@@ -98,7 +99,9 @@ function CreateGame({ games, user }) {
     setTitleInvalid(!title.trim())
     if (!title.trim()) return
     const resolvedSport = sport === ADD_NEW ? customSport.trim() : sport
-    if (!resolvedSport) return setError('Pick a sport, or enter a name for the new one.')
+    setSportInvalid(!sport)
+    if (!sport) return
+    if (!resolvedSport) return setError('Enter a name for the new sport.')
     setDateInvalid(!date)
     setTimeInvalid(!time)
     if (!date || !time) return
@@ -167,9 +170,23 @@ function CreateGame({ games, user }) {
         </label>
 
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-          <label style={{ ...labelStyle, flex: sport === ADD_NEW ? '0 0 100px' : 1 }}>
+          <label style={{ ...labelStyle, flex: sport === ADD_NEW ? '0 0 100px' : 1, color: sportInvalid ? 'var(--error)' : labelStyle.color }}>
             Sport
-            <select value={sport} onChange={(e) => setSport(e.target.value)} style={{ ...inputStyle, width: '100%' }}>
+            <select
+              value={sport}
+              onChange={(e) => {
+                setSport(e.target.value)
+                setSportInvalid(false)
+              }}
+              onBlur={() => setSportInvalid(!sport)}
+              style={{
+                ...inputStyle,
+                width: '100%',
+                border: sportInvalid ? '1px solid var(--error)' : inputStyle.border,
+                color: sport ? inputStyle.color : 'var(--muted)',
+              }}
+            >
+              <option value="" disabled>Select a sport…</option>
               {existingSports.map((s) => <option key={s} value={s}>{s}</option>)}
               <option value={ADD_NEW}>New…</option>
             </select>
