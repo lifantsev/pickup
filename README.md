@@ -113,12 +113,16 @@ Only run `initdb` and `createdb` once.
 ```bash
 cd server
 npx prisma db init    # reinitializes the db based on the `server/prisma/contract.prisma`
-npm run db:seed       # clear the db and add sample data
-npm run db:demo-games # add sample games around the current date
+npm run db:seed       # add the sample people, places and games; never deletes your data
+npm run db:demo-games # same as db:seed, so you can skip it
 
 # run this after signing in (see `Signing in` section):
 # npm run db:demo-host -- user@gmail.com # add a sample game to the specified user
 ```
+
+The server also adds any missing sample data each time it starts, so there are always games for the next two weeks. Every command here is safe to run again. To turn sample data off, set `SAMPLE_DATA=off` in `server/.env`. It's off when `NODE_ENV=production`, unless you set `SAMPLE_DATA=on`.
+
+On macOS, if PostgreSQL stops with `postmaster became multithreaded during startup`, run `export LC_ALL=en_US.UTF-8` and start it again.
 
 ## Running the app
 
@@ -127,6 +131,8 @@ From the repository root:
 ```bash
 bash scripts/dev.sh # ensures db is running, and starts up both server & client
 ```
+
+On a fresh clone this also does steps 4 and 5 for you, so after step 2 it's the only command you need.
 
 Alternatively, to run the pieces separately:
 
@@ -149,6 +155,15 @@ cd client && npm run dev
 
 ## Signing in
 
+The sample data includes two accounts you can use right away. The password for both is `pickup-demo`.
+
+| Email | What you'll see |
+| --- | --- |
+| `marcus.bell@sportsmeet.test` | Hosts several games, one of them full with a waitlist |
+| `hannah.cho@sportsmeet.test` | Hosts a game, has joined several more, and is on a waitlist |
+
+A new account starts with no games of its own.
+
 If you set up the GOOGLE_CLIENT_ID API keys, you can sign in with google. If not you can always create a new account with email and password by clicking `New here? Create an account`.
 
 Once you sign in, use this script to add a game to your account, with a prefilled roster. That way you can test out the functionality of the `my games` page.
@@ -156,3 +171,4 @@ Once you sign in, use this script to add a game to your account, with a prefille
 ```bash
 cd server
 npm run db:demo-host -- you@example.com # use your SSO gmail, or the email you signed in with
+```

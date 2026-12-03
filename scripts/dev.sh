@@ -16,6 +16,16 @@ if [ ! -f server/.env ]; then
   echo "Created server/.env using the local database defaults."
 fi
 
+if [ ! -f client/.env ]; then
+  cp client/.env.example client/.env
+  echo "Created client/.env. The map and Google sign-in need keys; everything else works without them."
+fi
+
+# Without a locale, PostgreSQL on macOS can stop with "postmaster became multithreaded".
+if [ "$(uname)" = Darwin ]; then
+  export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+fi
+
 postgres_dir="$PWD/server/.postgres"
 
 # A PostgreSQL installed as a service (Ubuntu's package, Homebrew's, Postgres.app) may already be
@@ -32,9 +42,8 @@ if ! postgres_running; then
     exit 1
   fi
   if [ ! -f "$postgres_dir/PG_VERSION" ]; then
-    echo "PostgreSQL data directory is missing. Initialize it with: initdb -D server/.postgres"
-    echo "Then create the database and apply the schema as described in server/README.md."
-    exit 1
+    echo "Setting up PostgreSQL in server/.postgres..."
+    initdb -D "$postgres_dir" >/dev/null
   fi
 fi
 
@@ -58,11 +67,22 @@ if postgres_running; then
   echo "Using the running PostgreSQL instance."
 else
   echo "Starting PostgreSQL..."
-  if ! pg_ctl -D "$postgres_dir" -l "$postgres_dir/logfile" -w -t 30 start; then
+  if ! pg_ctl -D "$postgres_dir" -l "$postgres_dir/logfile" -o "-k /tmp" -w -t 30 start; then
     echo "PostgreSQL failed to start. Check server/.postgres/logfile."
     exit 1
   fi
   postgres_started=true
+fi
+
+# First run only: create the database and its tables. An existing database is never changed.
+# The server adds the sample data itself when it starts.
+setup_status=0
+(cd server && node --env-file-if-exists=.env db/setup.js) || setup_status=$?
+if [ "$setup_status" -eq 10 ]; then
+  echo "Creating the tables..."
+  (cd server && npx prisma db init)
+elif [ "$setup_status" -ne 0 ]; then
+  exit 1
 fi
 
 # Run the underlying commands directly so cleanup targets the actual servers.

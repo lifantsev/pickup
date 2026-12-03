@@ -74,11 +74,17 @@ List of User objects that have joined this game as participants
 
 The Game Details page (`client/src/GameDetails.jsx`) is served by `routes/gameDetails.js` and `routes/me.js`. They use the same Prisma models as the REST API above, under their own paths so they don't collide with `/games` and `/users` (the client reaches them as `/api/game-details`, `/api/me` and `/api/locations`). The host is the game's `owner` and is not a `GameParticipant` row, so a game's player count is its participants + 1.
 
-`npm run db:demo-games` adds demo games for the next seven days, with locations, without deleting anything. It is safe to run again.
+The acting user is the signed-in user (`req.session.userId`, see `currentUser.js`).
 
-`npm run db:seed` empties the database and loads `../design/sample-data.json` (users, locations, games, comments). Run it after `npx prisma db init`. `PUT /resetdb` is the quick dummy reset and does not load the sample data.
+## Sample data
 
-The acting user is the signed-in user (`req.session.userId`). When nobody is signed in, the seeded sample user `sophia@sportsmeet.test` stands in so the page can be tried without Google sign-in (see `currentUser.js`).
+The server adds missing sample data when it starts and every six hours after that: people, real places, and games for the next two weeks. The first time, it also adds four weeks of past games. Dates follow the current date, in Los Angeles time. It never duplicates a game, and a sample game you edit or delete stays that way (the `sample_data` table remembers what was added). `npx prisma db update` would drop that table, like `session`.
+
+- `db/sample/games.js` is the weekly schedule, `people.js` the people, `venues.js` the places, and `load.js` the loader.
+- `npm run db:seed` runs the loader without starting the server. Run it after `npx prisma db init`. `npm run db:demo-games` does the same.
+- `SAMPLE_DATA=off` turns it off. It is off when `NODE_ENV=production`, unless `SAMPLE_DATA=on`; the demo accounts have no password there.
+- The first run also removes the demo accounts older versions loaded, and the games they host (`db/sample/cleanup.js`).
+- `PUT /resetdb` still empties the database. The sample data comes back on the next start.
 
 ### GET /game-details/:id
 One game with its host, location, roster (host first) and comments (pinned first).

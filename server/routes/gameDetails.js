@@ -386,8 +386,8 @@ const findComment = async (req, res) => {
   return { id: comment.id, authorId: comment.authorId, parentId: comment.parentId, hostId: comment.game.ownerId }
 }
 
-// Replies 401 and returns null when there is no current user (the database hasn't been seeded).
-const requireMe = async (req, res) => (await currentUserId(req)) ?? reply(res, 401, 'No current user. Run `npm run db:seed` in server/.')
+// Replies 401 and returns null when there is no current user.
+const requireMe = async (req, res) => (await currentUserId(req)) ?? reply(res, 401, 'Please sign in and try again')
 
 // POST /game-details/:id/comments  { body, parentId? }
 // Adds a comment (or a reply, when parentId is given) from the current user.
