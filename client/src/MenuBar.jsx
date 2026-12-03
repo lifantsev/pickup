@@ -4,6 +4,7 @@ import { Link, NavLink } from 'react-router-dom'
 // and a matching route in App.jsx.
 const links = [
   { to: '/discover', label: 'Discover' },
+  { to: '/my-games', label: 'My games' },
   { label: 'Map' },
   { label: 'Create game' },
   { to: '/profile', label: 'Profile' },
