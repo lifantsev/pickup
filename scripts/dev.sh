@@ -44,7 +44,8 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-if pg_ctl -D "$postgres_dir" status >/dev/null 2>&1; then
+# Another instance (e.g. Homebrew's) may already be serving the default port.
+if pg_ctl -D "$postgres_dir" status >/dev/null 2>&1 || pg_isready -q -h localhost -p 5432; then
   echo "Using the running PostgreSQL instance."
 else
   echo "Starting PostgreSQL..."
