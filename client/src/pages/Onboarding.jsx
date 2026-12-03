@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
-import soccerPitch from '../assets/images/soccer-pitch.svg'
 import './Onboarding.css'
 
 const PROFILE_URL = '/api/users/me'
@@ -9,13 +8,15 @@ const SKILLS = ['Beginner', 'Intermediate', 'Advanced', 'All levels']
 const BIO_LIMIT = 300
 
 export default function Onboarding({ onCompleted }) {
+  const formRef = useRef(null)
   const [bio, setBio] = useState('')
   const [skills, setSkills] = useState({})
   const [loading, setLoading] = useState(true)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [loadError, setLoadError] = useState('')
   const [saveError, setSaveError] = useState('')
-  const [submitted, setSubmitted] = useState(false)
+  const [submitCount, setSubmitCount] = useState(0)
+  const submitted = submitCount > 0
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export default function Onboarding({ onCompleted }) {
 
   function handleSubmit(event) {
     event.preventDefault()
-    setSubmitted(true)
+    setSubmitCount((count) => count + 1)
     setSaveError('')
 
     if (!selectedSports.length || selectedSports.some((sport) => !skills[sport])) {
@@ -82,102 +83,120 @@ export default function Onboarding({ onCompleted }) {
     })
   }
 
+  // After a failed submit, move to the first choice that needs making.
+  useEffect(() => {
+    if (submitCount === 0) return
+    formRef.current?.querySelector('[data-invalid] button')?.focus()
+  }, [submitCount])
+
   return (
-    <main className="pickup-profile-setup">
-      <div className="pickup-profile-setup__brand">pickup</div>
-      <h1>Set up profile</h1>
+    <main className="setup-page">
+      <div className="setup-brand">pickup</div>
 
-      <div className="pickup-profile-setup__layout">
-        <div>
-          {loading && <p role="status">Loading your profile…</p>}
+      <div className="setup-content">
+        <h1>Set up profile</h1>
 
-          {loadError && (
-            <>
-              <p role="alert">{loadError}</p>
-              <button type="button" onClick={() => {
-                setLoadError('')
-                setLoading(true)
-                setLoadAttempt((attempt) => attempt + 1)
-              }}>
-                Try again
-              </button>
-            </>
-          )}
+        {loading && <p role="status">Loading your profile…</p>}
 
-          {!loading && !loadError && (
-            <form onSubmit={handleSubmit}>
-              <fieldset disabled={saving}>
-                <label htmlFor="pickup-setup-bio">
-                  Bio <span className="pickup-profile-setup__optional">(optional)</span>
+        {loadError && (
+          <>
+            <p className="setup-error" role="alert">{loadError}</p>
+            <button type="button" className="setup-tile" onClick={() => {
+              setLoadError('')
+              setLoading(true)
+              setLoadAttempt((attempt) => attempt + 1)
+            }}>
+              Try again
+            </button>
+          </>
+        )}
+
+        {!loading && !loadError && (
+          <form ref={formRef} onSubmit={handleSubmit}>
+            <fieldset disabled={saving}>
+              <div className="setup-section">
+                <label className="setup-heading" htmlFor="setup-bio">
+                  Bio <span className="setup-optional">(optional)</span>
                 </label>
                 <textarea
-                  id="pickup-setup-bio"
+                  id="setup-bio"
                   rows={3}
                   maxLength={BIO_LIMIT}
-                  placeholder="Tell players how you like to play"
                   value={bio}
                   onChange={(event) => setBio(event.target.value)}
                 />
+              </div>
 
-                <h2 id="pickup-setup-sports">Sports and skill level</h2>
-                <div role="group" aria-labelledby="pickup-setup-sports">
-                  {SPORTS.map((sport) => {
-                    const selected = Object.hasOwn(skills, sport)
+              <div
+                className="setup-section"
+                role="group"
+                aria-labelledby="setup-sports"
+                data-invalid={missingSports ? true : undefined}
+              >
+                <h2 className="setup-heading" id="setup-sports">Sports</h2>
+                <div className="setup-tiles setup-sports">
+                  {SPORTS.map((sport) => (
+                    <button
+                      key={sport}
+                      type="button"
+                      className="setup-tile"
+                      aria-pressed={Object.hasOwn(skills, sport)}
+                      onClick={() => toggleSport(sport)}
+                    >
+                      {sport}
+                    </button>
+                  ))}
+                </div>
+                {missingSports && <p className="setup-error" role="alert">Choose at least one sport.</p>}
+              </div>
+
+              {selectedSports.length > 0 && (
+                <div className="setup-section">
+                  <h2 className="setup-heading">Skill level</h2>
+                  {selectedSports.map((sport) => {
+                    const missing = submitted && !skills[sport]
 
                     return (
-                      <div className="pickup-profile-setup__card" key={sport}>
-                        <button
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => toggleSport(sport)}
-                        >
-                          {sport}
-                        </button>
-
-                        {selected && (
-                          <>
-                            <div className="pickup-profile-setup__skills"
-                              role="group" aria-label={`${sport} skill level`}>
-                              {SKILLS.map((skill) => (
-                                <button
-                                  key={skill}
-                                  type="button"
-                                  aria-pressed={skills[sport] === skill}
-                                  onClick={() => setSkills((current) => ({
-                                    ...current,
-                                    [sport]: skill,
-                                  }))}
-                                >
-                                  {skill}
-                                </button>
-                              ))}
-                            </div>
-                            {submitted && !skills[sport] && (
-                              <p role="alert">Choose a skill level for {sport}.</p>
-                            )}
-                          </>
+                      <div
+                        key={sport}
+                        className="setup-skill"
+                        role="group"
+                        aria-label={`${sport} skill level`}
+                        data-invalid={missing ? true : undefined}
+                      >
+                        <h3>{sport}</h3>
+                        <div className="setup-tiles setup-levels">
+                          {SKILLS.map((skill) => (
+                            <button
+                              key={skill}
+                              type="button"
+                              className="setup-tile"
+                              aria-pressed={skills[sport] === skill}
+                              onClick={() => setSkills((current) => ({ ...current, [sport]: skill }))}
+                            >
+                              {skill}
+                            </button>
+                          ))}
+                        </div>
+                        {missing && (
+                          <p className="setup-error" role="alert">Choose a skill level for {sport}.</p>
                         )}
                       </div>
                     )
                   })}
                 </div>
-                {missingSports && <p role="alert">Choose at least one sport.</p>}
+              )}
 
-                <div className="pickup-profile-setup__actions">
-                  <button type="submit">{saving ? 'Saving…' : 'Continue'}</button>
-                  <button type="button" onClick={() => void save({})}>
-                    Skip for now
-                  </button>
-                </div>
-              </fieldset>
-
-              {saving && <p role="status">Saving your profile…</p>}
-              {saveError && <p role="alert">{saveError}</p>}
-            </form>
-          )}
-        </div>
-
-        <img className="pickup-profile-setup__court" src={soccerPitch} alt="" />
+              {saveError && <p className="setup-error" role="alert">{saveError}</p>}
+              <div className="setup-actions">
+                <button type="submit" className="setup-submit">{saving ? 'Saving…' : 'Continue'}</button>
+                <button type="button" className="setup-skip" onClick={() => void save({})}>
+                  Skip for now
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        )}
       </div>
     </main>
   )
