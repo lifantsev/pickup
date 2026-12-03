@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
-import Profile from './pages/Profile.jsx'
+import Onboarding from './pages/Onboarding.jsx'
 
 // App loads the data; Discover decides how to display it.
 function App() {
@@ -16,6 +16,8 @@ function App() {
 
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState(null)
+
+  const { pathname } = useLocation()
 
   async function handleLogout() {
     setLoggingOut(true)
@@ -80,12 +82,25 @@ function App() {
     
   }, [])
 
-  let profilePage
-  
+  // ---ONBOARDING PATHWAYS---
+
   if (checking) {
-    profilePage = <p role="status">Checking your session...</p>
-  } else if (user){
-    profilePage = (
+    return <p role="status">Checking your session…</p>
+  }
+
+  if (!user) {
+    return pathname === '/profile'
+      ? <SignIn onSignedIn={setUser} />
+      : <Navigate to="/profile" replace />
+  }
+
+  if (user.onboardingCompleted !== true) {
+    return pathname === '/onboarding'
+      ? <Onboarding key={user.id} onCompleted={setUser} />
+      : <Navigate to="/onboarding" replace />
+  }
+  // Simple profile page, to be replaced by Profile.jsx in future commit
+  const profilePage = (
       <div>
       <p>Signed in as {user.name}</p> 
       <button type="button" onClick={handleLogout} disabled={loggingOut}>
@@ -94,16 +109,15 @@ function App() {
       {logoutError && <p role="alert">{logoutError}</p>}
       </div>
     )
-  } else {
-    profilePage = <SignIn onSignedIn={setUser} />
-  }
   
+  // ------------------------
   return (
     <>
       <MenuBar />
       <Routes>
         <Route path="/discover" element={<Discover games={games} loading={loading} error={error} />} />
         <Route path="/profile" element={profilePage} />
+        <Route path="/onboarding" element={<Navigate to="/discover" replace />} />
         <Route path="*" element={<Navigate to="/discover" replace />} />
       </Routes>
     </>

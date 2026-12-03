@@ -5,7 +5,8 @@ export function publicUser(user) {
     id: user.id,
     name: user.name,
     email: user.email,
-    createdAt: user.createdAt
+    createdAt: user.createdAt,
+    onboardingCompleted: user.onboardingCompleted
   }
 }
 
@@ -13,7 +14,6 @@ export function profileUser(user) {
   return {
     ...publicUser(user),
     bio: user.bio,
-    onboardingCompleted: user.onboardingCompleted,
     sports: user.sports.map(({ sport, skill }) => ({ sport, skill })),
   }
 }

@@ -1,0 +1,139 @@
+.pickup-profile-setup {
+  --setup-navy: #032c40;
+  --setup-red: #ce0c1b;
+  --setup-surface: #fdfdfc;
+  max-width: 968px;
+  margin-inline: auto;
+  padding: 16px 40px 40px;
+  color: #080909;
+  font: 500 13px Archivo, "Schibsted Grotesk", system-ui, sans-serif;
+}
+
+.pickup-profile-setup__brand {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pickup-profile-setup h1 {
+  margin: 12px 0 16px;
+  font-size: 34px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -.03em;
+  text-transform: uppercase;
+}
+
+.pickup-profile-setup__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+
+.pickup-profile-setup__court {
+  display: block;
+  width: 100%;
+  height: 360px;
+  object-fit: cover;
+  clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.pickup-profile-setup fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pickup-profile-setup label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+
+.pickup-profile-setup__optional {
+  color: #4a4d55;
+  font-weight: 500;
+}
+
+.pickup-profile-setup textarea {
+  display: block;
+  width: 100%;
+  min-height: 80px;
+  resize: vertical;
+  padding: 10px;
+  border: 1px solid var(--setup-navy);
+  border-radius: 0;
+  background: var(--setup-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.pickup-profile-setup h2 {
+  margin: 22px 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.pickup-profile-setup__card {
+  margin-bottom: 10px;
+  padding: 14px 17px;
+  border: 1px solid #e3e1de;
+  background: var(--setup-surface);
+}
+
+.pickup-profile-setup button {
+  padding: 9px 12px;
+  border: 1px solid var(--setup-navy);
+  border-radius: 0;
+  background: white;
+  color: var(--setup-navy);
+  font: 700 12px Archivo, "Schibsted Grotesk", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.pickup-profile-setup button[aria-pressed="true"] {
+  background: var(--setup-navy);
+  color: white;
+}
+
+.pickup-profile-setup__skills,
+.pickup-profile-setup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pickup-profile-setup__skills { margin-top: 10px; }
+.pickup-profile-setup__actions { margin-top: 22px; }
+
+.pickup-profile-setup__actions button[type="submit"] {
+  border-color: var(--setup-red);
+  background: var(--setup-red);
+  color: white;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.pickup-profile-setup :focus-visible {
+  outline: 2px solid var(--setup-red);
+  outline-offset: 2px;
+}
+
+.pickup-profile-setup button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.pickup-profile-setup [role="alert"] {
+  color: #af0a17;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .pickup-profile-setup { padding-inline: 20px; }
+  .pickup-profile-setup__layout { grid-template-columns: 1fr; }
+  .pickup-profile-setup__court { display: none; }
+}
