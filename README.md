@@ -6,31 +6,34 @@ UCLA CS 35L project: a web app for finding, hosting and joining pickup games aro
 
 ## Features
 
+### Dynamic data
+The `Discover`, `My Games`, and `Create Game` pages all use dynamic user and games data from the tables in our postgres database.
 
+### Upload from Client to Backend
+Users can create & join games, create comments, edit profiles, and add game locations, all of which update data in the backend postgres database. Roster changes use atomic postgres transactions that prevent race conditions.
 
-## Features
+### Meaningful search
+The Discover page has fuzzy search of games by title, sport, location, address, skill and notes. 
 
-**Dynamic data** Every page renders from live server data. One `GET /api/games` response powers Discover, My Games and Create Game, computed per viewer with each game's current `playerCount` and your own `host` / `joined` / `waitlisted` status.
+### Security
+When the user creates an account, we using hashing and salting with scrypt to store sensitive data. Google SSO is also an option.
 
-**Uploads data from client to back-end** Users create games, join them, comment, edit profiles and add locations. Roster writes run in PostgreSQL transactions with the game row locked, so only one of two people racing for the last spot will get it. 
+### Code Written by us on Front & Back End
+We didn't use any backend-as-a-service. All the code was written by our team.
 
-**Meaningful search** The Discover page searches games by title, sport, location, address, skill and notes. Words match in any order, ignoring case and accents. Composes with sport, skill, distance and date filters.
+### Additional Features
 
-**Security** Auth required everywhere. Scrypt-hashed passwords with per-user salts, constant-time verification, server-side Google token checks, PostgreSQL-backed `httpOnly` sessions, `Origin` checks against CSRF, and per-action authorization.
+**Waitlists with automatic promotion**: Waitlists are sorted by longest waiting time, and players are automatically added whenever a new spot opens up.
 
-**Our own code on both ends** No backend-as-a-service. Our Express server handles routing, auth, sessions, hashing, transactions and the waitlist algorithm; our React client handles filtering, sorting, distance math and the map.
+**Host Tools**: Edit all game fields, remove players, or cancel the game.
 
-### Three more distinct features
+**Geocoding**: When creating a new game at a new location, the user-provided address is geocoded to coordinates and canonicalized, using the Google Maps API.
 
-1. **Waitlists with automatic promotion** Full games queue you by join time. When a spot opens, the longest waiter is promoted automatically; lowering a limit sends displaced players to the front of the queue.
+**Threaded Comments with Pinning**: Each game has a comment section that supports replies and edits. The host can pin important comments.
 
-2. **Host tools** Edit any field in place, remove players, cancel the game, geocode new locations. The server blocks a player limit below the current roster.
+**Profiles and Onboarding**: When creating a new account, users are prompted to set a name, bio, home location and skill levels per sport. Users can browse other players' profiles and see this info.
 
-3. **Threaded comments with pinning** Comments, replies, edits and deletes per game. The host pins one to highlight it and float its thread to the top.
-
-4. **Profiles and onboarding** New accounts set a name, bio, home location and sports with skill levels. Profiles show that plus games hosted and joined, reachable from any name on the site.
-
-5. **Map and distance** Games plotted on a Google map beside the list. With location permission, they sort by distance and filter by radius.
+**Map and Distance**: On the Discover page, games are plotted on a map. With location permissions, they sort by distance and filter by radius.
 
 ## Requirements
 
@@ -110,12 +113,16 @@ Only run `initdb` and `createdb` once.
 ```bash
 cd server
 npx prisma db init    # reinitializes the db based on the `server/prisma/contract.prisma`
-npm run db:seed       # clear the db and add sample data
-npm run db:demo-games # add sample games around the current date
+npm run db:seed       # add the sample people, places and games; never deletes your data
+npm run db:demo-games # same as db:seed, so you can skip it
 
 # run this after signing in (see `Signing in` section):
 # npm run db:demo-host -- user@gmail.com # add a sample game to the specified user
 ```
+
+The server also adds any missing sample data each time it starts, so there are always games for the next two weeks. Every command here is safe to run again. To turn sample data off, set `SAMPLE_DATA=off` in `server/.env`. It's off when `NODE_ENV=production`, unless you set `SAMPLE_DATA=on`.
+
+On macOS, if PostgreSQL stops with `postmaster became multithreaded during startup`, run `export LC_ALL=en_US.UTF-8` and start it again.
 
 ## Running the app
 
@@ -124,6 +131,8 @@ From the repository root:
 ```bash
 bash scripts/dev.sh # ensures db is running, and starts up both server & client
 ```
+
+On a fresh clone this also does steps 4 and 5 for you, so after step 2 it's the only command you need.
 
 Alternatively, to run the pieces separately:
 
@@ -146,6 +155,15 @@ cd client && npm run dev
 
 ## Signing in
 
+The sample data includes two accounts you can use right away. The password for both is `pickup-demo`.
+
+| Email | What you'll see |
+| --- | --- |
+| `marcus.bell@sportsmeet.test` | Hosts several games, one of them full with a waitlist |
+| `hannah.cho@sportsmeet.test` | Hosts a game, has joined several more, and is on a waitlist |
+
+A new account starts with no games of its own.
+
 If you set up the GOOGLE_CLIENT_ID API keys, you can sign in with google. If not you can always create a new account with email and password by clicking `New here? Create an account`.
 
 Once you sign in, use this script to add a game to your account, with a prefilled roster. That way you can test out the functionality of the `my games` page.
@@ -153,3 +171,4 @@ Once you sign in, use this script to add a game to your account, with a prefille
 ```bash
 cd server
 npm run db:demo-host -- you@example.com # use your SSO gmail, or the email you signed in with
+```

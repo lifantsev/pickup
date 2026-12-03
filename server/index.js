@@ -8,6 +8,7 @@ import { meRouter } from './routes/me.js'
 import { locationsRouter } from './routes/locations.js'
 import db from './prisma/db.js'
 import { upgradeDatabase } from './db/upgrade.js'
+import { refreshSampleData } from './db/sample/load.js'
 
 const app = express()
 const PORT = process.env.PORT || 3001
@@ -67,7 +68,17 @@ app.put('/resetdb', async (req, res, next) => {
 })
 
 // Add any columns an older local database is missing (see db/upgrade.js) before taking requests.
-await upgradeDatabase()
+try {
+    await upgradeDatabase()
+} catch (err) {
+    console.error(`The database isn't ready: ${err.message}`)
+    console.error('Check that PostgreSQL is running, then create the tables with: npx prisma db init')
+    process.exit(1)
+}
+
+// Add any sample people and games that are missing, and keep the coming two weeks filled.
+await refreshSampleData()
+setInterval(refreshSampleData, 6 * 60 * 60 * 1000).unref()
 
 app.listen(PORT, () => {
     console.log(`API listening on http://localhost:${PORT}`)

@@ -280,6 +280,18 @@ router.patch('/:id', (req, res, next) =>
   }),
 )
 
+// DELETE /game-details/:id
+// Host only. Deletes the game for good. The roster, waitlist and comment thread go with it, since
+// every one of those tables cascades from the game row. There is no undo, so the page asks the
+// host to confirm first.
+router.delete('/:id', (req, res, next) =>
+  withLockedGame(req, res, next, async (orm, game, me) => {
+    if (game.ownerId !== me) return fail(403, 'Only the host can delete this game')
+    await orm.Game.where({ id: game.id }).deleteAll()
+    return { status: 200, body: { deleted: game.id } }
+  }),
+)
+
 // DELETE /game-details/:id/players/:userId
 // Host only. Removes a player from the roster, or, if they aren't on it, from the waitlist.
 // Returns the new roster and waitlist. The host used to send a note with the removal, but nothing
@@ -374,8 +386,8 @@ const findComment = async (req, res) => {
   return { id: comment.id, authorId: comment.authorId, parentId: comment.parentId, hostId: comment.game.ownerId }
 }
 
-// Replies 401 and returns null when there is no current user (the database hasn't been seeded).
-const requireMe = async (req, res) => (await currentUserId(req)) ?? reply(res, 401, 'No current user. Run `npm run db:seed` in server/.')
+// Replies 401 and returns null when there is no current user.
+const requireMe = async (req, res) => (await currentUserId(req)) ?? reply(res, 401, 'Please sign in and try again')
 
 // POST /game-details/:id/comments  { body, parentId? }
 // Adds a comment (or a reply, when parentId is given) from the current user.

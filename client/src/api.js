@@ -15,6 +15,9 @@ export async function api(method, url, body) {
 
 export const gameUrl = (gameId) => `/api/game-details/${encodeURIComponent(gameId)}`
 
+// Deletes the game and everything attached to it. Host only; there is no undo.
+export const deleteGame = (gameId) => api('DELETE', gameUrl(gameId))
+
 // All resolve to { players, waitlist }: the lists after the change.
 export const joinGame = (gameId) => api('POST', `${gameUrl(gameId)}/join`)
 export const leaveGame = (gameId) => api('DELETE', `${gameUrl(gameId)}/join`)

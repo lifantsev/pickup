@@ -11,7 +11,7 @@ meRouter.get('/', async (req, res, next) => {
   try {
     const id = await currentUserId(req)
     const user = id && (await db.User.where({ id }).include('sports').first())
-    if (!user) return res.status(404).json({ error: 'User not found. Run `npm run db:seed` in server/.' })
+    if (!user) return res.status(404).json({ error: 'User not found. Please sign in.' })
     res.json({
       id: user.id,
       name: user.name,
