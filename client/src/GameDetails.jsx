@@ -627,31 +627,6 @@ function GameView({ game: initialGame, me }) {
                     </div>
                   )
                 })}
-                {Array.from({ length: Math.max(0, spotsLeft) }, (_, i) => (
-                  <button
-                    key={`open-${i}`}
-                    type="button"
-                    onClick={toggle}
-                    disabled={busy || joined || isCanceled}
-                    aria-label={joined ? 'Open spot' : 'Join this open spot'}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      padding: '10px 12px',
-                      borderRadius: 16,
-                      border: '1.5px dashed #CFCFD5',
-                      background: 'transparent',
-                      color: '#7C7F87',
-                      font: 'inherit',
-                      textAlign: 'left',
-                      cursor: busy || joined ? 'default' : 'pointer',
-                    }}
-                  >
-                    <span style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--fill)', display: 'grid', placeItems: 'center', fontSize: 18 }}>+</span>
-                    <span style={{ fontSize: 15, fontWeight: 600 }}>Open spot</span>
-                  </button>
-                ))}
               </div>
             </section>
 
