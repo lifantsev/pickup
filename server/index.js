@@ -7,6 +7,7 @@ import gameDetailsRouter from './routes/gameDetails.js'
 import { meRouter } from './routes/me.js'
 import { locationsRouter } from './routes/locations.js'
 import db from './prisma/db.js'
+import { upgradeDatabase } from './db/upgrade.js'
 
 const app = express()
 const PORT = process.env.PORT || 3001
@@ -64,6 +65,9 @@ app.put('/resetdb', async (req, res, next) => {
         next(err)
     }
 })
+
+// Add any columns an older local database is missing (see db/upgrade.js) before taking requests.
+await upgradeDatabase()
 
 app.listen(PORT, () => {
     console.log(`API listening on http://localhost:${PORT}`)
