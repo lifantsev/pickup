@@ -1,18 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { loadGoogleScript } from "../loadGoogleScript"
-import soccerPitch from '../assets/images/soccer-pitch.svg'
-import './Onboarding.css'
+import './SignIn.css'
 
 const clientID = import.meta.env.VITE_GOOGLE_CLIENT_ID
-
-const fieldStyle = {
-    height: 44,
-    padding: '0 14px',
-    borderRadius: 8,
-    border: '1px solid #cfcfd5',
-    background: '#fff',
-    font: 'inherit',
-}
 
 function SignIn({ onSignedIn }) {
     const buttonRef = useRef(null)
@@ -25,13 +15,25 @@ function SignIn({ onSignedIn }) {
     const [name, setName] = useState('')
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
+    const [showPassword, setShowPassword] = useState(false)
     const [submitting, setSubmitting] = useState(false)
     const [formError, setFormError] = useState(null)
+
+    const registering = mode === 'register'
+    const busy = submitting || signingIn
+
+    function switchMode() {
+        setMode(registering ? 'signin' : 'register')
+        setShowPassword(false)
+        setFormError(null)
+        if (status !== 'error') setError(null)
+    }
 
     async function submitEmailForm(event) {
         event.preventDefault()
         setSubmitting(true)
         setFormError(null)
+        if (status !== 'error') setError(null)
         try {
             const res = await fetch(`/api/auth/${mode === 'register' ? 'register' : 'login'}`, {
                 method: 'POST',
@@ -55,6 +57,7 @@ function SignIn({ onSignedIn }) {
         async function handleCredentialResponse(response) {
             if (cancelled) return
             setError(null)
+            setFormError(null)
 
             if (!response?.credential) {
                 setError('Google did not return a credential. Please try again.')
@@ -134,92 +137,82 @@ function SignIn({ onSignedIn }) {
     }, [])
 
     return (
-        <main className="pickup-profile-setup">
-            <div className="pickup-profile-setup__brand">pickup</div>
-            <h1>Sign in</h1>
+        <main className="sign-in">
+            <div className="sign-in-brand">pickup</div>
 
-            <div className="pickup-profile-setup__layout">
-                <div style={{ width: '100%', maxWidth: 400 }}>
-                    <p className="msg" style={{ marginTop: 0 }}>
-                        Sign in to join, comment or create a game.
-                    </p>
+            <div className="sign-in-content">
+                <h1>{registering ? 'Create account' : 'Sign in'}</h1>
+                <div className="sign-in-google" ref={buttonRef} inert={busy} />
+                {status === 'loading' && <p className="sign-in-status" role="status">Loading Google sign-in…</p>}
+                {signingIn && <p className="sign-in-status" role="status">Signing you in…</p>}
+                {error && <p className="sign-in-error" role="alert">{error}</p>}
 
-                    <div ref={buttonRef} inert={signingIn || submitting} />
-
-                    {status === 'loading' && <p role="status">Loading Google sign-in…</p>}
-                    {signingIn && <p role="status">Signing you in…</p>}
-                    {error && <p role="alert">{error}</p>}
-
-                    <form
-                        onSubmit={submitEmailForm}
-                        style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 24 }}
-                    >
-                        <h2 style={{ fontSize: 20, fontWeight: 700 }}>
-                            {mode === 'register' ? 'Create an account' : 'Sign in with email'}
-                        </h2>
-                        {mode === 'register' && (
+                <form onSubmit={submitEmailForm}>
+                    {registering && (
+                        <div className="sign-in-field">
+                            <label htmlFor="sign-in-name">
+                                Name <span className="sign-in-hint">(optional)</span>
+                            </label>
                             <input
+                                id="sign-in-name"
                                 type="text"
-                                aria-label="Name (optional)"
-                                placeholder="Name (optional)"
                                 autoComplete="name"
                                 maxLength={60}
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                style={fieldStyle}
                             />
-                        )}
+                        </div>
+                    )}
+                    <div className="sign-in-field">
+                        <label htmlFor="sign-in-email">Email</label>
                         <input
+                            id="sign-in-email"
                             type="email"
-                            aria-label="Email"
                             required
-                            placeholder="Email"
                             autoComplete="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            style={fieldStyle}
                         />
-                        <input
-                            type="password"
-                            aria-label="Password"
-                            required
-                            placeholder={mode === 'register' ? 'Password (8+ characters)' : 'Password'}
-                            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-                            minLength={mode === 'register' ? 8 : undefined}
-                            maxLength={128}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            style={fieldStyle}
-                        />
-                        {formError && <p role="alert" style={{ margin: 0 }}>{formError}</p>}
-                        <button
-                            type="submit"
-                            disabled={submitting || signingIn}
-                            style={{ ...fieldStyle, background: 'var(--live)', color: '#fff' }}
-                        >
-                            {submitting ? 'Please wait…' : mode === 'register' ? 'Create account' : 'Sign in'}
-                        </button>
-                        <button
-                            type="button"
-                            disabled={submitting || signingIn}
-                            onClick={() => {
-                                setMode(mode === 'register' ? 'signin' : 'register')
-                                setFormError(null)
-                            }}
-                            style={{
-                                background: 'none',
-                                border: 0,
-                                padding: 0,
-                                textAlign: 'left',
-                                textDecoration: 'underline',
-                            }}
-                        >
-                            {mode === 'register' ? 'Already have an account? Sign in' : 'New here? Create an account'}
-                        </button>
-                    </form>
-                </div>
+                    </div>
+                    <div className="sign-in-field">
+                        <label htmlFor="sign-in-password">
+                            Password {registering && <span className="sign-in-hint">(8 or more characters)</span>}
+                        </label>
+                        <div className="sign-in-password">
+                            <input
+                                id="sign-in-password"
+                                type={showPassword ? 'text' : 'password'}
+                                required
+                                autoComplete={registering ? 'new-password' : 'current-password'}
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                minLength={registering ? 8 : undefined}
+                                maxLength={128}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                            />
+                            <button
+                                type="button"
+                                className="sign-in-show"
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                onClick={() => setShowPassword(!showPassword)}
+                            >
+                                {showPassword ? 'Hide' : 'Show'}
+                            </button>
+                        </div>
+                    </div>
+                    {formError && <p className="sign-in-error" role="alert">{formError}</p>}
+                    <button type="submit" className="sign-in-submit" disabled={busy}>
+                        {submitting ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}
+                    </button>
+                </form>
 
-                <img className="pickup-profile-setup__court" src={soccerPitch} alt="" />
+                <p className="sign-in-switch">
+                    {registering ? 'Already have an account? ' : 'New here? '}
+                    <button type="button" disabled={busy} onClick={switchMode}>
+                        {registering ? 'Sign in' : 'Create an account'}
+                    </button>
+                </p>
             </div>
         </main>
     )
