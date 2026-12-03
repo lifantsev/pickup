@@ -7,8 +7,9 @@ import { SPORTS } from '../sports.js'
 import './CreateGame.css'
 
 const SKILLS = ['Beginner', 'Intermediate', 'Advanced', 'All levels']
+// Same range the host can later edit a game to: see SPORTS/maxPlayers in server/routes/gameDetails.js.
 const MIN_PLAYERS = 2
-const MAX_PLAYERS = 22
+const MAX_PLAYERS = 30
 const ADD_NEW = '__add_new__'
 // Minutes
 const DURATION_STEP = 15
@@ -170,14 +171,19 @@ function CreateGame({ games, user }) {
   const navigate = useNavigate()
   const formRef = useRef(null)
 
-  // The listed sports, then any custom ones other games already use.
+  // The same sports Discover filters by, in the same order, so the two pages agree. Anything a
+  // game already uses that isn't on that list is kept at the end, so older games stay pickable.
+  // Matching ignores case, so "pickleball" doesn't appear next to "Pickleball".
   const sportOptions = useMemo(() => {
-    const byName = new Map(SPORTS.map((name) => [name.toLowerCase(), name]))
+    const seen = new Set(SPORTS.map((s) => s.toLowerCase()))
+    const extras = []
     for (const game of games ?? []) {
       const name = typeof game.sport === 'string' ? game.sport.trim() : ''
-      if (name && !byName.has(name.toLowerCase())) byName.set(name.toLowerCase(), name)
+      if (!name || seen.has(name.toLowerCase())) continue
+      seen.add(name.toLowerCase())
+      extras.push(name)
     }
-    return Array.from(byName.values())
+    return [...SPORTS, ...extras.sort((a, b) => a.localeCompare(b))]
   }, [games])
 
   const [sport, setSport] = useState('')
