@@ -26,8 +26,9 @@ function App() {
 
   const onDiscover = useMatch('/discover') !== null
   const onMyGames = useMatch('/my-games') !== null
-  // Both pages are built from the same /api/games response.
-  const needsGames = onDiscover || onMyGames
+  const onCreateGame = useMatch('/create-game') !== null
+  // All three pages are built from the same /api/games response.
+  const needsGames = onDiscover || onMyGames || onCreateGame
 
   const userId = user?.id ?? null
   const userLocation = useUserLocation(needsGames && userId !== null)
