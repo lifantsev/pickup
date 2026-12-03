@@ -103,7 +103,7 @@ pg_ctl -D server/.postgres -l server/.postgres/logfile -o "-k $(pwd)/server/.pos
 Once the postgres server is up, create the database:
 
 ```bash
-createdb -h localhost sportsmeet
+createdb -h localhost pickup
 ```
 
 Only run `initdb` and `createdb` once.
@@ -158,8 +158,8 @@ The sample data includes two accounts you can use right away. The password for b
 
 | Email | What you'll see |
 | --- | --- |
-| `marcus.bell@sportsmeet.test` | Hosts several games, one of them full with a waitlist |
-| `hannah.cho@sportsmeet.test` | Hosts a game, has joined several more, and is on a waitlist |
+| `marcus.bell@pickup.test` | Hosts several games, one of them full with a waitlist |
+| `hannah.cho@pickup.test` | Hosts a game, has joined several more, and is on a waitlist |
 
 If you log in with google or create a new account, you can populate it with demo games by running this:
 

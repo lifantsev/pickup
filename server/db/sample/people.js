@@ -71,7 +71,7 @@ export const PEOPLE = ROWS.trim().split('\n').map((row) => {
   const [homeLabel, homeLat, homeLng] = AREAS[area] ?? []
   return {
     name,
-    email: `${name.toLowerCase().replace(' ', '.')}@sportsmeet.test`,
+    email: `${name.toLowerCase().replace(' ', '.')}@pickup.test`,
     bio,
     homeLabel,
     homeLat,

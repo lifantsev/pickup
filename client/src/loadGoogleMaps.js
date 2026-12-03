@@ -9,7 +9,7 @@
 const KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY
 export const MAP_ID = import.meta.env.VITE_GOOGLE_MAP_ID || undefined
 
-const CALLBACK = '__sportsmeetGoogleMapsReady'
+const CALLBACK = '__pickupGoogleMapsReady'
 let promise = null
 
 const isReady = () => Boolean(window.google?.maps?.Map)

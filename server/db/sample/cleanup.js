@@ -7,7 +7,7 @@ const OLD_ACCOUNTS = [
   'demo-host-navigation', 'demo-player-navigation', 'sample-organizer', 'sophia',
   'u_jordan', 'u_aisha', 'u_marcus', 'u_diego', 'u_priya', 'u_hannah', 'u_sam', 'u_ellie',
   'u_kevin', 'u_ben', 'u_ray', 'u_tyler',
-].map((name) => `${name}@sportsmeet.test`)
+].map((name) => `${name}@pickup.test`)
 
 const OLD_PLACES = {
   'pauley pavilion courts': VENUES.wooden,

@@ -196,7 +196,7 @@ export async function loadSampleData({ now = new Date() } = {}) {
   try {
     // One transaction, one at a time: two servers starting together can't both add the same game.
     await sql.query('BEGIN')
-    await sql.query(`SELECT pg_advisory_xact_lock(hashtext('sportsmeet sample data'))`)
+    await sql.query(`SELECT pg_advisory_xact_lock(hashtext('pickup sample data'))`)
     await sql.query(`CREATE TABLE IF NOT EXISTS sample_data (key text PRIMARY KEY, "addedAt" timestamptz NOT NULL DEFAULT now())`)
 
     const removed = await removeOldDemoData(sql)

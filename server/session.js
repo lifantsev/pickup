@@ -15,7 +15,7 @@ export const sessionMiddleware = session({
         tableName: 'session',
         createTableIfMissing: true
     }),
-    name: 'sportsmeet.sid',
+    name: 'pickup.sid',
     secret: sessionSecret,
     saveUninitialized: false,
     resave: false,

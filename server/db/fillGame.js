@@ -72,8 +72,8 @@ function readArgs() {
   return options
 }
 
-const fakeEmail = (n) => `fake-player-${n}@sportsmeet.test`
-const isFake = (user) => /^fake-player-\d+@sportsmeet\.test$/.test(user.email)
+const fakeEmail = (n) => `fake-player-${n}@pickup.test`
+const isFake = (user) => /^fake-player-\d+@pickup\.test$/.test(user.email)
 
 // The first `count` fake players who aren't in `taken`, creating any that don't exist yet.
 async function pickFakes(orm, count, taken, sport) {

@@ -1,5 +1,5 @@
 {
-    description = "sportsmeet development shell";
+    description = "pickup development shell";
 
     inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
 
@@ -13,13 +13,13 @@
         devShells.${system}.default = pkgs.mkShell {
             packages = with pkgs; let
                 findroot = /*sh*/ "source ${pkgs.writeShellScriptBin "findroot" /*sh*/ ''
-                    while ! grep -q "/sportsmeet$" <(pwd); do
-                        echo "not in sportsmeet repo root, searching up..."
+                    while ! grep -q "/pickup$" <(pwd); do
+                        echo "not in pickup repo root, searching up..."
                         echo
                         cd ..
 
                         if [ "$(pwd)" == "/" ]; then
-                            echo "failed to find root of sportsmeet repo"
+                            echo "failed to find root of pickup repo"
                             exit 1
                         fi
                     done

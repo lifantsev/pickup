@@ -151,7 +151,7 @@ router.get('/me', async(req, res) => {
     if (!user) {
         // Session points to a non-existent user
         await destroy(req)
-        res.clearCookie('sportsmeet.sid')
+        res.clearCookie('pickup.sid')
         return res.status(401).json({ error: 'User not found' })
     }
 
@@ -166,7 +166,7 @@ router.post('/logout', requireSameOrigin, async(req, res) => {
     } catch {
         return res.status(500).json({ error: 'Internal server error' })
     }
-    res.clearCookie('sportsmeet.sid', { path: '/' })
+    res.clearCookie('pickup.sid', { path: '/' })
     return res.status(204).end()
 })
 
