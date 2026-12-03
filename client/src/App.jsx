@@ -4,7 +4,6 @@ import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
 import Profile from './pages/Profile.jsx'
-import MapPage from './MapPage.jsx'
 import GameDetails from './GameDetails.jsx'
 import { useUserLocation } from './useUserLocation.js'
 
@@ -26,10 +25,9 @@ function App() {
   const location = useLocation()
 
   const onDiscover = useMatch('/discover') !== null
-  const onMap = useMatch('/map') !== null
 
   const userId = user?.id ?? null
-  const userLocation = useUserLocation(onMap || (onDiscover && userId !== null))
+  const userLocation = useUserLocation(onDiscover && userId !== null)
   // Bumping this refetches the games.
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -39,9 +37,8 @@ function App() {
   // Waits for sign-in, because the response includes the viewer's own status in each game.
   // Refetch each time Discover opens so player counts are current. The previous list stays on
   // screen meanwhile, which also lets the browser restore the scroll position.
-  // The map is public, so it loads games whether or not you're signed in.
   useEffect(() => {
-    if (!onMap && !(onDiscover && userId !== null)) return
+    if (!onDiscover || userId === null) return
     const controller = new AbortController()
     const { signal } = controller
 
@@ -65,7 +62,7 @@ function App() {
       })
 
     return () => controller.abort()
-  }, [onDiscover, onMap, userId, reloadKey])
+  }, [onDiscover, userId, reloadKey])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -98,20 +95,8 @@ function App() {
     <>
       {location.pathname !== '/signin' && <MenuBar />}
       <Routes>
-        {/* The map is public. Opening or joining a game from it still needs an account. */}
-        <Route
-          path="/map"
-          element={
-            <MapPage
-              games={games}
-              gamesLoading={loading}
-              gamesError={error}
-              userLocation={userLocation}
-              onGameChange={updateGame}
-              onReload={() => setReloadKey((key) => key + 1)}
-            />
-          }
-        />
+        {/* The map is part of Discover now; old /map links go there. */}
+        <Route path="/map" element={<Navigate to="/discover" replace />} />
         <Route
           path="/signin"
           element={user ? <Navigate to={afterSignIn} replace /> : <SignIn onSignedIn={setUser} />}

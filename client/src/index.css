@@ -652,3 +652,98 @@ h3 {
     animation: none;
   }
 }
+
+/* Player bubbles on game cards (Avatar.jsx), overlapping like a stack. */
+.card-players {
+  display: flex;
+  align-items: center;
+}
+
+.card-player {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.card-player + .card-player {
+  margin-left: -8px;
+}
+
+.card-player-more {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Discover with the map: the list on the left, the map on the right.
+   The map stays in view (sticky) while the list scrolls with the page. */
+.discover-page.discover-with-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+  max-width: none;
+}
+
+.discover-main {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
+
+.discover-map {
+  position: sticky;
+  top: 16px;
+  height: calc(100vh - 32px);
+}
+
+/* "Showing Pauley · Basketball ✕": clears the map pin's filter. */
+.pin-filter {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--label);
+  color: #dfdfe3;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The calendar button at the end of the day strip, and its hidden date input. */
+.calendar-pick {
+  position: relative;
+  display: flex;
+  flex: 0 0 64px;
+}
+
+.calendar-pick .calendar-button {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendar-pick-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Phones and narrow windows: the map goes on top, then the filters and list. */
+@media (max-width: 900px) {
+  .discover-page.discover-with-map {
+    grid-template-columns: 1fr;
+  }
+
+  .discover-map {
+    position: static;
+    order: -1;
+    height: 45vh;
+  }
+}

@@ -6,6 +6,7 @@ import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api, gameUrl, joinGame, joinWaitlist, leaveGame, leaveWaitlist } from './api.js'
 import { EditGameDialog, RemovePlayerDialog } from './HostTools.jsx'
+import Avatar from './Avatar.jsx'
 import basketballImg from './assets/images/basketball-court.svg'
 import soccerImg from './assets/images/soccer-pitch.svg'
 import volleyballImg from './assets/images/beach-volleyball-court.svg'
@@ -14,14 +15,6 @@ import volleyballImg from './assets/images/beach-volleyball-court.svg'
 // Loads the game from GET /api/game-details/:id and the viewer from GET /api/me.
 
 const TZ = 'America/Los_Angeles'
-const AVATARS = [
-  ['#E3E9F5', '#2F62B0'],
-  ['#F3E6D8', '#7A4A1E'],
-  ['#E0F0E6', '#22663F'],
-  ['#EEE6F7', '#5B3B8C'],
-  ['#F7E3E6', '#9A2F45'],
-  ['#E6EEF2', '#2D5A70'],
-]
 const SPORT_TINTS = {
   Basketball: ['#F3E6D8', '#7A4A1E'],
   Soccer: ['#E0F0E6', '#22663F'],
@@ -37,17 +30,6 @@ const SPORT_IMAGES = {
   soccer: soccerImg,
   'beach volleyball': volleyballImg,
 }
-
-const initials = (name) =>
-  name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
-
-const avatarColors = (userId) =>
-  AVATARS[[...String(userId)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % AVATARS.length]
 
 const fmt = (date, opts) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, ...opts }).format(date)
 
@@ -121,28 +103,6 @@ const sortComments = (list) => {
       pinned.has(threadOf(b)) - pinned.has(threadOf(a)) ||
       latest.get(threadOf(a)) - latest.get(threadOf(b)) ||
       new Date(a.createdAt) - new Date(b.createdAt),
-  )
-}
-
-function Avatar({ userId, name, size = 38, you = false }) {
-  const [bg, fg] = you ? ['#121316', '#FFFFFF'] : avatarColors(userId)
-  return (
-    <span
-      style={{
-        flex: 'none',
-        width: size,
-        height: size,
-        borderRadius: 999,
-        background: bg,
-        color: fg,
-        display: 'grid',
-        placeItems: 'center',
-        fontSize: size > 40 ? 17 : 13,
-        fontWeight: 700,
-      }}
-    >
-      {initials(name)}
-    </span>
   )
 }
 

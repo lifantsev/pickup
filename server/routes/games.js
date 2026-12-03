@@ -129,9 +129,25 @@ router.get('/', async (req, res, next) => {
             return waitingIds.has(game.id) ? 'waitlisted' : 'none'
         }
 
+        // Names for the player bubbles on the cards: host first, then players in the order they
+        // joined. One query for every game's players, instead of one per game.
+        const rosterIds = (game) => [
+            game.ownerId,
+            ...[...game.participants]
+                .sort((a, b) => new Date(a.joinedAt) - new Date(b.joinedAt))
+                .map((p) => p.userId),
+        ]
+        const allIds = [...new Set(games.flatMap(rosterIds))]
+        const users = allIds.length ? await db.User.where((u) => u.id.in(allIds)).all() : []
+        const namesById = new Map(users.map((u) => [u.id, u.name]))
+
         res.json(games.map(({ participants, ...game }) => ({
             ...game,
             playerCount: participants.length + 1,
+            // Only id and name, nothing else about the user.
+            players: rosterIds({ ...game, participants })
+                .filter((id) => namesById.has(id))
+                .map((id) => ({ id, name: namesById.get(id) })),
             viewerStatus: viewerStatus({ ...game, participants })
         })))
     } catch (err) { next(err) }
