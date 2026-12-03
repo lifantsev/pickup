@@ -114,7 +114,6 @@ Only run `initdb` and `createdb` once.
 cd server
 npx prisma db init    # reinitializes the db based on the `server/prisma/contract.prisma`
 npm run db:seed       # add the sample people, places and games; never deletes your data
-npm run db:demo-games # same as db:seed, so you can skip it
 
 # run this after signing in (see `Signing in` section):
 # npm run db:demo-host -- user@gmail.com # add a sample game to the specified user
@@ -162,11 +161,7 @@ The sample data includes two accounts you can use right away. The password for b
 | `marcus.bell@sportsmeet.test` | Hosts several games, one of them full with a waitlist |
 | `hannah.cho@sportsmeet.test` | Hosts a game, has joined several more, and is on a waitlist |
 
-A new account starts with no games of its own.
-
-If you set up the GOOGLE_CLIENT_ID API keys, you can sign in with google. If not you can always create a new account with email and password by clicking `New here? Create an account`.
-
-Once you sign in, use this script to add a game to your account, with a prefilled roster. That way you can test out the functionality of the `my games` page.
+If you log in with google or create a new account, you can populate it with demo games by running this:
 
 ```bash
 cd server
