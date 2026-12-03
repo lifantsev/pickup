@@ -386,7 +386,6 @@ function CommentItem({ comment, isReply = false, replyCount = 0, me, host, now, 
   const { author } = comment
   const isAuthor = author.id === me.id
   const isHost = me.id === host.id
-  const byHost = author.id === host.id
 
   const open = (next) => {
     setMode(next)
@@ -411,11 +410,16 @@ function CommentItem({ comment, isReply = false, replyCount = 0, me, host, now, 
   }
 
   return (
-    <div style={{ display: 'flex', gap: 12, padding: isReply ? '14px 18px 14px 66px' : 18, background: comment.pinned || byHost ? 'var(--cream)' : 'transparent', borderLeft: `4px solid ${byHost ? 'var(--accent)' : 'transparent'}`, borderBottom: '1px solid var(--border)' }}>
+    <div style={{ display: 'flex', gap: 12, padding: isReply ? '14px 18px 14px 66px' : 18, background: comment.pinned ? 'var(--cream)' : 'transparent', borderLeft: `4px solid ${comment.pinned ? 'var(--accent)' : 'transparent'}`, borderBottom: '1px solid var(--border)' }}>
       <Avatar userId={author.id} name={author.name} size={isReply ? 30 : 36} />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 14 }}>
-          <strong style={{ color: 'var(--ink)' }}>{author.name}</strong>
+          <Link
+            to={isAuthor ? '/profile' : `/users/${author.id}`}
+            style={{ color: 'var(--ink)', fontWeight: 700 }}
+          >
+            {author.name}
+          </Link>
           {author.id === host.id && (
             <span style={{ padding: '2px 8px', borderRadius: 999, background: 'var(--ink)', color: '#fff', fontSize: 11, fontWeight: 700 }}>Host</span>
           )}
