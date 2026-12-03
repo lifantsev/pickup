@@ -21,9 +21,17 @@ export function loadGoogleMaps() {
 
   promise = new Promise((resolve, reject) => {
     // Google calls this when the API is usable; its own script tag has no useful load event.
-    window[CALLBACK] = () => {
+    // With loading=async only the core API is guaranteed here, so ask for the "maps" library
+    // explicitly: google.maps.Map and google.maps.Circle both come from it.
+    window[CALLBACK] = async () => {
       delete window[CALLBACK]
-      resolve()
+      try {
+        await window.google.maps.importLibrary('maps')
+        resolve()
+      } catch (err) {
+        promise = null
+        reject(err)
+      }
     }
 
     const script = document.createElement('script')
