@@ -262,6 +262,9 @@ router.patch('/:id', (req, res, next) =>
     if (startsAt !== undefined) {
       const date = new Date(startsAt)
       if (typeof startsAt !== 'string' || Number.isNaN(date.getTime())) return fail(400, 'That start time isn’t valid')
+      // A start time in the past makes hasStarted() true, which blocks every join and waitlist
+      // request, so the game would be listed but impossible to join. The create route agrees.
+      if (date <= new Date()) return fail(400, 'Pick a start time in the future')
       changes.time = date
     }
     if (Object.keys(changes).length === 0) return fail(400, 'Nothing to change')

@@ -139,14 +139,16 @@ export function useGameEditor(game, onSaved) {
     }
   }
 
-  // Clears "Saved" a couple of seconds later. An error stays until the next save.
+  // Clears "Saved" a couple of seconds later. An error stays until the next save, or until `reset`,
+  // which the page calls when the host opens or cancels the editor so a stale failure doesn't sit
+  // under a form that no longer holds what it refers to.
   useEffect(() => {
     if (status?.state !== 'saved') return
     const id = setTimeout(() => setStatus(null), 2500)
     return () => clearTimeout(id)
   }, [status])
 
-  return { save, status }
+  return { save, status, reset: () => setStatus(null) }
 }
 
 // The locations the host can move the game to. Only fetched for the host; everyone else just keeps
