@@ -385,6 +385,7 @@ export namespace Models {
     homeLng: FieldOutputTypes['public']['User']['homeLng'];
     id: FieldOutputTypes['public']['User']['id'];
     name: FieldOutputTypes['public']['User']['name'];
+    onboardingCompleted: FieldOutputTypes['public']['User']['onboardingCompleted'];
     passwordHash: FieldOutputTypes['public']['User']['passwordHash'];
     comments: public_Comment[];
     joinedGames: public_GameParticipant[];
@@ -1010,6 +1011,14 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly onboardingCompleted: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
                 readonly passwordHash: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1630,6 +1639,9 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly onboardingCompleted: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               readonly passwordHash: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1724,6 +1736,7 @@ type ContractBase = Omit<
                 readonly homeLng: { readonly column: 'homeLng' };
                 readonly id: { readonly column: 'id' };
                 readonly name: { readonly column: 'name' };
+                readonly onboardingCompleted: { readonly column: 'onboardingCompleted' };
                 readonly passwordHash: { readonly column: 'passwordHash' };
               };
             };

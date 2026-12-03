@@ -787,6 +787,10 @@
                   "kind": "scalar"
                 }
               },
+              "onboardingCompleted": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
               "passwordHash": {
                 "nullable": true,
                 "type": {
@@ -931,6 +935,8 @@
                 "name": {
                   "column": "name"
                 },
+                "onboardingCompleted": {
+                  "column": "onboardingCompleted"
                 "passwordHash": {
                   "column": "passwordHash"
                 }
@@ -1751,6 +1757,14 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "onboardingCompleted": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
                 "passwordHash": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",

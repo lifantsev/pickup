@@ -6,6 +6,7 @@ model User {
   email        String           @unique
   name         String
   googleSub    String?          @unique
+  onboardingCompleted  Boolean  @default(false)
   passwordHash String?          // scrypt hash for email+password sign-in; null for Google-only accounts
   
   ownedGames   Game[]           @relation("GameOwner")

@@ -1,0 +1,164 @@
+.pickup-player-profile {
+  max-width: 968px;
+  margin-inline: auto;
+  padding: 24px 40px 40px;
+  color: var(--ink);
+  font: 500 13px Archivo, "Schibsted Grotesk", system-ui, sans-serif;
+}
+
+.pickup-player-profile__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.pickup-player-profile h1 {
+  font-size: 34px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -.03em;
+  text-transform: uppercase;
+}
+
+.pickup-player-profile__header button {
+  padding: 8px 12px;
+  border: 0;
+  background: var(--live);
+  color: white;
+  font: inherit;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.pickup-player-profile__banner {
+  position: relative;
+  height: 120px;
+  border-bottom: 6px solid var(--accent);
+  background: var(--live);
+}
+
+.pickup-player-profile__banner::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 48%;
+  background: url("../assets/images/soccer-pitch.svg") center / cover;
+  clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.pickup-player-profile__identity {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+  margin: -42px 0 16px 20px;
+  overflow-wrap: anywhere;
+}
+
+.pickup-player-profile__identity p {
+  max-width: 440px;
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}
+
+.pickup-player-profile__avatar {
+  display: grid;
+  flex: none;
+  width: 100px;
+  height: 100px;
+  place-items: center;
+  border: 6px solid var(--surface);
+  background: var(--secondary);
+  box-shadow: 5px 5px 0 var(--accent);
+  color: var(--cream);
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.pickup-player-profile__section {
+  margin-top: 22px;
+}
+
+.pickup-player-profile__section h2 {
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.pickup-player-profile__sports,
+.pickup-player-profile__matches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pickup-player-profile__sports,
+.pickup-player-profile__labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pickup-player-profile__sports li {
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.pickup-player-profile__matches {
+  padding-inline: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.pickup-player-profile__match {
+  display: grid;
+  grid-template-columns: 140px 105px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+
+.pickup-player-profile__match + .pickup-player-profile__match {
+  border-top: 1px solid var(--border-2);
+}
+
+.pickup-player-profile__match a {
+  color: var(--live);
+  font-weight: 800;
+}
+
+.pickup-player-profile__place {
+  margin-top: 3px;
+  color: var(--muted-2);
+}
+
+.pickup-player-profile__sport {
+  color: var(--accent);
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.pickup-player-profile__tag {
+  padding: 3px 6px;
+  background: var(--live);
+  color: white;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.pickup-player-profile__tag--canceled {
+  background: var(--error);
+}
+
+@media (max-width: 680px) {
+  .pickup-player-profile { padding-inline: 20px; }
+  .pickup-player-profile__identity { margin-left: 8px; }
+  .pickup-player-profile__avatar { width: 72px; height: 72px; }
+  .pickup-player-profile__match { grid-template-columns: minmax(0, 1fr); }
+}

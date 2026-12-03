@@ -2,13 +2,12 @@ import 'dotenv/config'
 import { Router } from 'express'
 import { OAuth2Client } from 'google-auth-library'
 import { findOrCreateGoogleUser, getUserByID, getUserByEmail, createPasswordUser, publicUser } from '../services/users.js'
+import { requireSameOrigin } from '../services/middleware.js'
 import { hashPassword, verifyPassword, DUMMY_HASH } from '../services/passwords.js'
 
 const router = Router()
 const clientID = process.env.GOOGLE_CLIENT_ID
-const allowedOrigin = process.env.ALLOWED_ORIGINS
 if (!clientID) throw new Error('GOOGLE_CLIENT_ID is not set in .env')
-if (!allowedOrigin) throw new Error('ALLOWED_ORIGINS is not set in .env')
 const googleClient = new OAuth2Client(clientID)
 
 // Session helpers
@@ -18,13 +17,6 @@ const save = (req) =>
     new Promise((resolve, reject) => req.session.save((err) => err ? reject(err) : resolve(err)))
 const destroy = (req) => 
     new Promise((resolve, reject) => req.session.destroy((err) => err ? reject(err) : resolve(err)))
-
-// Middleware for forgery checks on login, logout
-function requireSameOrigin(req, res, next) {
-    if (!req.is('json')) return res.status(403).json({ error: 'Expected JSON body' })
-    if (req.get('Origin') !== allowedOrigin) return res.status(403).json({ error: 'Origin not allowed' })
-    next()
-}
 
 router.post('/google', requireSameOrigin, async(req, res) => {
     // Validate the body     -> 400 on failure

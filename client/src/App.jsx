@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useMatch, useParams } from 'react-router-dom'
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
 import MyGames from './pages/MyGames.jsx'
+import Onboarding from './pages/Onboarding.jsx'
 import Profile from './pages/Profile.jsx'
 import CreateGame from './pages/CreateGame.jsx'
 import GameDetails from './GameDetails.jsx'
@@ -13,6 +15,7 @@ import { useUserLocation } from './useUserLocation.js'
 function GameDetailsRoute() {
   const { id } = useParams()
   return <GameDetails key={id} gameId={id} />
+}
 }
 
 // App loads the data; Discover decides how to display it.
@@ -24,7 +27,35 @@ function App() {
   const [user, setUser] = useState(null)
   const [checking, setChecking] = useState(true)
 
-  const location = useLocation()
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState(null)
+
+  const { pathname } = useLocation()
+
+  async function handleLogout() {
+    setLoggingOut(true)
+    setLogoutError(null)
+
+    try {
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+        // requireSameOrigin middleware requires json content type
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+
+      if (response.status !== 204) {
+        throw new Error(`Logout failed with HTTP ${response.status}`)
+      }
+
+      setUser(null)
+    } catch {
+      setLogoutError('Could not log out. Please try again.')
+    } finally {
+      setLoggingOut(false)
+    }
+  }
 
   const onDiscover = useMatch('/discover') !== null
   const onMyGames = useMatch('/my-games') !== null
@@ -87,54 +118,66 @@ function App() {
       })
 
     return () => controller.abort()
+
+    
   }, [])
 
-  if (checking) return <p role="status">Checking your session...</p>
+  // ---ONBOARDING PATHWAYS---
 
-  // Pages that need an account send signed-out visitors to /signin and remember where they
-  // were headed, so sign-in can bring them back there.
-  const requireSignIn = (page) =>
-    user ? page : <Navigate to="/signin" replace state={{ from: location.pathname }} />
-  const afterSignIn = location.state?.from ?? '/discover'
+  if (checking) {
+    return <p role="status">Checking your session…</p>
+  }
 
+  if (!user) {
+    return pathname === '/profile'
+      ? <SignIn onSignedIn={setUser} />
+      : <Navigate to="/profile" replace />
+  }
+
+  if (user.onboardingCompleted !== true) {
+    return pathname === '/onboarding'
+      ? <Onboarding key={user.id} onCompleted={setUser} />
+      : <Navigate to="/onboarding" replace />
+  }
+  const profilePage = (
+    <Profile
+      viewerId={user.id}
+      onLogout={handleLogout}
+      loggingOut={loggingOut}
+      logoutError={logoutError}
+    />
+  )
+  
+  // ------------------------
   return (
     <>
       {location.pathname !== '/signin' && <MenuBar />}
       <Routes>
-        <Route
-          path="/signin"
-          element={user ? <Navigate to={afterSignIn} replace /> : <SignIn onSignedIn={setUser} />}
-        />
-        <Route
-          path="/discover"
-          element={requireSignIn(
-            <Discover
-              games={games}
-              loading={loading}
-              error={error}
-              userLocation={userLocation}
-              onGameChange={updateGame}
-              onReload={() => setReloadKey((key) => key + 1)}
-            />,
-          )}
-        />
-        <Route
-          path="/my-games"
-          element={requireSignIn(
-            <MyGames
-              games={games}
-              loading={loading}
-              error={error}
-              userLocation={userLocation}
-              onGameChange={updateGame}
-              onReload={() => setReloadKey((key) => key + 1)}
-            />,
-          )}
-        />
-        <Route path="/games/:id" element={requireSignIn(<GameDetailsRoute />)} />
-        <Route path="/create-game" element={requireSignIn(<CreateGame games={games} user={user} />)} />
-        <Route path="/profile" element={requireSignIn(<Profile user={user} />)} />
-        <Route path="*" element={requireSignIn(<Navigate to="/discover" replace />)} />
+        <Route path="/discover" element={
+          <Discover
+            games={games}
+            loading={loading}
+            error={error}
+            userLocation={userLocation}
+            onGameChange={updateGame}
+            onReload={() => setReloadKey((key) => key + 1)}
+          />
+        } />
+        <Route path="/my-games" element={
+          <MyGames
+            games={games}
+            loading={loading}
+            error={error}
+            userLocation={userLocation}
+            onGameChange={updateGame}
+            onReload={() => setReloadKey((key) => key + 1)}
+          />
+        } />
+        <Route path="/games/:id" element={<GameDetailsRoute />} />
+        <Route path="/profile" element={profilePage} />
+        <Route path="/users/:id" element={profilePage} />
+        <Route path="/onboarding" element={<Navigate to="/discover" replace />} />
+        <Route path="/create-game" element={<CreateGame games={games} user={user} />} />
       </Routes>
     </>
   )

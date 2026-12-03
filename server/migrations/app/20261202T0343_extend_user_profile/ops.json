@@ -1,0 +1,309 @@
+[
+  {
+    "id": "column.public.User.bio",
+    "label": "Add column \"bio\" to \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "bio",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"bio\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "bio"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"bio\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"bio\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"bio\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"bio\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "bio"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"bio\" on \"User\""
+        }
+      },
+      {
+        "description": "verify column \"bio\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "bio",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.User.homeLocation",
+    "label": "Add column \"homeLocation\" to \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "homeLocation",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"homeLocation\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "homeLocation"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"homeLocation\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"homeLocation\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"homeLocation\" json"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"homeLocation\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "homeLocation"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"homeLocation\" on \"User\""
+        }
+      },
+      {
+        "description": "verify column \"homeLocation\" has type \"json\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "homeLocation",
+          "json"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.User.onboardingCompleted",
+    "label": "Add column \"onboardingCompleted\" to \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "onboardingCompleted",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"onboardingCompleted\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "onboardingCompleted"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"onboardingCompleted\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"onboardingCompleted\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"onboardingCompleted\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"onboardingCompleted\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "onboardingCompleted"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"onboardingCompleted\" on \"User\""
+        }
+      },
+      {
+        "description": "verify column \"onboardingCompleted\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "onboardingCompleted",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"onboardingCompleted\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "onboardingCompleted",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.User.preferredSports",
+    "label": "Add column \"preferredSports\" to \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "preferredSports",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"preferredSports\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "preferredSports"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"preferredSports\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"preferredSports\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"preferredSports\" text[] DEFAULT '{}' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"preferredSports\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "preferredSports"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"preferredSports\" on \"User\""
+        }
+      },
+      {
+        "description": "verify column \"preferredSports\" has type \"text[]\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "preferredSports",
+          "text[]"
+        ]
+      },
+      {
+        "description": "verify column \"preferredSports\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "preferredSports",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.User.User_preferredSports_elem_not_null_7afc8b96",
+    "label": "Add check constraint \"User_preferredSports_elem_not_null_7afc8b96\" on \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "User_preferredSports_elem_not_null_7afc8b96",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"User_preferredSports_elem_not_null_7afc8b96\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "User_preferredSports_elem_not_null_7afc8b96",
+          "public",
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"User_preferredSports_elem_not_null_7afc8b96\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"User_preferredSports_elem_not_null_7afc8b96\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD CONSTRAINT \"User_preferredSports_elem_not_null_7afc8b96\" CHECK (array_position(\"preferredSports\", NULL) IS NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"User_preferredSports_elem_not_null_7afc8b96\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "User_preferredSports_elem_not_null_7afc8b96",
+          "public",
+          "\"public\".\"User\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

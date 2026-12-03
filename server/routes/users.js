@@ -1,51 +1,77 @@
 import { Router } from 'express'
-import db from '../prisma/db.js'
+import db, { client } from '../prisma/db.js'
+import { profileUser, validateProfilePatch } from '../services/users.js'
+import { requireSameOrigin } from '../services/middleware.js'
 const router = Router()
 
-async function getuser(idStr, include) {
-    const id = Number(idStr)
-
-    let user
-    if (include === '')         [user] = await db.User.where({id}).all()
-    else if (include === 'all') [user] = await db.User.where({id}).include('ownedGames').include('joinedGames').all()
-    else                        [user] = await db.User.where({id}).include(include).all()
-
-    if (!user) return null
-
-    return user
+function parseUserId(value) {
+    if (!/^[1-9]\d*$/.test(value)) return null
+    const id = Number(value)
+    return id <= 2_147_483_647 ? id : null
 }
 
-router.param('id', async (req, res, next, idStr) => {
-    try {
-        req.user = await getuser(idStr, '')
-        if (!req.user) return res.status(404).json({ error: "No user with id "+id+" exists" })
-        next()
-    } catch (err) { next(err) }
+function requireProfileSession(req, res, next) {
+    if (!req.session?.userId) {
+        return res.status(401).json({ error: 'Sign in to view profiles.' })
+    }
+    res.set('Cache-Control', 'no-store')
+    next()
+}
+
+router.param('id', async (req, res, next, value) => {
+    const id = parseUserId(value)
+    const user = id && await db.User.where({ id }).select('id').first()
+    if (!user) return res.status(404).json({ error: 'User not found.' })
+
+    req.user = user
+    next()
 })
 
-router.param('id_owned', async (req, res, next, idStr) => {
-    try {
-        req.user = await getuser(idStr, 'ownedGames')
-        if (!req.user) return res.status(404).json({ error: "No user with id "+id+" exists" })
-        next()
-    } catch (err) { next(err) }
-})
+function userWithGames(id) {
+    return db.User.where({ id })
+        .include('ownedGames')
+        .include('joinedGames', (memberships) => memberships.include('game'))
+}
 
-router.param('id_joined', async (req, res, next, idStr) => {
-    try {
-        req.user = await getuser(idStr, 'joinedGames')
-        if (!req.user) return res.status(404).json({ error: "No user with id "+id+" exists" })
-        next()
-    } catch (err) { next(err) }
-})
+function newestFirst(a, b) {
+    return b.time.getTime() - a.time.getTime() || b.id - a.id
+}
 
-router.param('id_all', async (req, res, next, idStr) => {
-    try {
-        req.user = await getuser(idStr, 'all')
-        if (!req.user) return res.status(404).json({ error: "No user with id "+id+" exists" })
-        next()
-    } catch (err) { next(err) }
-})
+function matchHistory(user) {
+    const matches = new Map()
+
+    for (const { game } of user.joinedGames) {
+        if (game) matches.set(game.id, { ...game, role: 'Joined' })
+    }
+    for (const game of user.ownedGames) {
+        matches.set(game.id, { ...game, role: 'Hosted' })
+    }
+
+    return [...matches.values()].sort(newestFirst).map((game) => ({
+        id: game.id,
+        sport: game.sport,
+        title: game.title ?? `${game.sport} at ${game.place}`,
+        place: game.place,
+        time: game.time,
+        status: game.status,
+        role: game.role,
+    }))
+}
+
+function readUserGames(kind) {
+    return async (req, res) => {
+        const id = parseUserId(req.params.profileId)
+        const user = id && await userWithGames(id).first()
+        if (!user) return res.status(404).json({ error: 'User not found.' })
+
+        const games = {
+            owned: [...user.ownedGames].sort(newestFirst),
+            joined: user.joinedGames.map(({ game }) => game).filter(Boolean).sort(newestFirst),
+        }
+
+        return res.json(kind ? games[kind] : games)
+    }
+}
 
 ///////////
 // WRITE //
@@ -61,6 +87,40 @@ router.post('/', async (req, res, next) => {
     res.status(201).json(user)
 })
 
+router.patch('/me', requireSameOrigin, async (req, res) => {
+    const userID = req.session?.userId
+    if (!userID) return res.status(401).json({ error: 'Not signed in' })
+    
+    const { patch, sports, error } = validateProfilePatch(req.body)
+    if (error) return res.status(400).json({ error })
+    
+    const user = await client.transaction(async (tx) => {
+        const { User, UserSport } = tx.orm.public
+        const signedInUser = User.where({ id: userID })
+
+        const existingUser = await signedInUser.forNoKeyUpdate().first()
+        if (!existingUser) return null
+
+        if (Object.keys(patch).length > 0) {
+            await signedInUser.update(patch)
+        }
+
+        if (sports !== undefined) {
+            await UserSport.where({ userId: userID }).deleteAll()
+            for (const { sport, skill } of sports) {
+                await UserSport.create({ userId: userID, sport, skill })
+            }
+        }
+
+        return signedInUser.include('sports').first()
+    })
+
+    if (!user) return res.status(401).json({ error: 'Not signed in' })
+
+    res.set('Cache-Control', 'no-store')
+    return res.json({ user: profileUser(user) })
+})
+
 router.delete('/:id', async (req, res, next) => {
     await db.User.delete({id: req.user.id})
     res.status(200).json({ message: `User ${req.user.id} successfully deleted` })
@@ -69,32 +129,37 @@ router.delete('/:id', async (req, res, next) => {
 //////////
 // READ //
 //////////
-router.get('/:id_owned/games/owned', async (req, res, next) => {
-    res.json(req.user.ownedGames)
+router.get('/me', async (req, res) => {
+    const userID = req.session?.userId
+    if (!userID) return res.status(401).json({ error: 'Not signed in' })
+    
+    const user = await db.User.where({ id: userID }).include('sports').first()
+    if (!user) return res.status(401).json({ error: 'Not signed in' })
+    
+    res.set('Cache-control', 'no-cache')
+    return res.json({ user: profileUser(user) })
 })
 
-router.get('/:id_joined/games/joined', async (req, res, next) => {
-    const gamePromises = req.user.joinedGames.map(async p => {
-        const [game] = await db.Game.where({id: p.gameId}).all()
-        return game
-    })
-    res.json(await Promise.all(gamePromises))
-})
+router.get('/:profileId/games/owned', requireProfileSession, readUserGames('owned'))
+router.get('/:profileId/games/joined', requireProfileSession, readUserGames('joined'))
+router.get('/:profileId/games', requireProfileSession, readUserGames())
 
-router.get('/:id_all/games', async (req, res, next) => {
-    const joinedGamePromises = req.user.joinedGames.map(async p => {
-        const [game] = await db.Game.where({id: p.gameId}).all()
-        return game
-    })
+router.get('/:profileId', requireProfileSession, async (req, res) => {
+    const id = parseUserId(req.params.profileId)
+    const user = id && await userWithGames(id)
+        .select('id', 'name', 'bio')
+        .include('sports')
+        .first()
 
-    res.json({
-        owned: req.user.ownedGames,
-        joined: await Promise.all(joinedGamePromises),
-    })
-})
+    if (!user) return res.status(404).json({ error: 'User not found.' })
 
-router.get('/:id', async (req, res, next) => {
-    res.json(req.user)
+    return res.json({
+        id: user.id,
+        name: user.name,
+        bio: user.bio,
+        sports: user.sports.map(({ sport, skill }) => ({ sport, skill })),
+        history: matchHistory(user),
+    })
 })
 
 router.get('/', async (req, res, next) => {

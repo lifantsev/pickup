@@ -875,8 +875,16 @@ function GameView({ game: initialGame, me }) {
                     <div key={player.id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 10, height: 62, boxSizing: 'border-box', padding: '10px 12px', borderRadius: 16, borderColor: isYou ? 'var(--ink)' : 'var(--border)' }}>
                       <Avatar userId={player.id} name={player.name} you={isYou} />
                       <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                        <strong title={player.name} style={{ fontSize: 15, color: 'var(--ink)', ...oneLine }}>{isYou ? 'You' : player.name}</strong>
-                        <span style={{ fontSize: 13, color: 'var(--muted)', ...oneLine }}>{player.id === host.id ? 'Host' : player.skill ?? game.skill}</span>
+                        <Link
+                          to={isYou ? '/profile' : `/users/${player.id}`}
+                          title={player.name}
+                          style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)', ...oneLine }}
+                        >
+                          {isYou ? 'You' : player.name}
+                        </Link>
+                        <span style={{ fontSize: 13, color: 'var(--muted)', ...oneLine }}>
+                          {player.id === host.id ? 'Host' : player.skill ?? game.skill}
+                        </span>
                       </span>
                       {isHost && !isYou && (
                         <button
@@ -1145,7 +1153,12 @@ function GameView({ game: initialGame, me }) {
               <Avatar userId={host.id} name={host.name} size={52} />
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 13, color: 'var(--muted)' }}>Hosted by</span>
-                <strong style={{ fontSize: 17, color: 'var(--ink)' }}>{host.name}</strong>
+                <Link
+                  to={isHost ? '/profile' : `/users/${host.id}`}
+                  style={{ fontSize: 17, fontWeight: 700, color: 'var(--ink)' }}
+                >
+                  {host.name}
+                </Link>
                 {host.bio && <span style={{ fontSize: 13, color: 'var(--muted)' }}>{host.bio}</span>}
               </span>
             </div>
