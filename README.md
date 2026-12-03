@@ -188,11 +188,6 @@ psql -h localhost sportsmeet -c "UPDATE \"Game\" SET \"ownerId\" = (SELECT id FR
 Reload game 1 (http://localhost:5173/games/1) and you are its host: **Edit game** appears, and each
 player on the roster and the waitlist gets a **Remove** button.
 
-## What is not built yet
-
-So the demo holds no surprises: **Map** and **Create game** in the menu bar are disabled
-placeholders. Games are created through `POST /api/games` or the sample data, not through the UI.
-
 ## Google sign-in and the map
 
 Both are optional. Everything else works without them.
