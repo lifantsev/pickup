@@ -1,32 +1,38 @@
+/* "Set up profile" after signing up. Buttons (.btn), sport chips (SportSkillPicker) and colors
+   come from index.css, so this page looks like the rest of the site. */
 .pickup-profile-setup {
-  --setup-navy: #032c40;
-  --setup-red: #ce0c1b;
-  --setup-surface: #fdfdfc;
-  max-width: 968px;
-  margin-inline: auto;
-  padding: 16px 40px 40px;
-  color: #080909;
-  font: 500 13px Archivo, "Schibsted Grotesk", system-ui, sans-serif;
+  padding: 24px 32px 40px; /* same as the menu bar, so the logo sits in the same spot */
+  color: var(--ink);
+  font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+  font-size: 15px;
 }
 
 .pickup-profile-setup__brand {
-  font-size: 16px;
+  display: flex;
+  align-items: center;
+  min-height: 52px; /* the menu bar's height, like the Sign In page's logo */
+  color: var(--ink);
+  font-size: 24px;
   font-weight: 700;
 }
 
+/* The form and picture, centered under the full-width logo row. */
+.pickup-profile-setup__body {
+  max-width: 968px;
+  margin: 0 auto;
+}
+
 .pickup-profile-setup h1 {
-  margin: 12px 0 16px;
+  margin: 16px 0 20px;
+  font-family: 'Integral CF', system-ui, sans-serif;
   font-size: 34px;
   font-style: italic;
-  font-weight: 900;
   line-height: 1;
-  letter-spacing: -.03em;
-  text-transform: uppercase;
 }
 
 .pickup-profile-setup__layout {
   display: grid;
-  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
   gap: 40px;
   align-items: start;
 }
@@ -35,6 +41,7 @@
   display: block;
   width: 100%;
   height: 360px;
+  border-radius: 6px;
   object-fit: cover;
   clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%);
 }
@@ -46,90 +53,63 @@
   border: 0;
 }
 
+/* Same small uppercase labels as the Sign In page. */
 .pickup-profile-setup label {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .pickup-profile-setup__optional {
-  color: #4a4d55;
+  color: var(--muted-2);
   font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
+/* Same as the bio box when editing your profile. */
 .pickup-profile-setup textarea {
   display: block;
   width: 100%;
-  min-height: 80px;
-  resize: vertical;
-  padding: 10px;
-  border: 1px solid var(--setup-navy);
-  border-radius: 0;
-  background: var(--setup-surface);
-  color: inherit;
+  min-height: 90px;
+  padding: 10px 12px;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--ink);
   font: inherit;
+  resize: vertical;
+  transition: border-color 180ms ease;
+}
+
+.pickup-profile-setup textarea:hover,
+.pickup-profile-setup textarea:focus {
+  border-color: var(--label);
+  outline: none;
 }
 
 .pickup-profile-setup h2 {
-  margin: 22px 0 10px;
-  font-size: 15px;
-  font-weight: 800;
+  margin: 24px 0 12px;
+  font-family: 'Integral CF', system-ui, sans-serif;
+  font-size: 18px;
+  font-style: italic;
   text-transform: uppercase;
 }
 
-.pickup-profile-setup__card {
-  margin-bottom: 10px;
-  padding: 14px 17px;
-  border: 1px solid #e3e1de;
-  background: var(--setup-surface);
-}
-
-.pickup-profile-setup button {
-  padding: 9px 12px;
-  border: 1px solid var(--setup-navy);
-  border-radius: 0;
-  background: white;
-  color: var(--setup-navy);
-  font: 700 12px Archivo, "Schibsted Grotesk", system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.pickup-profile-setup button[aria-pressed="true"] {
-  background: var(--setup-navy);
-  color: white;
-}
-
-.pickup-profile-setup__skills,
 .pickup-profile-setup__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pickup-profile-setup__skills { margin-top: 10px; }
-.pickup-profile-setup__actions { margin-top: 22px; }
-
-.pickup-profile-setup__actions button[type="submit"] {
-  border-color: var(--setup-red);
-  background: var(--setup-red);
-  color: white;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.pickup-profile-setup :focus-visible {
-  outline: 2px solid var(--setup-red);
-  outline-offset: 2px;
-}
-
-.pickup-profile-setup button:disabled {
-  cursor: wait;
-  opacity: .65;
+  gap: 8px;
+  margin-top: 24px;
 }
 
 .pickup-profile-setup [role="alert"] {
-  color: #af0a17;
-  font-weight: 700;
+  color: var(--error);
+  font-weight: 600;
 }
 
 @media (max-width: 720px) {

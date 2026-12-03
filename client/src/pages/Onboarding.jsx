@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import SportSkillPicker from '../SportSkillPicker.jsx'
+import { SPORTS } from '../sports.js'
 import soccerPitch from '../assets/images/soccer-pitch.svg'
 import './Onboarding.css'
 
 const PROFILE_URL = '/api/users/me'
-const SPORTS = ['Soccer', 'Basketball', 'Beach volleyball', 'Tennis', 'Ultimate', 'Spikeball']
-const SKILLS = ['Beginner', 'Intermediate', 'Advanced', 'All levels']
 const BIO_LIMIT = 300
 
 export default function Onboarding({ onCompleted }) {
@@ -39,15 +39,6 @@ export default function Onboarding({ onCompleted }) {
 
   const selectedSports = SPORTS.filter((sport) => Object.hasOwn(skills, sport))
   const missingSports = submitted && selectedSports.length === 0
-
-  function toggleSport(sport) {
-    setSkills((current) => {
-      const next = { ...current }
-      if (Object.hasOwn(next, sport)) delete next[sport]
-      else next[sport] = ''
-      return next
-    })
-  }
 
   async function save(fields) {
     if (saving) return
@@ -85,6 +76,7 @@ export default function Onboarding({ onCompleted }) {
   return (
     <main className="pickup-profile-setup">
       <div className="pickup-profile-setup__brand">pickup</div>
+      <div className="pickup-profile-setup__body">
       <h1>Set up profile</h1>
 
       <div className="pickup-profile-setup__layout">
@@ -94,7 +86,7 @@ export default function Onboarding({ onCompleted }) {
           {loadError && (
             <>
               <p role="alert">{loadError}</p>
-              <button type="button" onClick={() => {
+              <button type="button" className="btn btn-outline" onClick={() => {
                 setLoadError('')
                 setLoading(true)
                 setLoadAttempt((attempt) => attempt + 1)
@@ -120,52 +112,13 @@ export default function Onboarding({ onCompleted }) {
                 />
 
                 <h2 id="pickup-setup-sports">Sports and skill level</h2>
-                <div role="group" aria-labelledby="pickup-setup-sports">
-                  {SPORTS.map((sport) => {
-                    const selected = Object.hasOwn(skills, sport)
-
-                    return (
-                      <div className="pickup-profile-setup__card" key={sport}>
-                        <button
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => toggleSport(sport)}
-                        >
-                          {sport}
-                        </button>
-
-                        {selected && (
-                          <>
-                            <div className="pickup-profile-setup__skills"
-                              role="group" aria-label={`${sport} skill level`}>
-                              {SKILLS.map((skill) => (
-                                <button
-                                  key={skill}
-                                  type="button"
-                                  aria-pressed={skills[sport] === skill}
-                                  onClick={() => setSkills((current) => ({
-                                    ...current,
-                                    [sport]: skill,
-                                  }))}
-                                >
-                                  {skill}
-                                </button>
-                              ))}
-                            </div>
-                            {submitted && !skills[sport] && (
-                              <p role="alert">Choose a skill level for {sport}.</p>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
+                {/* The same picker as editing your profile (SportSkillPicker.jsx). */}
+                <SportSkillPicker value={skills} onChange={setSkills} showErrors={submitted} />
                 {missingSports && <p role="alert">Choose at least one sport.</p>}
 
                 <div className="pickup-profile-setup__actions">
-                  <button type="submit">{saving ? 'Saving…' : 'Continue'}</button>
-                  <button type="button" onClick={() => void save({})}>
+                  <button type="submit" className="btn btn-red">{saving ? 'Saving…' : 'Continue'}</button>
+                  <button type="button" className="btn btn-outline" onClick={() => void save({})}>
                     Skip for now
                   </button>
                 </div>
@@ -178,6 +131,7 @@ export default function Onboarding({ onCompleted }) {
         </div>
 
         <img className="pickup-profile-setup__court" src={soccerPitch} alt="" />
+      </div>
       </div>
     </main>
   )

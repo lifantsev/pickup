@@ -113,6 +113,7 @@ function MyGames({ games, loading, error, userLocation, onGameChange, onReload }
                   <li key={game.id}>
                     <GameRow
                       game={game}
+                      from="my-games"
                       miles={gameMiles(game, userLocation)}
                       onGameChange={onGameChange}
                       onReload={onReload}

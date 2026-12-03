@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { FaCalendarPlus, FaDiamondTurnRight, FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import { api, gameUrl, joinGame, joinWaitlist, leaveGame, leaveWaitlist } from './api.js'
@@ -8,6 +8,7 @@ import { RemovePlayerDialog, SKILLS, SPORTS, toLocalInput, useGameEditor, useLoc
 import Avatar from './Avatar.jsx'
 import ParkPin from './ParkPin.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
+import DateTimeField from './DateTimeField.jsx'
 import { createRoot } from 'react-dom/client'
 import { sportImage } from './sports.js'
 
@@ -114,13 +115,13 @@ const cardLink = {
 // read instead of in a pop-up.
 function InfoTile({ label, value, icon, control }) {
   return (
-    <div style={{ ...card, display: 'flex', gap: 12, alignItems: 'center', padding: 14, borderRadius: 18 }}>
+    <div style={{ ...card, display: 'flex', gap: 12, alignItems: 'center', padding: 14, borderRadius: 6 }}>
       <span
         style={{
           flex: 'none',
           width: 44,
           height: 44,
-          borderRadius: 12,
+          borderRadius: 6,
           background: 'var(--fill)',
           display: 'grid',
           placeItems: 'center',
@@ -142,7 +143,7 @@ const pillStyle = {
   alignItems: 'center',
   height: 36,
   padding: '0 14px',
-  borderRadius: 999,
+  borderRadius: 6,
   background: 'rgba(18,19,22,0.6)',
   backdropFilter: 'blur(12px)',
   border: '1px solid rgba(255,255,255,0.2)',
@@ -225,7 +226,7 @@ const hostField = {
   height: 32,
   marginTop: 2,
   padding: '0 8px',
-  borderRadius: 10,
+  borderRadius: 6,
   border: '1px solid var(--border-2)',
   background: 'var(--surface)',
   color: 'var(--ink)',
@@ -325,10 +326,23 @@ const fetchJson = async (url) => {
   return res.json()
 }
 
-// Returns to Discover with the filters that were on when the game was opened.
-function BackToGames(props) {
+// Where the back link goes and what it says, by the page the game was opened from.
+const BACK = {
+  discover: { path: '/discover', label: 'All games' },
+  'my-games': { path: '/my-games', label: 'My games' },
+  profile: { path: '/profile', label: 'Profile' },
+}
+
+// Returns to the page the game was opened from (state.from / state.backPath, set by GameRow and
+// the map), with its filters. Opened from a direct link, GameView fills in `from` itself.
+function BackToGames({ children, ...props }) {
   const { state } = useLocation()
-  return <Link to={`/discover${state?.discoverSearch ?? ''}`} {...props} />
+  const back = BACK[state?.from] ?? BACK.discover
+  return (
+    <Link to={state?.backPath ?? back.path} state={state?.backState} {...props}>
+      {children ?? `← ${state?.backLabel ?? back.label}`}
+    </Link>
+  )
 }
 
 function Message({ title, children }) {
@@ -337,7 +351,7 @@ function Message({ title, children }) {
       <h1>{title}</h1>
       <p>{children}</p>
       <p>
-        <BackToGames>Back to all games</BackToGames>
+        <BackToGames />
       </p>
     </main>
   )
@@ -421,7 +435,7 @@ function CommentItem({ comment, isReply = false, replyCount = 0, me, host, now, 
             {author.name}
           </Link>
           {author.id === host.id && (
-            <span style={{ padding: '2px 8px', borderRadius: 999, background: 'var(--ink)', color: '#fff', fontSize: 11, fontWeight: 700 }}>Host</span>
+            <span style={{ padding: '2px 8px', borderRadius: 4, background: 'var(--label)', color: '#fff', fontSize: 11, fontWeight: 700 }}>Host</span>
           )}
           {comment.pinned && <span style={{ color: 'var(--accent)', fontWeight: 600 }}><span aria-hidden="true">📌 </span>Pinned</span>}
           <span style={{ color: 'var(--muted)' }}>
@@ -517,6 +531,22 @@ function GameView({ game: initialGame, me }) {
   const joined = players.some((p) => p.id === me.id)
   const waitPosition = waitlist.findIndex((p) => p.id === me.id) + 1 // 0 when not waiting
   const onWaitlist = waitPosition > 0
+
+  // Opened from a direct link, there's no page to go back to. Pick one by your part in the game
+  // and store it in the history entry, so the back link and the menu's highlighted tab agree.
+  const page = useLocation()
+  const navigate = useNavigate()
+  // Profile links from this page carry a way back here (Profile.jsx shows "← Back to game"),
+  // including this page's own state, so its back link still works after the round trip.
+  const profileLinkState = {
+    from: page.state?.from, // keeps the same menu tab highlighted on the profile
+    returnTo: { path: page.pathname + page.search, label: 'Back to game', state: page.state },
+  }
+  const mine = isHost || initialGame.players.some((p) => p.id === me.id) || initialGame.waitlist.some((p) => p.id === me.id)
+  useEffect(() => {
+    if (page.state?.from) return
+    navigate(page.pathname + page.search, { replace: true, state: { ...page.state, from: mine ? 'my-games' : 'discover' } })
+  }, [page.state, page.pathname, page.search, mine, navigate])
   // Roster and waitlist change together (someone leaving promotes the next in line).
   const applyLists = (lists) => {
     setPlayers(lists.players)
@@ -709,14 +739,12 @@ function GameView({ game: initialGame, me }) {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
       <main style={{ maxWidth: 1280, margin: '0 auto', padding: '28px 32px 96px', display: 'flex', flexDirection: 'column', gap: 28 }}>
-        <BackToGames style={{ alignSelf: 'flex-start', fontSize: 15, fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none' }}>
-          ← All games
-        </BackToGames>
+        <BackToGames style={{ alignSelf: 'flex-start', fontSize: 15, fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none' }} />
 
-        <div style={{ position: 'relative', height: 320, borderRadius: 30, overflow: 'hidden' }}>
+        <div style={{ position: 'relative', height: 320, borderRadius: 6, overflow: 'hidden' }}>
           <img src={sportImage(game.sport)} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
           {startsIn && (
-            <span style={{ position: 'absolute', left: 22, top: 22, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 15px', borderRadius: 999, background: 'var(--ink)', color: '#fff', fontSize: 14, fontWeight: 600 }}>
+            <span style={{ position: 'absolute', left: 22, top: 22, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 15px', borderRadius: 6, background: 'var(--ink)', color: '#fff', fontSize: 14, fontWeight: 600 }}>
               <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--live)' }} />
               {startsIn}
             </span>
@@ -761,7 +789,7 @@ function GameView({ game: initialGame, me }) {
                       boxSizing: 'border-box',
                       margin: '-4px -12px',
                       padding: '4px 12px',
-                      borderRadius: 14,
+                      borderRadius: 6,
                       border: '1px solid var(--border-2)',
                       background: 'var(--surface)',
                       color: 'inherit',
@@ -780,13 +808,8 @@ function GameView({ game: initialGame, me }) {
                   icon={<FaClock />}
                   control={
                     editing && (
-                      <input
-                        type="datetime-local"
-                        aria-label="Start time"
-                        value={edits.startsAt}
-                        onChange={(event) => edit('startsAt', event.target.value)}
-                        style={{ ...hostField, cursor: 'text' }}
-                      />
+                      // Same calendar as the Discover search bar, instead of the browser's own picker.
+                      <DateTimeField value={edits.startsAt} onChange={(value) => edit('startsAt', value)} />
                     )
                   }
                 />
@@ -832,7 +855,7 @@ function GameView({ game: initialGame, me }) {
                       minHeight: 76,
                       boxSizing: 'border-box',
                       padding: '10px 12px',
-                      borderRadius: 14,
+                      borderRadius: 6,
                       border: '1px solid var(--border-2)',
                       background: 'var(--surface)',
                       color: 'var(--text-2)',
@@ -872,11 +895,12 @@ function GameView({ game: initialGame, me }) {
                 {players.map((player) => {
                   const isYou = player.id === me.id
                   return (
-                    <div key={player.id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 10, height: 62, boxSizing: 'border-box', padding: '10px 12px', borderRadius: 16, borderColor: isYou ? 'var(--ink)' : 'var(--border)' }}>
+                    <div key={player.id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 10, height: 62, boxSizing: 'border-box', padding: '10px 12px', borderRadius: 6, borderColor: isYou ? 'var(--ink)' : 'var(--border)' }}>
                       <Avatar userId={player.id} name={player.name} you={isYou} />
                       <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                         <Link
                           to={isYou ? '/profile' : `/users/${player.id}`}
+                          state={profileLinkState}
                           title={player.name}
                           style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)', ...oneLine }}
                         >
@@ -931,7 +955,7 @@ function GameView({ game: initialGame, me }) {
                 </h2>
                 <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                   {waitlist.map((player, i) => (
-                    <li key={player.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 16, background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                    <li key={player.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 6, background: 'var(--surface)', border: '1px solid var(--border)' }}>
                       <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--muted)', minWidth: 18 }}>{i + 1}</span>
                       <Avatar userId={player.id} name={player.name} size={34} />
                       <span style={{ fontSize: 15, fontWeight: 600 }}>{player.id === me.id ? `${player.name} (you)` : player.name}</span>
@@ -953,7 +977,7 @@ function GameView({ game: initialGame, me }) {
 
             <section aria-labelledby="thread" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <h2 id="thread" style={{ fontSize: 20, fontWeight: 400, letterSpacing: '0.02em' }}>Updates &amp; comments</h2>
-              <div style={{ ...card, borderRadius: 22, overflow: 'hidden' }}>
+              <div style={{ ...card, borderRadius: 6, overflow: 'hidden' }}>
                 {comments.length === 0 && (
                   <p style={{ margin: 0, padding: '28px 18px', textAlign: 'center', fontSize: 16, color: 'var(--muted)', borderBottom: '1px solid var(--border)' }}>
                     <span aria-hidden="true" style={{ display: 'block', fontSize: 28, marginBottom: 6 }}>💬</span>
@@ -996,7 +1020,7 @@ function GameView({ game: initialGame, me }) {
           </div>
 
           <aside style={{ flex: '1 1 340px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 16, padding: 24, borderRadius: 26, boxShadow: '0 10px 30px rgba(18,19,22,0.05)' }}>
+            <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 16, padding: 24, borderRadius: 6, boxShadow: '0 10px 30px rgba(18,19,22,0.05)' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
                 <span style={{ fontSize: 44, lineHeight: 1, fontWeight: 800, letterSpacing: '-0.05em', color: 'var(--ink)' }}>
                   {count}
@@ -1013,7 +1037,7 @@ function GameView({ game: initialGame, me }) {
                         width: 62,
                         height: 34,
                         padding: '0 4px 0 8px',
-                        borderRadius: 10,
+                        borderRadius: 6,
                         border: '1px solid var(--border-2)',
                         background: 'var(--surface)',
                         color: '#7C7F87',
@@ -1095,7 +1119,7 @@ function GameView({ game: initialGame, me }) {
               )}
             </div>
 
-            <div style={{ ...card, borderRadius: 26, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ ...card, borderRadius: 6, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
               {/* Games made without a saved location (e.g. created through the plain /games API) have no coordinates. */}
               {location.lat != null && (
                 <MapPreview key={location.id} lat={location.lat} lng={location.lng} sport={game.sport} name={location.name} />
@@ -1116,12 +1140,13 @@ function GameView({ game: initialGame, me }) {
               </div>
             </div>
 
-            <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '18px 20px', borderRadius: 26 }}>
+            <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '18px 20px', borderRadius: 6 }}>
               <Avatar userId={host.id} name={host.name} size={52} />
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 13, color: 'var(--muted)' }}>Hosted by</span>
                 <Link
                   to={isHost ? '/profile' : `/users/${host.id}`}
+                  state={profileLinkState}
                   style={{ fontSize: 17, fontWeight: 700, color: 'var(--ink)' }}
                 >
                   {host.name}

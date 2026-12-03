@@ -147,16 +147,19 @@ router.get('/:profileId/games', requireProfileSession, readUserGames())
 router.get('/:profileId', requireProfileSession, async (req, res) => {
     const id = parseUserId(req.params.profileId)
     const user = id && await userWithGames(id)
-        .select('id', 'name', 'bio')
+        .select('id', 'name', 'bio', 'homeLabel')
         .include('sports')
         .first()
 
     if (!user) return res.status(404).json({ error: 'User not found.' })
 
+
     return res.json({
         id: user.id,
         name: user.name,
         bio: user.bio,
+        // Only the area's name ("Westwood, Los Angeles"), never the saved coordinates.
+        homeLabel: user.homeLabel,
         sports: user.sports.map(({ sport, skill }) => ({ sport, skill })),
         history: matchHistory(user),
     })

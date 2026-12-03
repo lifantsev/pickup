@@ -147,6 +147,8 @@ function SignIn({ onSignedIn }) {
                 {signingIn && <p className="sign-in-status" role="status">Signing you in…</p>}
                 {error && <p className="sign-in-error" role="alert">{error}</p>}
 
+                <p className="sign-in-or"><span>or</span></p>
+
                 <form onSubmit={submitEmailForm}>
                     {registering && (
                         <div className="sign-in-field">
@@ -202,7 +204,7 @@ function SignIn({ onSignedIn }) {
                         </div>
                     </div>
                     {formError && <p className="sign-in-error" role="alert">{formError}</p>}
-                    <button type="submit" className="sign-in-submit" disabled={busy}>
+                    <button type="submit" className="btn btn-red sign-in-submit" disabled={busy}>
                         {submitting ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}
                     </button>
                 </form>

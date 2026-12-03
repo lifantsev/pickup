@@ -5,16 +5,16 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api.js'
 import { SPORTS } from '../sports.js'
 import './CreateGame.css'
+import TimePicker from '../TimePicker.jsx'
+import { SKILLS } from '../filterOptions.js' // same list and order as Discover's filters
 
-const SKILLS = ['Beginner', 'Intermediate', 'Advanced', 'All levels']
 // Same range the host can later edit a game to: see SPORTS/maxPlayers in server/routes/gameDetails.js.
 const MIN_PLAYERS = 2
 const MAX_PLAYERS = 30
 const ADD_NEW = '__add_new__'
 // Minutes
-const DURATION_STEP = 15
-const DURATION_MIN = 30
-const DURATION_MAX = 240
+// The lengths a game can have, in minutes, picked from a row of tiles like Skill level.
+const DURATIONS = [30, 60, 90, 120, 150, 180, 240]
 
 // Validates a new location's address and resolves it to coordinates via Google's Geocoding API.
 async function geocodeAddress(address) {
@@ -64,10 +64,13 @@ function formatDuration(mins) {
   return [hours && `${hours} hr`, rest && `${rest} min`].filter(Boolean).join(' ')
 }
 
+// "30 min", "1 hr", "1.5 hr", for the duration tiles.
+const shortDuration = (mins) => (mins < 60 ? `${mins} min` : `${mins / 60} hr`)
+
 // A row of tiles where one can be picked (radio buttons underneath).
-function Tiles({ name, options, value, onChange }) {
+function Tiles({ name, options, value, onChange, className = '', labelledBy }) {
   return (
-    <div className="create-tiles">
+    <div className={`create-tiles ${className}`} role="radiogroup" aria-labelledby={labelledBy}>
       {options.map((option) => (
         <label key={option.value} className="create-tile">
           <input
@@ -241,8 +244,8 @@ function CreateGame({ games, user }) {
     if (!sport) found.sport = 'Choose a sport.'
     if (sport === ADD_NEW && !customSport.trim()) found.customSport = 'Enter a name for the sport.'
     if (!date) found.date = 'Choose a date.'
-    if (!time.trim()) found.time = 'Enter a start time.'
-    else if (!parseTime(time)) found.time = 'Enter a time like 06:00 PM.'
+    if (!time.trim()) found.time = 'Choose a start time.'
+    else if (!parseTime(time)) found.time = 'Choose a start time.'
     else if (date && startsAt() <= new Date()) found.time = 'Enter a time in the future.'
     if (!locationId) found.location = 'Choose a venue from the list.'
     if (locationId === ADD_NEW && !newLocationName.trim()) found.locationName = 'Enter a name for the venue.'
@@ -361,46 +364,37 @@ function CreateGame({ games, user }) {
               error={errors.date}
             />
             <Field id="game-time" label="Start time" error={errors.time}>
-              {(props) => (
-                <input
-                  {...props}
-                  type="text"
-                  autoComplete="off"
-                  value={time}
-                  onChange={(e) => {
-                    setTime(e.target.value)
-                    clearError('time')
-                  }}
-                  onBlur={() => {
-                    const parsed = parseTime(time)
-                    if (parsed) setTime(formatTime(parsed))
-                  }}
-                  placeholder="06:00 PM"
-                />
-              )}
+              {(props) => {
+                // The picker works in "18:00"; this page keeps the time as "06:00 PM" text.
+                const parsed = parseTime(time)
+                return (
+                  <TimePicker
+                    {...props}
+                    value={parsed ? `${String(parsed.hours).padStart(2, '0')}:${String(parsed.minutes).padStart(2, '0')}` : ''}
+                    onChange={(picked) => {
+                      const [hours, minutes] = picked.split(':').map(Number)
+                      setTime(formatTime({ hours, minutes }))
+                      clearError('time')
+                    }}
+                    placeholder="Choose a time"
+                  />
+                )
+              }}
             </Field>
           </div>
           <div className="create-field">
             <div className="create-duration-label">
-              <label htmlFor="game-duration">Duration</label>
-              <output htmlFor="game-duration">{formatDuration(durationMins)}</output>
+              <span id="game-duration">Duration</span>
+              <output aria-live="polite">{formatDuration(durationMins)}</output>
             </div>
-            <input
-              id="game-duration"
-              type="range"
-              className="create-slider"
-              min={DURATION_MIN}
-              max={DURATION_MAX}
-              step={DURATION_STEP}
+            <Tiles
+              name="duration"
+              className="create-durations"
+              labelledBy="game-duration"
+              options={DURATIONS.map((mins) => ({ value: mins, label: shortDuration(mins) }))}
               value={durationMins}
-              aria-valuetext={formatDuration(durationMins)}
-              onChange={(e) => setDurationMins(Number(e.target.value))}
-              style={{ '--filled': `${((durationMins - DURATION_MIN) / (DURATION_MAX - DURATION_MIN)) * 100}%` }}
+              onChange={setDurationMins}
             />
-            <div className="create-slider-ends" aria-hidden="true">
-              <span>{formatDuration(DURATION_MIN)}</span>
-              <span>{formatDuration(DURATION_MAX)}</span>
-            </div>
           </div>
         </fieldset>
 
@@ -523,10 +517,10 @@ function CreateGame({ games, user }) {
         {error && <p role="alert" className="create-error">{error}</p>}
 
         <div className="create-actions">
-          <button type="submit" className="create-submit" disabled={busy}>
+          <button type="submit" className="btn btn-red" disabled={busy}>
             {busy ? 'Creating…' : 'Create game'}
           </button>
-          <Link to="/discover">Cancel</Link>
+          <Link to="/discover" className="btn btn-outline">Cancel</Link>
         </div>
       </form>
     </main>

@@ -27,10 +27,10 @@ function ConfirmDialog({ title, children, confirmText, cancelText = 'Cancel', on
         <h2 id="confirm-title" className="confirm-title">{title}</h2>
         <p className="confirm-text">{children}</p>
         <div className="confirm-actions">
-          <button ref={cancelRef} type="button" className="confirm-cancel" onClick={onCancel}>
+          <button ref={cancelRef} type="button" className="btn btn-outline confirm-cancel" onClick={onCancel}>
             {cancelText}
           </button>
-          <button type="button" className="confirm-ok" onClick={onConfirm}>
+          <button type="button" className="btn btn-red confirm-ok" onClick={onConfirm}>
             {confirmText}
           </button>
         </div>
