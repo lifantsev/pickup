@@ -429,6 +429,11 @@ h3 {
   border-color: transparent;
 }
 
+.sort-note {
+  margin: 0;
+  font-size: 14px;
+}
+
 .join-error {
   margin: 0;
   color: var(--error);

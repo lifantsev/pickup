@@ -3,14 +3,16 @@ import { useSearchParams } from 'react-router-dom'
 import GameCard from '../GameCard.jsx'
 import FilterBar from '../FilterBar.jsx'
 import CalendarBar from '../CalendarBar.jsx'
-import { isJoinable } from '../joinStatus.js'
+import { gameMiles } from '../distance.js'
+import { hasStarted, isJoinable } from '../joinStatus.js'
+import { sortGames } from '../sortGames.js'
 
 // Local date as YYYY-MM-DD (toISOString would give the UTC day).
 const dateParam = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 // App passes in games. Discover owns the calendar and filters.
-function Discover({ games, loading, error, onGameChange, onReload }) {
+function Discover({ games, loading, error, userLocation, onGameChange, onReload }) {
   const [dates] = useState(() => {
     const today = new Date()
     return Array.from({ length: 7 }, (_, index) => {
@@ -24,8 +26,18 @@ function Discover({ games, loading, error, onGameChange, onReload }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const onlyJoinable = searchParams.get('joinable') === '1'
   const sportFilter = new Set(searchParams.getAll('sport'))
-  // Fall back to today if the URL's date is missing or no longer on the calendar.
-  const selectedDate = dates.find((date) => dateParam(date) === searchParams.get('date')) ?? dates[0]
+  const selectedSports = new Set(Array.from(sportFilter, (sport) => sport.toLowerCase()))
+  const matchesFilters = (game) => {
+    const sport = typeof game.sport === 'string' ? game.sport.trim().toLowerCase() : ''
+    return (selectedSports.size === 0 || selectedSports.has(sport)) && (!onlyJoinable || isJoinable(game))
+  }
+  // Without a date in the URL, open on the first day that still has a matching game to come.
+  const nextDate = dates.find((date) =>
+    games.some(
+      (game) => !hasStarted(game) && new Date(game.time).toDateString() === date.toDateString() && matchesFilters(game),
+    ),
+  )
+  const selectedDate = dates.find((date) => dateParam(date) === searchParams.get('date')) ?? nextDate ?? dates[0]
   const dateFilter = selectedDate.toDateString()
 
   // Replaces the history entry so Back leaves Discover instead of undoing each filter.
@@ -56,14 +68,14 @@ function Discover({ games, loading, error, onGameChange, onReload }) {
     })
   }
 
-  const selectedSports = new Set(Array.from(sportFilter, (sport) => sport.toLowerCase()))
-  const visibleGames = games.filter((game) => {
-    const startDate = new Date(game.time)
-    const sport = typeof game.sport === 'string' ? game.sport.trim().toLowerCase() : ''
-    const matchesSport = selectedSports.size === 0 || selectedSports.has(sport)
-
-    return startDate.toDateString() === dateFilter && matchesSport && (!onlyJoinable || isJoinable(game))
-  }).sort((a, b) => new Date(a.time) - new Date(b.time) || a.id - b.id)
+  const visibleGames = sortGames(
+    games.filter((game) => new Date(game.time).toDateString() === dateFilter && matchesFilters(game)),
+    userLocation,
+  )
+  const anyDistance = visibleGames.some((game) => gameMiles(game, userLocation) !== null)
+  const sortNote = !anyDistance
+    ? 'Soonest first'
+    : `Soonest first, then closest to ${userLocation.source === 'home' ? 'your home location' : 'you'}`
 
   return (
     <main className="discover-page">
@@ -82,6 +94,7 @@ function Discover({ games, loading, error, onGameChange, onReload }) {
 
       <section className="card-section" aria-labelledby="games-heading">
         <h2 id="games-heading">Upcoming games</h2>
+        {!loading && !error && visibleGames.length > 0 && <p className="sort-note">{sortNote}</p>}
         {loading && <p role="status">Loading games…</p>}
         {error && <p role="alert">Couldn't load games: {error}</p>}
         {!loading && !error && visibleGames.length === 0 && <p>No games found.</p>}
@@ -89,7 +102,7 @@ function Discover({ games, loading, error, onGameChange, onReload }) {
           <ul className="game-list">
             {visibleGames.map((game) => (
               <li key={game.id}>
-                <GameCard game={game} onGameChange={onGameChange} onReload={onReload} />
+                <GameCard game={game} miles={gameMiles(game, userLocation)} onGameChange={onGameChange} onReload={onReload} />
               </li>
             ))}
           </ul>

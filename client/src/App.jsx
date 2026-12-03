@@ -5,6 +5,7 @@ import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
 import Profile from './pages/Profile.jsx'
 import GameDetails from './GameDetails.jsx'
+import { useUserLocation } from './useUserLocation.js'
 
 // The key starts the page fresh when the URL switches to another game.
 function GameDetailsRoute() {
@@ -24,6 +25,7 @@ function App() {
   const onDiscover = useMatch('/discover') !== null
 
   const userId = user?.id ?? null
+  const userLocation = useUserLocation(onDiscover && userId !== null)
   // Bumping this refetches the games.
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -91,6 +93,7 @@ function App() {
             games={games}
             loading={loading}
             error={error}
+            userLocation={userLocation}
             onGameChange={updateGame}
             onReload={() => setReloadKey((key) => key + 1)}
           />

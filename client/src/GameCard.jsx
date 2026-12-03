@@ -16,7 +16,7 @@ const sportImages = {
 }
 
 // TODOs for the diagonal card layout are in index.css and todo.txt.
-function GameCard({ game, onGameChange, onReload }) {
+function GameCard({ game, miles, onGameChange, onReload }) {
   const { search } = useLocation()
   const [joining, setJoining] = useState(false)
   const [joinError, setJoinError] = useState(null)
@@ -61,7 +61,7 @@ function GameCard({ game, onGameChange, onReload }) {
         </div>
         <div className="card-footer">
           <div className="card-location-section">
-            <span className="card-label"><FaLocationPin aria-hidden="true" /><span>{game.place}</span></span>
+            <span className="card-label"><FaLocationPin aria-hidden="true" /><span>{game.place}{miles !== null && ` · ${miles < 0.1 ? '<0.1' : miles.toFixed(1)} mi`}</span></span>
             <span className="card-label-separator" aria-hidden="true">|</span>
             <span className="card-label"><FaRunning aria-hidden="true" /><span>{game.skill}</span></span>
           </div>

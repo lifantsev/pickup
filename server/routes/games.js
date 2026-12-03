@@ -117,7 +117,7 @@ router.get('/:id', async (req, res, next) => {
 router.get('/', async (req, res, next) => {
     try {
         const me = await currentUserId(req)
-        const games = await db.Game.include('participants').all()
+        const games = await db.Game.include('participants').include('location').all()
         const waiting = me === null ? [] : await db.WaitlistEntry.where({ userId: me }).all()
         const waitingIds = new Set(waiting.map(w => w.gameId))
 
