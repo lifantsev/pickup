@@ -2279,3 +2279,20 @@ a.btn:active {
     transform: none;
   }
 }
+
+/* Compact state box (StateBox small): smaller text and buttons, e.g. confirming a comment delete. */
+.state-box.small {
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+
+.state-box.small .state-actions {
+  gap: 8px;
+}
+
+.state-box.small .state-button.state-button {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
+}

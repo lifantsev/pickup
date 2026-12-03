@@ -497,6 +497,7 @@ function CommentItem({ comment, isReply = false, replyCount = 0, me, host, now, 
         ) : confirmingDelete ? (
           <StateBox
             kind="error"
+            small
             message={replyCount > 0 ? `Delete this comment and its ${replyCount === 1 ? 'reply' : `${replyCount} replies`}?` : 'Delete this comment?'}
           >
             <button
