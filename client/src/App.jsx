@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useMatch, useParams } from 'react
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
+import MyGames from './pages/MyGames.jsx'
 import Profile from './pages/Profile.jsx'
 import GameDetails from './GameDetails.jsx'
 import { useUserLocation } from './useUserLocation.js'
@@ -25,9 +26,12 @@ function App() {
   const location = useLocation()
 
   const onDiscover = useMatch('/discover') !== null
+  const onMyGames = useMatch('/my-games') !== null
+  // Both pages are built from the same /api/games response.
+  const needsGames = onDiscover || onMyGames
 
   const userId = user?.id ?? null
-  const userLocation = useUserLocation(onDiscover && userId !== null)
+  const userLocation = useUserLocation(needsGames && userId !== null)
   // Bumping this refetches the games.
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -38,7 +42,7 @@ function App() {
   // Refetch each time Discover opens so player counts are current. The previous list stays on
   // screen meanwhile, which also lets the browser restore the scroll position.
   useEffect(() => {
-    if (!onDiscover || userId === null) return
+    if (!needsGames || userId === null) return
     const controller = new AbortController()
     const { signal } = controller
 
@@ -62,7 +66,7 @@ function App() {
       })
 
     return () => controller.abort()
-  }, [onDiscover, userId, reloadKey])
+  }, [needsGames, userId, reloadKey])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -105,6 +109,19 @@ function App() {
           path="/discover"
           element={requireSignIn(
             <Discover
+              games={games}
+              loading={loading}
+              error={error}
+              userLocation={userLocation}
+              onGameChange={updateGame}
+              onReload={() => setReloadKey((key) => key + 1)}
+            />,
+          )}
+        />
+        <Route
+          path="/my-games"
+          element={requireSignIn(
+            <MyGames
               games={games}
               loading={loading}
               error={error}
