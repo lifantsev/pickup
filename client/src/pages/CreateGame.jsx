@@ -52,6 +52,7 @@ function CreateGame({ games, user }) {
   const [date, setDate] = useState('')
   const [time, setTime] = useState(() => `${String(new Date().getHours()).padStart(2, '0')}:00`)
   const [durationMin, setDurationMin] = useState(60)
+  const [maxPlayers, setMaxPlayers] = useState(10)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -93,6 +94,8 @@ function CreateGame({ games, user }) {
     if (!date || !time) return setError('Pick a date and a valid start time.')
     const durationNum = Number(durationMin)
     if (!Number.isInteger(durationNum) || durationNum < 1) return setError('Enter a valid duration.')
+    const maxPlayersNum = Number(maxPlayers)
+    if (!Number.isInteger(maxPlayersNum) || maxPlayersNum < 1) return setError('Enter a valid max players.')
     if (locationId === ADD_NEW && !newLocationName.trim()) return setError('Enter a name for the new location.')
     if (locationId === ADD_NEW && !newLocationAddress.trim()) return setError('Enter an address for the new location.')
 
@@ -123,6 +126,7 @@ function CreateGame({ games, user }) {
         ownerId: user.id,
         skill,
         durationMin: durationNum,
+        maxPlayers: maxPlayersNum,
         ...(title.trim() ? { title: title.trim() } : {}),
       })
       navigate(`/games/${created.id}`)
@@ -252,6 +256,17 @@ function CreateGame({ games, user }) {
                 </span>
               )}
             </div>
+          </label>
+
+          <label style={labelStyle}>
+            Max players
+            <input
+              type="number"
+              min={1}
+              value={maxPlayers}
+              onChange={(e) => setMaxPlayers(e.target.value)}
+              style={{ ...inputStyle, width: 100 }}
+            />
           </label>
         </div>
 
