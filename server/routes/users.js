@@ -1,5 +1,7 @@
 import { Router } from 'express'
-import db from '../prisma/db.js'
+import db, { client } from '../prisma/db.js'
+import { publicUser, profileUser, validateProfilePatch } from '../services/users.js'
+import { requireSameOrigin } from '../services/middleware.js'
 const router = Router()
 
 async function getuser(idStr, include) {
@@ -12,7 +14,7 @@ async function getuser(idStr, include) {
 
     if (!user) return null
 
-    return user
+    return publicUser(user)
 }
 
 router.param('id', async (req, res, next, idStr) => {
@@ -61,6 +63,40 @@ router.post('/', async (req, res, next) => {
     res.status(201).json(user)
 })
 
+router.patch('/me', requireSameOrigin, async (req, res) => {
+    const userID = req.session?.userId
+    if (!userID) return res.status(401).json({ error: 'Not signed in' })
+    
+    const { patch, sports, error } = validateProfilePatch(req.body)
+    if (error) return res.status(400).json({ error })
+    
+    const user = await client.transaction(async (tx) => {
+        const { User, UserSport } = tx.orm.public
+        const signedInUser = User.where({ id: userID })
+
+        const existingUser = await signedInUser.forNoKeyUpdate().first()
+        if (!existingUser) return null
+
+        if (Object.keys(patch).length > 0) {
+            await signedInUser.update(patch)
+        }
+
+        if (sports !== undefined) {
+            await UserSport.where({ userId: userID }).deleteAll()
+            for (const { sport, skill } of sports) {
+                await UserSport.create({ userId: userID, sport, skill })
+            }
+        }
+
+        return signedInUser.include('sports').first()
+    })
+
+    if (!user) return res.status(401).json({ error: 'Not signed in' })
+
+    res.set('Cache-Control', 'no-store')
+    return res.json({ user: profileUser(user) })
+})
+
 router.delete('/:id', async (req, res, next) => {
     await db.User.delete({id: req.user.id})
     res.status(200).json({ message: `User ${req.user.id} successfully deleted` })
@@ -69,6 +105,17 @@ router.delete('/:id', async (req, res, next) => {
 //////////
 // READ //
 //////////
+router.get('/me', async (req, res) => {
+    const userID = req.session?.userId
+    if (!userID) return res.status(401).json({ error: 'Not signed in' })
+    
+    const user = await db.User.where({ id: userID }).include('sports').first()
+    if (!user) return res.status(401).json({ error: 'Not signed in' })
+    
+    res.set('Cache-control', 'no-cache')
+    return res.json({ user: profileUser(user) })
+})
+
 router.get('/:id_owned/games/owned', async (req, res, next) => {
     res.json(req.user.ownedGames)
 })
