@@ -74,6 +74,8 @@ List of User objects that have joined this game as participants
 
 The Game Details page (`client/src/GameDetails.jsx`) is served by `routes/gameDetails.js` and `routes/me.js`. They use the same Prisma models as the REST API above, under their own paths so they don't collide with `/games` and `/users` (the client reaches them as `/api/game-details`, `/api/me` and `/api/locations`). The host is the game's `owner` and is not a `GameParticipant` row, so a game's player count is its participants + 1.
 
+`npm run db:demo-games` adds demo games for the next seven days, with locations, without deleting anything. It is safe to run again.
+
 `npm run db:seed` empties the database and loads `../design/sample-data.json` (users, locations, games, comments). Run it after `npx prisma db init`. `PUT /resetdb` is the quick dummy reset and does not load the sample data.
 
 The acting user is the signed-in user (`req.session.userId`). When nobody is signed in, the seeded sample user `sophia@sportsmeet.test` stands in so the page can be tried without Google sign-in (see `currentUser.js`).
