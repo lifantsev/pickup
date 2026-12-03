@@ -21,7 +21,8 @@ export const sessionMiddleware = session({
     resave: false,
     cookie: {
         httpOnly: true,
-        secure: false, // Set to false b/c using http://localhost for dev
+        // HTTPS-only once deployed; plain http://localhost in development.
+        secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
         maxAge: 1000 * 60 * 60 * 24 * 7 // 1 week
     }

@@ -145,6 +145,7 @@ function App() {
   const profilePage = (
     <Profile
       viewerId={user.id}
+      viewerEmail={user.email}
       onLogout={handleLogout}
       loggingOut={loggingOut}
       logoutError={logoutError}

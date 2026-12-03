@@ -1,6 +1,10 @@
 import { useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import GameRow from '../GameRow.jsx'
+import SportIcon from '../SportIcon.jsx'
+import { hasStarted } from '../joinStatus.js'
+import { matchesSearch } from '../searchGames.js'
+import { useGameSearch } from '../useGameSearch.jsx'
 import StateBox from '../StateBox.jsx'
 import { gameMiles } from '../distance.js'
 import { sortGames } from '../sortGames.js'
@@ -13,9 +17,9 @@ import { sortGames } from '../sortGames.js'
 // defined, so the cards and the palette match Discover exactly.
 
 const GROUPS = [
-  { status: 'host', label: 'Hosting', empty: 'You aren’t hosting any games yet.' },
-  { status: 'joined', label: 'Joined', empty: 'You haven’t joined a game yet.' },
-  { status: 'waitlisted', label: 'Waitlist', empty: 'You aren’t waiting on a spot anywhere.' },
+  { status: 'host', label: 'Hosting', empty: 'You aren’t hosting any games yet.', searched: 'games you’re hosting' },
+  { status: 'joined', label: 'Joined', empty: 'You haven’t joined a game yet.', searched: 'games you’ve joined' },
+  { status: 'waitlisted', label: 'Waitlist', empty: 'You aren’t waiting on a spot anywhere.', searched: 'games you’re waiting on' },
 ]
 
 function MyGames({ games, loading, error, userLocation, onGameChange, onReload }) {
@@ -23,13 +27,51 @@ function MyGames({ games, loading, error, userLocation, onGameChange, onReload }
   // returns to the same group.
   const [searchParams, setSearchParams] = useSearchParams()
   const tabRefs = useRef([])
-
   // sortGames puts games that have already started last, so upcoming ones lead each group.
+  const mine = games.filter((game) => GROUPS.some((group) => group.status === game.viewerStatus))
+  const total = mine.length // before searching: whether you're in any games at all
+
+  // The same search bar, calendar and filters as Discover (useGameSearch.jsx), over your games.
+  // Games that already started stay listed, at the end of each group.
+  const {
+    query, hasFilters, showAll, matches, updateSearch, clearFilters, showAllGames, renderSearchBar,
+  } = useGameSearch({ games: mine, userLocation, includeStarted: true })
   const grouped = GROUPS.map((group) => ({
     ...group,
-    games: sortGames(games.filter((game) => game.viewerStatus === group.status), userLocation),
+    games: sortGames(mine.filter((game) => game.viewerStatus === group.status && matches(game)), userLocation),
   }))
-  const total = grouped.reduce((sum, group) => sum + group.games.length, 0)
+  const shown = grouped.reduce((sum, group) => sum + group.games.length, 0)
+
+  // Typed something none of your games match: offer other upcoming games that do, in a dropdown
+  // under the search bar, so you can open one and join it.
+  const others = query && shown === 0
+    ? sortGames(
+      games.filter((game) => !mine.includes(game) && !hasStarted(game) && matchesSearch(game, query)),
+      userLocation,
+    )
+    : []
+  const suggestions = query && shown === 0 && (
+    <div className="search-suggestions" role="region" aria-label="Other games that match">
+      <p className="search-suggestions-title">
+        {others.length ? `None of your games match. ${others.length} other game${others.length === 1 ? '' : 's'}:` : 'No games match.'}
+      </p>
+      {others.length > 0 && (
+        <ul>
+          {others.map((game) => (
+            <li key={game.id}>
+              <Link to={`/games/${game.id}`} state={{ from: 'my-games', backPath: `/my-games${window.location.search}` }}>
+                <SportIcon sport={game.sport} />
+                <span className="search-suggestion-title">{game.title ?? game.sport}</span>
+                <span className="search-suggestion-meta">
+                  {new Date(game.time).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · {game.place}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 
   // Open on the group the URL asks for, else the first one that has anything in it.
   const asked = searchParams.get('show')
@@ -59,7 +101,8 @@ function MyGames({ games, loading, error, userLocation, onGameChange, onReload }
   }
 
   return (
-    <main className="discover-page">
+    <main className="discover-page my-games-page">
+      {renderSearchBar(shown, suggestions)}
       <header style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         {/* The menu bar already says My games; this heading is for screen readers. */}
         <h1 className="visually-hidden">My games</h1>
@@ -108,7 +151,14 @@ function MyGames({ games, loading, error, userLocation, onGameChange, onReload }
             aria-labelledby={`my-games-tab-${active.status}`}
             tabIndex={-1}
           >
-            {active.games.length === 0 && (
+            {active.games.length === 0 && (query || hasFilters || !showAll) && (
+              <StateBox message={query ? `None of the ${active.searched} match “${query}”.` : `None of the ${active.searched} match your filters or dates.`}>
+                {query && <button type="button" className="state-button" onClick={() => updateSearch('')}>Clear search</button>}
+                {hasFilters && <button type="button" className="state-button" onClick={clearFilters}>Clear filters</button>}
+                {!showAll && <button type="button" className="state-button outline" onClick={showAllGames}>Show all dates</button>}
+              </StateBox>
+            )}
+            {active.games.length === 0 && !query && !hasFilters && showAll && (
               <StateBox message={active.empty}>
                 {active.status === 'host'
                   ? <Link className="state-button" to="/create-game">Create game</Link>

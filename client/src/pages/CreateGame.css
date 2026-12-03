@@ -1,7 +1,7 @@
 /* Colors, fonts, corners and buttons come from index.css (--label navy, --accent red, --error,
    .btn, the react-day-picker colors), so this page matches the rest of the site. */
 .create-page {
-  max-width: 1280px;
+  max-width: var(--page-width);
   margin: 0 auto;
   padding: 32px 32px 80px;
   color: var(--text-2);
@@ -244,4 +244,24 @@ textarea.create-input {
 /* Duration: seven tiles in one row (wrapping on narrow screens), like Skill level. */
 .create-tiles.create-durations {
   grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+}
+
+/* Opening the page: the title and each section rise in one after another, with the same
+   card-enter motion the game cards use on Discover and My Games. */
+.create-page h1,
+.create-page form > * {
+  animation: card-enter 260ms ease-out both;
+}
+
+.create-page form > :nth-child(1) { animation-delay: 40ms; }
+.create-page form > :nth-child(2) { animation-delay: 80ms; }
+.create-page form > :nth-child(3) { animation-delay: 120ms; }
+.create-page form > :nth-child(4) { animation-delay: 160ms; }
+.create-page form > :nth-child(n + 5) { animation-delay: 200ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .create-page h1,
+  .create-page form > * {
+    animation: none;
+  }
 }

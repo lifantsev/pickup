@@ -2,7 +2,6 @@
    only add the banner, the name/bio block and the sports chips. */
 
 .discover-page.profile-page {
-  max-width: 968px;
   gap: 24px;
 }
 
@@ -45,11 +44,11 @@
   height: 100px;
   place-items: center;
   border: 6px solid var(--surface);
-  background: var(--secondary);
-  box-shadow: 5px 5px 0 var(--accent);
-  color: var(--cream);
-  font-family: 'Integral CF', system-ui, sans-serif;
+  border-radius: 999px;
+  background: var(--avatar-bg, var(--secondary));
+  color: var(--avatar-fg, var(--cream));
   font-size: 32px;
+  font-weight: 700;
 }
 
 .profile-text {
@@ -219,4 +218,83 @@
 
 .profile-back:hover {
   text-decoration: underline;
+}
+
+/* Home location while editing (HomeLocationField, shared with Set up profile). */
+.profile-home-edit {
+  max-width: 560px;
+  margin-top: 14px;
+}
+
+.profile-field-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Your name while editing: same box as the bio, in the name's size. */
+.profile-name-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 560px;
+}
+
+.profile-name-edit input {
+  padding: 6px 10px;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  transition: border-color 180ms ease;
+}
+
+.profile-name-edit input:hover,
+.profile-name-edit input:focus {
+  border-color: var(--label);
+  outline: none;
+}
+
+.profile-name-edit input[aria-invalid] {
+  border-color: var(--error);
+}
+
+.profile-name-error {
+  color: var(--error);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Your email, shown only on your own profile. */
+.profile-email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.profile-email svg {
+  flex: none;
+  color: var(--label);
+}
+
+.profile-private {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--fill);
+  color: var(--muted-2);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }

@@ -6,6 +6,7 @@ import { api } from '../api.js'
 import { SPORTS } from '../sports.js'
 import './CreateGame.css'
 import TimePicker from '../TimePicker.jsx'
+import NumberStepper from '../NumberStepper.jsx'
 import { SKILLS } from '../filterOptions.js' // same list and order as Discover's filters
 
 // Same range the host can later edit a game to: see SPORTS/maxPlayers in server/routes/gameDetails.js.
@@ -469,13 +470,13 @@ function CreateGame({ games, user }) {
           </div>
           <Field id="game-limit" label="Player limit" error={errors.maxPlayers} className="create-narrow">
             {(props) => (
-              <input
+              <NumberStepper
                 {...props}
-                type="text"
-                inputMode="numeric"
+                min={MIN_PLAYERS}
+                max={MAX_PLAYERS}
                 value={maxPlayers}
-                onChange={(e) => {
-                  setMaxPlayers(e.target.value)
+                onChange={(text) => {
+                  setMaxPlayers(text)
                   clearError('maxPlayers')
                 }}
               />

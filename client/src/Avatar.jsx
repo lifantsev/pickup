@@ -1,4 +1,4 @@
-// A round initials bubble for a person, shared by Game Details and the Discover cards.
+// A round initials bubble for a person, shared by Game Details and the profile page.
 // Change it here and both places update.
 
 // [background, text] color pairs. Each person always gets the same pair (picked from their id).

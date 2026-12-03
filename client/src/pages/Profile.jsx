@@ -1,10 +1,13 @@
+import { avatarColors } from '../Avatar.jsx'
 import { useEffect, useState } from 'react'
-import { FaLocationPin } from 'react-icons/fa6'
+import { FaEnvelope, FaLocationDot } from 'react-icons/fa6'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import GameRow from '../GameRow.jsx'
 import SportIcon from '../SportIcon.jsx'
 import SportSkillPicker from '../SportSkillPicker.jsx'
+import HomeLocationField from '../HomeLocationField.jsx'
+import { useHomeLocation } from '../useHomeLocation.js'
 import { gameMiles } from '../distance.js'
 import './Profile.css'
 
@@ -79,7 +82,7 @@ function BackLink({ isOwn }) {
   )
 }
 
-function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError, games, userLocation, onGameChange, onReload }) {
+function ProfileView({ id, isOwn, viewerEmail, onLogout, loggingOut, logoutError, games, userLocation, onGameChange, onReload }) {
   // Your own profile is the Profile tab. Someone else's stays on the tab you came from.
   const { state: pageState } = useLocation()
   const tab = isOwn ? 'profile' : (pageState?.from ?? 'discover')
@@ -89,6 +92,9 @@ function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError, games, user
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(null)
   const [triedSave, setTriedSave] = useState(false)
+  // The home location box while editing (Dom's field from Set up profile: type a place or
+  // "Use my location", which asks the browser for permission; saved rounded to about 1 km).
+  const home = useHomeLocation()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -142,24 +148,40 @@ function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError, games, user
     .map((part) => part[0]).join('').toUpperCase()
 
   const editing = draft !== null
-  const startEditing = () => {
-    setDraft({ bio: profile.bio ?? '', skills: toSkillMap(profile.sports) })
+  const startEditing = async () => {
+    setDraft({ name: profile.name, bio: profile.bio ?? '', skills: toSkillMap(profile.sports) })
     setSaveError(null)
     setTriedSave(false)
+    // Your saved home location (only your own profile has its coordinates).
+    try {
+      const { user } = await api('GET', '/api/users/me')
+      home.choose(user.homeLocation ?? null)
+    } catch {
+      home.choose(null)
+    }
   }
   const missingSkill = editing && Object.values(draft.skills).some((skill) => !skill)
+  const missingName = editing && !draft.name.trim()
 
   const saveProfile = async () => {
     setTriedSave(true)
-    if (missingSkill || saving) return
+    if (missingSkill || missingName || saving) return
     setSaving(true)
     setSaveError(null)
     try {
+      // Looks up a typed place; undefined means it couldn't, and the field says why.
+      const homeLocation = await home.resolve()
+      if (homeLocation === undefined) return
       const { user } = await api('PATCH', '/api/users/me', {
+        name: draft.name.trim(),
         bio: draft.bio.trim(),
         sports: toSportList(draft.skills),
+        homeLocation,
       })
-      setState({ status: 'ready', profile: { ...profile, bio: user.bio, sports: user.sports } })
+      setState({
+        status: 'ready',
+        profile: { ...profile, name: user.name, bio: user.bio, sports: user.sports, homeLabel: user.homeLocation?.label ?? null },
+      })
       setDraft(null)
     } catch (error) {
       setSaveError(error.message)
@@ -183,28 +205,63 @@ function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError, games, user
         <>
           <div className="profile-banner" aria-hidden="true" />
           <div className="profile-identity">
-            <span className="profile-avatar" aria-hidden="true">{initials}</span>
+            {/* The same round bubble and color pair as this person's in Game Details (Avatar.jsx). */}
+            <span
+              className="profile-avatar"
+              aria-hidden="true"
+              style={{ '--avatar-bg': avatarColors(profile.id)[0], '--avatar-fg': avatarColors(profile.id)[1] }}
+            >
+              {initials}
+            </span>
             <div className="profile-text">
-              <h2 className="profile-name">{profile.name}</h2>
+              {editing ? (
+                <label className="profile-name-edit">
+                  <span className="visually-hidden">Name</span>
+                  <input
+                    value={draft.name}
+                    maxLength={60}
+                    aria-invalid={triedSave && missingName ? true : undefined}
+                    onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                  />
+                  {triedSave && missingName && <span className="profile-name-error" role="alert">Enter a name.</span>}
+                </label>
+              ) : (
+                <h2 className="profile-name">{profile.name}</h2>
+              )}
+              {/* Your sign-in email, on your own profile only. Nobody else's view of a profile
+                  includes an email: the server never sends it for other people. */}
+              {isOwn && viewerEmail && (
+                <p className="profile-email">
+                  <FaEnvelope aria-hidden="true" />
+                  {viewerEmail}
+                  <span className="profile-private">Only you can see this</span>
+                </p>
+              )}
               {profile.homeLabel && (
                 <p className="profile-home">
-                  <FaLocationPin aria-hidden="true" />
+                  <FaLocationDot aria-hidden="true" />
                   <span className="visually-hidden">Home area: </span>
                   {profile.homeLabel}
                 </p>
               )}
               {editing ? (
-                <label className="profile-bio-edit">
-                  <span className="visually-hidden">Bio</span>
-                  <textarea
-                    rows={3}
-                    maxLength={BIO_LIMIT}
-                    placeholder="Tell players how you like to play"
-                    value={draft.bio}
-                    onChange={(event) => setDraft({ ...draft, bio: event.target.value })}
-                  />
-                  <span className="profile-bio-count">{draft.bio.length} / {BIO_LIMIT}</span>
-                </label>
+                <>
+                  <label className="profile-bio-edit">
+                    <span className="visually-hidden">Bio</span>
+                    <textarea
+                      rows={3}
+                      maxLength={BIO_LIMIT}
+                      placeholder="Tell players how you like to play"
+                      value={draft.bio}
+                      onChange={(event) => setDraft({ ...draft, bio: event.target.value })}
+                    />
+                    <span className="profile-bio-count">{draft.bio.length} / {BIO_LIMIT}</span>
+                  </label>
+                  <div className="profile-home-edit">
+                    <label htmlFor="profile-home" className="profile-field-label">Home location</label>
+                    <HomeLocationField id="profile-home" state={home} />
+                  </div>
+                </>
               ) : (
                 <p className="profile-bio">{profile.bio || 'No bio yet.'}</p>
               )}

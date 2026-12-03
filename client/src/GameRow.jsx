@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { FaLocationPin } from 'react-icons/fa6'
+import { FaLocationDot } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import JoinButton from './JoinButton.jsx'
 import SportIcon from './SportIcon.jsx'
@@ -63,7 +63,7 @@ function GameRow({
         <p className="row-when"><FaClock aria-hidden="true" />{when}</p>
         {/* One line: a long place name is cut off with "…" so the skill always fits beside it. */}
         <p className="row-where">
-          <span className="row-place"><FaLocationPin aria-hidden="true" /><span>{where}</span></span>
+          <span className="row-place"><FaLocationDot aria-hidden="true" /><span>{where}</span></span>
           {game.skill && (
             <>
               <span className="row-separator" aria-hidden="true">|</span>

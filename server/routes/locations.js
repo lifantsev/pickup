@@ -20,6 +20,7 @@ locationsRouter.get('/', async (req, res, next) => {
 // The caller is expected to have already geocoded the address into lat/lng.
 locationsRouter.post('/', async (req, res, next) => {
   try {
+    if (!req.session?.userId) return res.status(401).json({ error: 'Please sign in to add a venue.' })
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : ''
     const address = typeof req.body?.address === 'string' ? req.body.address.trim() : ''
     const { lat, lng } = req.body ?? {}

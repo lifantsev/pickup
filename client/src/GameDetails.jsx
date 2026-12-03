@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { FaCalendarPlus, FaDiamondTurnRight, FaLocationPin } from 'react-icons/fa6'
+import { FaCalendarPlus, FaDiamondTurnRight, FaLocationDot } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import { api, deleteGame, gameUrl, joinGame, joinWaitlist, leaveGame, leaveWaitlist } from './api.js'
 import { loadGoogleMaps, MAP_ID } from './loadGoogleMaps.js'
@@ -10,6 +10,7 @@ import ParkPin from './ParkPin.jsx'
 import StateBox from './StateBox.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import DateTimeField from './DateTimeField.jsx'
+import NumberStepper from './NumberStepper.jsx'
 import { createRoot } from 'react-dom/client'
 import { sportImage } from './sports.js'
 
@@ -93,6 +94,9 @@ const sortComments = (list) => {
   )
 }
 
+// The site's title font (as on Discover, Profile and Create Game): Integral CF, italic, uppercase.
+const titleFont = { fontFamily: "'Integral CF', system-ui, sans-serif", fontStyle: 'italic', textTransform: 'uppercase' }
+
 const card = {
   background: 'var(--surface)',
   border: '1px solid var(--border)',
@@ -132,7 +136,8 @@ function InfoTile({ label, value, icon, control }) {
         <span aria-hidden="true" style={{ display: 'flex', fontSize: 20 }}>{icon}</span>
       </span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 13, color: 'var(--muted)' }}>{label}</span>
+        {/* The icon already says which tile this is; the word is kept for screen readers. */}
+        <span className="visually-hidden">{label}</span>
         {control || <strong style={{ fontSize: 16, color: 'var(--ink)' }}>{value}</strong>}
       </span>
     </div>
@@ -348,7 +353,7 @@ function BackToGames({ children, ...props }) {
 // A whole-page state, in place of the game.
 function PageState(props) {
   return (
-    <main style={{ maxWidth: 1280, margin: '0 auto', padding: 32 }}>
+    <main style={{ maxWidth: 'var(--page-width)', margin: '0 auto', padding: 32 }}>
       <StateBox {...props} />
     </main>
   )
@@ -584,7 +589,6 @@ function GameView({ game: initialGame, me }) {
   const edit = (field, value) => setEdits((current) => ({ ...current, [field]: value }))
 
   // Deleting the game. Offered only while editing, and only to the host; the server checks too.
-  const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
@@ -751,6 +755,9 @@ function GameView({ game: initialGame, me }) {
     }
   }
 
+  // A game that already started can't be joined or left, so its panel drops the spots left and
+  // the button and just says it's over.
+  const isPast = new Date(game.startsAt) <= now
   const leftText = isFull ? 'Full' : spotsLeft === 1 ? '1 spot left' : `${spotsLeft} spots left`
   const isCanceled = game.status === 'canceled'
   const buttonDisabled = busy || isHost || (isCanceled && !joined && !onWaitlist)
@@ -776,7 +783,7 @@ function GameView({ game: initialGame, me }) {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
-      <main style={{ maxWidth: 1280, margin: '0 auto', padding: '28px 32px 96px', display: 'flex', flexDirection: 'column', gap: 28 }}>
+      <main style={{ maxWidth: 'var(--page-width)', margin: '0 auto', padding: '28px 32px 96px', display: 'flex', flexDirection: 'column', gap: 28 }}>
         <BackToGames style={{ alignSelf: 'flex-start', fontSize: 15, fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none' }} />
 
         <div style={{ position: 'relative', height: 320, borderRadius: 6, overflow: 'hidden' }}>
@@ -811,34 +818,35 @@ function GameView({ game: initialGame, me }) {
           </div>
         </div>
 
+        {/* Above both columns, so the players box on the right lines up with the When / Where tiles. */}
+        <h1 style={{ ...titleFont, fontSize: 34, lineHeight: 1.1, textWrap: 'balance', marginBottom: -6 }}>
+          {editing ? (
+            <input
+              aria-label="Game title"
+              value={edits.title}
+              onChange={(event) => edit('title', event.target.value)}
+              maxLength={80}
+              placeholder={game.title}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                margin: '-4px -12px',
+                padding: '4px 12px',
+                borderRadius: 6,
+                border: '1px solid var(--border-2)',
+                background: 'var(--surface)',
+                color: 'inherit',
+                font: 'inherit',
+                letterSpacing: 'inherit',
+              }}
+            />
+          ) : (
+            game.title
+          )}
+        </h1>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 32 }}>
           <div style={{ flex: '999 1 600px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 36 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-              <h1 style={{ fontSize: 40, lineHeight: 1.15, fontWeight: 400, letterSpacing: '0.01em', textWrap: 'balance' }}>
-                {editing ? (
-                  <input
-                    aria-label="Game title"
-                    value={edits.title}
-                    onChange={(event) => edit('title', event.target.value)}
-                    maxLength={80}
-                    placeholder={game.title}
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      margin: '-4px -12px',
-                      padding: '4px 12px',
-                      borderRadius: 6,
-                      border: '1px solid var(--border-2)',
-                      background: 'var(--surface)',
-                      color: 'inherit',
-                      font: 'inherit',
-                      letterSpacing: 'inherit',
-                    }}
-                  />
-                ) : (
-                  game.title
-                )}
-              </h1>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: 12 }}>
                 <InfoTile
                   label="When"
@@ -854,7 +862,7 @@ function GameView({ game: initialGame, me }) {
                 <InfoTile
                   label="Where"
                   value={location.name}
-                  icon={<FaLocationPin />}
+                  icon={<FaLocationDot />}
                   control={
                     editing && (
                       <select
@@ -879,7 +887,7 @@ function GameView({ game: initialGame, me }) {
             {/* While editing, the section is always there so a game with no description can be given one. */}
             {(game.notes || editing) && (
               <section aria-labelledby="about" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <h2 id="about" style={{ fontSize: 20, fontWeight: 400, letterSpacing: '0.02em' }}>About this game</h2>
+                <h2 id="about" style={{ ...titleFont, fontSize: 18 }}>About this game</h2>
                 {editing ? (
                   <AutoTextarea
                     aria-label="Description"
@@ -923,7 +931,7 @@ function GameView({ game: initialGame, me }) {
 
             <section aria-labelledby="roster" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-                <h2 id="roster" style={{ fontSize: 20, fontWeight: 400, letterSpacing: '0.02em' }}>Players</h2>
+                <h2 id="roster" style={{ ...titleFont, fontSize: 18 }}>Players</h2>
                 <span style={{ fontSize: 15, color: 'var(--muted)' }}>
                   <strong style={{ color: 'var(--ink)' }}>{count}/{game.maxPlayers}</strong> joined
                 </span>
@@ -988,7 +996,7 @@ function GameView({ game: initialGame, me }) {
 
             {waitlist.length > 0 && (
               <section aria-labelledby="waitlist" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <h2 id="waitlist" style={{ fontSize: 20, fontWeight: 400, letterSpacing: '0.02em' }}>
+                <h2 id="waitlist" style={{ ...titleFont, fontSize: 18 }}>
                   Waitlist <span style={{ color: 'var(--muted)' }}>({waitlist.length})</span>
                 </h2>
                 <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
@@ -1014,7 +1022,7 @@ function GameView({ game: initialGame, me }) {
             )}
 
             <section aria-labelledby="thread" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <h2 id="thread" style={{ fontSize: 20, fontWeight: 400, letterSpacing: '0.02em' }}>Updates &amp; comments</h2>
+              <h2 id="thread" style={{ ...titleFont, fontSize: 18 }}>Updates &amp; comments</h2>
               <div style={{ ...card, borderRadius: 6, overflow: 'hidden' }}>
                 {comments.length === 0 && (
                   <div style={{ padding: '12px 12px 0' }}>
@@ -1063,30 +1071,21 @@ function GameView({ game: initialGame, me }) {
                   {count}
                   <span style={{ fontSize: 24, color: '#7C7F87' }}>/</span>
                   {editing ? (
-                    <input
-                      type="number"
+                    <NumberStepper
+                      className="limit-input"
                       aria-label="Player limit"
                       min={2}
                       max={30}
                       value={edits.maxPlayers}
-                      onChange={(event) => edit('maxPlayers', event.target.value)}
-                      style={{
-                        width: 62,
-                        height: 34,
-                        padding: '0 4px 0 8px',
-                        borderRadius: 6,
-                        border: '1px solid var(--border-2)',
-                        background: 'var(--surface)',
-                        color: '#7C7F87',
-                        font: "800 24px 'Schibsted Grotesk', system-ui, sans-serif",
-                        letterSpacing: '-0.05em',
-                      }}
+                      onChange={(text) => edit('maxPlayers', text)}
                     />
                   ) : (
                     <span style={{ fontSize: 24, color: '#7C7F87' }}>{game.maxPlayers}</span>
                   )}
                 </span>
-                <span style={{ fontSize: 15, fontWeight: 700, color: isFull ? 'var(--error)' : 'var(--accent)' }}>{leftText}</span>
+                {!isPast && (
+                  <span style={{ fontSize: 15, fontWeight: 700, color: isFull ? 'var(--error)' : 'var(--accent)' }}>{leftText}</span>
+                )}
               </div>
               {pushedOff > 0 && (
                 <p className="state-message bad" role="status">
@@ -1105,13 +1104,15 @@ function GameView({ game: initialGame, me }) {
                 {notice?.text ??
                   (isCanceled
                     ? 'This game was canceled.'
+                    : isPast
+                      ? `This game has already been played.${isHost ? ' You hosted it.' : joined ? ' You played in it.' : ''}`
                     : onWaitlist
                       ? `You’re #${waitPosition} on the waitlist.`
                       : isFull && !joined
                         ? 'This game is full. Join the waitlist to get a spot if one opens.'
                         : '')}
               </p>
-              <button
+              {!isPast && <button
                 type="button"
                 className={`join-button details-join ${buttonKind}${canLeave && hovering ? ' leave' : ''}${busy ? ' busy' : ''}`}
                 onClick={toggle}
@@ -1121,7 +1122,7 @@ function GameView({ game: initialGame, me }) {
                 aria-label={canLeave && !busy ? `${joined ? 'Joined' : 'On the waitlist'}. Leave ${joined ? 'game' : 'waitlist'}` : undefined}
               >
                 {buttonLabel}
-              </button>
+              </button>}
               {confirmLeave && (
                 <ConfirmDialog
                   title={joined ? 'Leave this game?' : 'Leave the waitlist?'}
