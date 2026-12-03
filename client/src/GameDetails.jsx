@@ -2,9 +2,8 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { FaCalendarPlus, FaDiamondTurnRight, FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
-import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
-import 'leaflet/dist/leaflet.css'
 import { api, gameUrl, joinGame } from './api.js'
+import { loadGoogleMaps, MAP_ID } from './loadGoogleMaps.js'
 import { RemovePlayerDialog, SKILLS, SPORTS, toLocalInput, useGameEditor, useLocations } from './HostTools.jsx'
 import basketballImg from './assets/images/basketball-court.svg'
 import soccerImg from './assets/images/soccer-pitch.svg'
@@ -303,25 +302,59 @@ const SPORT_COLORS = {
   Spikeball: '#7A5A0C',
 }
 
-// Static map preview like the Map page's, but with no controls or panning so it can sit inside a link.
-function MapPreview({ lat, lng, sport }) {
+// Google Maps preview of the game's location: a plain picture of the map with a dot on the spot,
+// with every control and gesture off so the whole thing works as one link to driving directions.
+// Renders nothing at all if the Maps API can't load, so a missing key leaves the place card tidy
+// rather than showing a broken grey box.
+function MapPreview({ lat, lng, sport, name }) {
+  const ref = useRef(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    let circle = null
+
+    loadGoogleMaps()
+      .then(() => {
+        if (cancelled || !ref.current) return
+        const center = { lat, lng }
+        const map = new window.google.maps.Map(ref.current, {
+          center,
+          zoom: 16,
+          mapId: MAP_ID,
+          disableDefaultUI: true,
+          gestureHandling: 'none',
+          keyboardShortcuts: false,
+          clickableIcons: false,
+        })
+        const color = SPORT_COLORS[sport] ?? '#121316'
+        // A 25 m circle is about the 12 px dot the design asks for at zoom 16, and unlike a marker
+        // it needs no extra library and stays put if the map ever gains its own zoom.
+        circle = new window.google.maps.Circle({ map, center, radius: 25, clickable: false, strokeColor: color, strokeWeight: 2, fillColor: color, fillOpacity: 0.85 })
+      })
+      .catch(() => !cancelled && setFailed(true))
+
+    return () => {
+      cancelled = true
+      circle?.setMap(null)
+    }
+  }, [lat, lng, sport])
+
+  if (failed) return null
   return (
-    <MapContainer
-      center={[lat, lng]}
-      zoom={16}
-      style={{ height: 170, cursor: 'pointer' }}
-      zoomControl={false}
-      attributionControl={false}
-      dragging={false}
-      touchZoom={false}
-      doubleClickZoom={false}
-      scrollWheelZoom={false}
-      boxZoom={false}
-      keyboard={false}
-    >
-      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-      <CircleMarker center={[lat, lng]} radius={12} pathOptions={{ color: SPORT_COLORS[sport] ?? '#121316', fillOpacity: 0.85, interactive: false }} />
-    </MapContainer>
+    <div style={{ position: 'relative', isolation: 'isolate' }}>
+      <div ref={ref} style={{ height: 170, background: 'var(--surface-2, #eceff3)' }} />
+      {/* The link sits on top of the map instead of around it: Google puts its own "Terms" and
+          "Report a map error" links in the corner, which may not be wrapped in another link. The
+          overlay stops short of the bottom strip so those stay clickable. */}
+      <a
+        href={directionsUrl({ lat, lng })}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Get directions to ${name}`}
+        style={{ position: 'absolute', inset: '0 0 24px 0', zIndex: 1, cursor: 'pointer' }}
+      />
+    </div>
   )
 }
 
@@ -541,27 +574,49 @@ function GameView({ game: initialGame, me }) {
   const editing = edits !== null
   const edit = (field, value) => setEdits((current) => ({ ...current, [field]: value }))
 
-  const startEditing = () =>
+  // A game made through POST /games has a place name but no Location row, so there's no id to match
+  // against the options. Empty means "no place chosen", which the select shows as a prompt.
+  const savedLocationId = location.id === null ? '' : String(location.id)
+
+  const startEditing = () => {
+    editor.reset()
     setEdits({
       title: game.customTitle,
       notes: game.notes,
       sport: game.sport,
       skill: game.skill,
-      locationId: String(location.id),
+      locationId: savedLocationId,
       maxPlayers: String(game.maxPlayers),
       startsAt: toLocalInput(game.startsAt),
     })
+  }
 
-  // Only the fields the host actually changed are sent.
+  const cancelEditing = () => {
+    editor.reset()
+    setEdits(null)
+  }
+
+  // Only the fields the host actually changed are sent. A box that's been emptied — mid-edit, or
+  // cleared outright — counts as unchanged, so the field keeps the value it already has. This also
+  // keeps the date out of `new Date(...).toISOString()` until it parses: this runs during render,
+  // so throwing here would take the whole page down rather than just failing the save.
   const changedFields = () => {
     const changes = {}
     if (edits.title !== game.customTitle) changes.title = edits.title
     if (edits.notes !== game.notes) changes.notes = edits.notes
     if (edits.sport !== game.sport) changes.sport = edits.sport
     if (edits.skill !== game.skill) changes.skill = edits.skill
-    if (edits.locationId !== String(location.id)) changes.locationId = edits.locationId
-    if (edits.maxPlayers !== String(game.maxPlayers)) changes.maxPlayers = Number(edits.maxPlayers)
-    if (edits.startsAt !== toLocalInput(game.startsAt)) changes.startsAt = new Date(edits.startsAt).toISOString()
+    if (edits.locationId !== '' && edits.locationId !== savedLocationId) changes.locationId = edits.locationId
+
+    const limit = Number(edits.maxPlayers)
+    if (edits.maxPlayers.trim() !== '' && Number.isFinite(limit) && edits.maxPlayers !== String(game.maxPlayers)) {
+      changes.maxPlayers = limit
+    }
+
+    const startsAt = new Date(edits.startsAt)
+    if (!Number.isNaN(startsAt.getTime()) && edits.startsAt !== toLocalInput(game.startsAt)) {
+      changes.startsAt = startsAt.toISOString()
+    }
     return changes
   }
 
@@ -771,6 +826,9 @@ function GameView({ game: initialGame, me }) {
                         onChange={(event) => edit('locationId', event.target.value)}
                         style={hostField}
                       >
+                        {/* Only for a game with no saved Location, so the box isn't showing some
+                            other place as though the game were held there. */}
+                        {edits.locationId === '' && <option value="">Pick a place</option>}
                         {locations.map((l) => (
                           <option key={l.id} value={l.id}>{l.name}</option>
                         ))}
@@ -1061,7 +1119,7 @@ function GameView({ game: initialGame, me }) {
                     {editing && (
                       <button
                         type="button"
-                        onClick={() => setEdits(null)}
+                        onClick={cancelEditing}
                         style={{ height: 46, padding: '0 18px', borderRadius: 999, border: '1px solid var(--border-2)', background: 'var(--surface)', color: 'var(--ink)', font: "600 14px 'Schibsted Grotesk', system-ui, sans-serif", cursor: 'pointer' }}
                       >
                         Cancel
@@ -1082,19 +1140,7 @@ function GameView({ game: initialGame, me }) {
             <div style={{ ...card, borderRadius: 26, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
               {/* Games made without a saved location (e.g. created through the plain /games API) have no coordinates. */}
               {location.lat != null && (
-                <div style={{ position: 'relative', isolation: 'isolate' }}>
-                  <a href={directionsUrl(location)} target="_blank" rel="noreferrer" aria-label={`Get directions to ${location.name}`} style={{ display: 'block' }}>
-                    <MapPreview key={location.id} lat={location.lat} lng={location.lng} sport={game.sport} />
-                  </a>
-                  <a
-                    href="https://www.openstreetmap.org/copyright"
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ position: 'absolute', right: 0, bottom: 0, zIndex: 1000, padding: '1px 6px', fontSize: 10, color: '#333', background: 'rgba(255,255,255,0.8)', textDecoration: 'none' }}
-                  >
-                    © OpenStreetMap
-                  </a>
-                </div>
+                <MapPreview key={location.id} lat={location.lat} lng={location.lng} sport={game.sport} name={location.name} />
               )}
               <div style={{ padding: '18px 20px 20px', display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <strong style={{ fontSize: 17, color: 'var(--ink)' }}>{location.name}</strong>
