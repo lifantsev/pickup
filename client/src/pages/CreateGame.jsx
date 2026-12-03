@@ -4,6 +4,9 @@ import { api } from '../api.js'
 
 const SKILLS = ['All levels', 'Beginner', 'Intermediate', 'Advanced']
 const ADD_NEW = '__add_new__'
+const DURATION_STEP = 15
+const DURATION_MAX_HR = 9
+const DURATION_MAX = DURATION_MAX_HR * 60 + 45
 
 // Validates a new location's address and resolves it to coordinates via Google's Geocoding API.
 async function geocodeAddress(address) {
@@ -51,7 +54,7 @@ function CreateGame({ games, user }) {
   const [skill, setSkill] = useState(SKILLS[0])
   const [date, setDate] = useState('')
   const [time, setTime] = useState(() => `${String(new Date().getHours()).padStart(2, '0')}:00`)
-  const [durationMin, setDurationMin] = useState(60)
+  const [durationMins, setDurationMins] = useState(60)
   const [maxPlayers, setMaxPlayers] = useState(10)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -92,7 +95,7 @@ function CreateGame({ games, user }) {
     const resolvedSport = sport === ADD_NEW ? customSport.trim() : sport
     if (!resolvedSport) return setError('Pick a sport, or enter a name for the new one.')
     if (!date || !time) return setError('Pick a date and a valid start time.')
-    const durationNum = Number(durationMin)
+    const durationNum = Number(durationMins)
     if (!Number.isInteger(durationNum) || durationNum < 1) return setError('Enter a valid duration.')
     const maxPlayersNum = Number(maxPlayers)
     if (!Number.isInteger(maxPlayersNum) || maxPlayersNum < 1) return setError('Enter a valid max players.')
@@ -125,7 +128,7 @@ function CreateGame({ games, user }) {
         time: new Date(`${date}T${time}`).toISOString(),
         ownerId: user.id,
         skill,
-        durationMin: durationNum,
+        durationMins: durationNum,
         maxPlayers: maxPlayersNum,
         ...(title.trim() ? { title: title.trim() } : {}),
       })
@@ -240,21 +243,31 @@ function CreateGame({ games, user }) {
           </label>
 
           <label style={labelStyle}>
-            Duration (minutes)
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            Duration
+            <div style={{ ...inputStyle, display: 'flex', alignItems: 'center', gap: 4}}>
+              <input
+                min={0}
+                max={DURATION_MAX_HR}
+                value={Math.floor(durationMins / 60)}
+                style={{ border: 0, background: 'transparent', padding: 0, width: 10, font: inputStyle.font, color: inputStyle.color }}
+              />
+              <span>:</span>
               <input
                 type="number"
-                min={15}
-                step={15}
-                value={durationMin}
-                onChange={(e) => setDurationMin(e.target.value)}
-                style={{ ...inputStyle, width: 120 }}
+                step={DURATION_STEP}
+                value={durationMins % 60}
+                onChange={(e) => {
+                  const raw = Number(e.target.value) || 0
+                  const hourPart = Math.floor(durationMins / 60)
+                  setDurationMins(Math.min(DURATION_MAX, Math.max(DURATION_STEP, hourPart * 60 + raw)))
+                }}
+                onBlur={() => {
+                  const hourPart = Math.floor(durationMins / 60)
+                  const snapped = Math.round((durationMins % 60) / DURATION_STEP) * DURATION_STEP
+                  setDurationMins(snapped >= 60 ? Math.min(DURATION_MAX_HR, hourPart + 1) * 60 : hourPart * 60 + snapped)
+                }}
+                style={{ border: 0, background: 'transparent', padding: 0, width: 35, font: inputStyle.font, color: inputStyle.color }}
               />
-              {Number(durationMin) >= 60 && (
-                <span style={{ fontSize: 13, color: 'var(--muted)' }}>
-                  {Math.floor(Number(durationMin) / 60)}h{Number(durationMin) % 60 ? ` ${Number(durationMin) % 60}m` : ''}
-                </span>
-              )}
             </div>
           </label>
 
