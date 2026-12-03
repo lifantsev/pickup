@@ -29,10 +29,10 @@ try {
 
     // The soonest game that has not started yet, so it shows up at the top of Discover.
     const upcoming = (await orm.Game.where({}).all())
-      .filter((game) => new Date(game.time) > new Date())
+      .filter((game) => game.status === 'open' && new Date(game.time) > new Date())
       .sort((a, b) => new Date(a.time) - new Date(b.time))
     const game = upcoming.find((candidate) => candidate.ownerId !== user.id) ?? upcoming[0]
-    if (!game) throw new Error('No upcoming games. Run `npm run db:demo-games` first.')
+    if (!game) throw new Error('No upcoming games. Run `npm run db:seed` first.')
 
     await orm.Game.where({ id: game.id }).update({ ownerId: user.id })
 
