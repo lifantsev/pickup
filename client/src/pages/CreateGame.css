@@ -6,14 +6,14 @@
 
   max-width: 1280px;
   margin: 0 auto;
-  padding: 32px 32px 80px;
+  padding: 16px 32px 64px;
   color: var(--ink);
   font-family: 'Archivo', system-ui, sans-serif;
   font-size: 16px;
 }
 
 .create-page h1 {
-  margin-bottom: 40px;
+  margin-bottom: 24px;
   font-size: clamp(36px, 8vw, 54px);
   font-style: italic;
   font-weight: 900;
@@ -26,21 +26,8 @@
 .create-page form {
   display: flex;
   flex-direction: column;
-  gap: 40px;
-}
-
-.create-columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: start;
-  gap: 40px 72px;
-}
-
-.create-column {
-  display: flex;
-  flex-direction: column;
-  gap: 40px;
-  min-width: 0;
+  gap: 28px;
+  max-width: 646px;
 }
 
 .create-page fieldset {
@@ -138,7 +125,7 @@ select.create-input option {
 }
 
 textarea.create-input {
-  min-height: 148px;
+  min-height: 88px;
   line-height: 1.4;
   resize: vertical;
 }
@@ -292,24 +279,6 @@ textarea.create-input {
   color: var(--navy);
   font-weight: 600;
   text-underline-offset: 3px;
-}
-
-/* The columns get too narrow for four tiles in a row. */
-@media (max-width: 1240px) and (min-width: 961px) {
-  .create-tiles {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-/* Narrow windows: one column. */
-@media (max-width: 960px) {
-  .create-page form {
-    max-width: 646px;
-  }
-
-  .create-columns {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 560px) {
