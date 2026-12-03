@@ -30,7 +30,7 @@ function boundsAround(locations) {
 
 // `games`, `gamesLoading` and `gamesError` come from App, which loads the games once for every page.
 // The games keep the API's shape (`time`, `place`, ...) so they can go straight into Discover's GameCard.
-function MapPage({ games: allGames, gamesLoading, gamesError }) {
+function MapPage({ games: allGames, gamesLoading, gamesError, onGameChange, onReload }) {
   // The same 7-day strip Discover shows.
   const [dates] = useState(() => {
     const today = new Date()
@@ -221,7 +221,7 @@ function MapPage({ games: allGames, gamesLoading, gamesError }) {
               <ul className="game-list">
                 {listedGames.map((game) => (
                   <li key={game.id}>
-                    <GameCard game={game} />
+                    <GameCard game={game} onGameChange={onGameChange} onReload={onReload} />
                   </li>
                 ))}
               </ul>

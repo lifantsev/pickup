@@ -103,8 +103,18 @@ const loadGame = async (id) => {
     .include('author')
     .orderBy((c) => c.createdAt.asc())
     .all()
-  // Pinned first. The sort is stable, so each group stays oldest first.
-  comments.sort((a, b) => b.pinned - a.pinned)
+  // Pinned threads first, then threads by latest activity so the newest message is last. Replies
+  // stay under their comment, oldest first.
+  const threadOf = (c) => c.parentId ?? c.id
+  const pinned = new Set(comments.filter((c) => c.parentId === null && c.pinned).map((c) => c.id))
+  const latest = new Map()
+  for (const c of comments) latest.set(threadOf(c), Math.max(latest.get(threadOf(c)) ?? 0, c.createdAt.getTime()))
+  comments.sort(
+    (a, b) =>
+      pinned.has(threadOf(b)) - pinned.has(threadOf(a)) ||
+      latest.get(threadOf(a)) - latest.get(threadOf(b)) ||
+      a.createdAt - b.createdAt,
+  )
   return {
     id: game.id,
     sport: game.sport,
@@ -147,7 +157,7 @@ const withLockedGame = async (req, res, next, work) => {
     const id = parseId(req.params.id)
     if (id === null) return reply(res, 404, 'Game not found')
     const me = await currentUserId(req)
-    if (me === null) return reply(res, 401, 'No current user. Run `npm run db:seed` in server/.')
+    if (me === null) return reply(res, 401, 'Please sign in and try again')
 
     const result = await client.transaction(async (tx) => {
       const orm = tx.orm.public
@@ -164,6 +174,8 @@ const withLockedGame = async (req, res, next, work) => {
 }
 
 const fail = (status, error) => ({ status, body: { error } })
+
+const hasStarted = (game) => new Date(game.time) <= new Date()
 
 // PATCH /game-details/:id  { sport?, skill?, locationId?, maxPlayers?, startsAt? }
 // Host only. Changes the listed fields and returns the game in the same shape as GET /:id.
@@ -231,6 +243,7 @@ router.delete('/:id/players/:userId', (req, res, next) =>
 router.post(['/:id/join', '/:id/participants'], (req, res, next) =>
   withLockedGame(req, res, next, async (orm, game, me) => {
     if (game.status !== 'open') return fail(409, 'This game has been canceled')
+    if (hasStarted(game)) return fail(409, 'This game has already started')
 
     const participants = await orm.GameParticipant.where({ gameId: game.id }).all()
     if (game.ownerId === me || participants.some((p) => p.userId === me)) return fail(409, 'You’re already in this game')
@@ -247,6 +260,7 @@ router.post(['/:id/join', '/:id/participants'], (req, res, next) =>
 router.post('/:id/waitlist', (req, res, next) =>
   withLockedGame(req, res, next, async (orm, game, me) => {
     if (game.status !== 'open') return fail(409, 'This game has been canceled')
+    if (hasStarted(game)) return fail(409, 'This game has already started')
     const participants = await orm.GameParticipant.where({ gameId: game.id }).all()
     if (game.ownerId === me || participants.some((p) => p.userId === me)) return fail(409, 'You’re already in this game')
     if (participants.length + 1 < game.maxPlayers) return fail(409, 'There’s an open spot, so you can join directly')

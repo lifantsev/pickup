@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { api, gameUrl } from './api.js'
+import { api, gameUrl, joinGame } from './api.js'
 import { EditGameDialog, RemovePlayerDialog } from './HostTools.jsx'
 import basketballImg from './assets/images/basketball-court.svg'
 import soccerImg from './assets/images/soccer-pitch.svg'
@@ -97,7 +97,6 @@ function ago(iso, now) {
 }
 
 // Both resolve to { players }: the roster after the change, straight from the server.
-const joinGame = (gameId) => api('POST', `${gameUrl(gameId)}/join`)
 const leaveGame = (gameId) => api('DELETE', `${gameUrl(gameId)}/join`)
 // These two resolve to { players, waitlist } too.
 const joinWaitlist = (gameId) => api('POST', `${gameUrl(gameId)}/waitlist`)
@@ -110,7 +109,23 @@ const updateComment = (gameId, commentId, fields) => api('PATCH', `${gameUrl(gam
 const deleteComment = (gameId, commentId) => api('DELETE', `${gameUrl(gameId)}/comments/${commentId}`)
 
 // Pinned comments first, then oldest to newest (matches the server's order).
-const sortComments = (list) => [...list].sort((a, b) => b.pinned - a.pinned || new Date(a.createdAt) - new Date(b.createdAt))
+// Pinned threads first, then threads by their latest activity (a thread with a new reply moves to
+// the bottom), so the newest message is always last. Replies stay under their comment, oldest first.
+const sortComments = (list) => {
+  const threadOf = (c) => c.parentId ?? c.id
+  const pinned = new Set(list.filter((c) => !c.parentId && c.pinned).map((c) => c.id))
+  const latest = new Map()
+  for (const c of list) {
+    const t = new Date(c.createdAt).getTime()
+    latest.set(threadOf(c), Math.max(latest.get(threadOf(c)) ?? 0, t))
+  }
+  return [...list].sort(
+    (a, b) =>
+      pinned.has(threadOf(b)) - pinned.has(threadOf(a)) ||
+      latest.get(threadOf(a)) - latest.get(threadOf(b)) ||
+      new Date(a.createdAt) - new Date(b.createdAt),
+  )
+}
 
 function Avatar({ userId, name, size = 38, you = false }) {
   const [bg, fg] = you ? ['#121316', '#FFFFFF'] : avatarColors(userId)
@@ -226,13 +241,19 @@ const fetchJson = async (url) => {
   return res.json()
 }
 
+// Returns to Discover with the filters that were on when the game was opened.
+function BackToGames(props) {
+  const { state } = useLocation()
+  return <Link to={`/discover${state?.discoverSearch ?? ''}`} {...props} />
+}
+
 function Message({ title, children }) {
   return (
     <main style={{ maxWidth: 1280, margin: '0 auto', padding: 32 }}>
       <h1>{title}</h1>
       <p>{children}</p>
       <p>
-        <a href="/">Back to all games</a>
+        <BackToGames>Back to all games</BackToGames>
       </p>
     </main>
   )
@@ -240,6 +261,11 @@ function Message({ title, children }) {
 
 export default function GameDetails({ gameId }) {
   const [state, setState] = useState({ status: 'loading' })
+
+  // Client-side navigation keeps Discover's scroll position, so start at the top.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [gameId])
 
   useEffect(() => {
     let cancelled = false
@@ -512,9 +538,9 @@ function GameView({ game: initialGame, me }) {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
       <main style={{ maxWidth: 1280, margin: '0 auto', padding: '28px 32px 96px', display: 'flex', flexDirection: 'column', gap: 28 }}>
-        <Link to="/discover" style={{ alignSelf: 'flex-start', fontSize: 15, fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none' }}>
+        <BackToGames style={{ alignSelf: 'flex-start', fontSize: 15, fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none' }}>
           ← All games
-        </Link>
+        </BackToGames>
 
         <div style={{ position: 'relative', height: 320, borderRadius: 30, overflow: 'hidden', background: sportBg, color: sportFg }}>
           {sportImage && <img src={sportImage} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
@@ -611,31 +637,6 @@ function GameView({ game: initialGame, me }) {
                     </div>
                   )
                 })}
-                {Array.from({ length: Math.max(0, spotsLeft) }, (_, i) => (
-                  <button
-                    key={`open-${i}`}
-                    type="button"
-                    onClick={toggle}
-                    disabled={busy || joined || isCanceled}
-                    aria-label={joined ? 'Open spot' : 'Join this open spot'}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      padding: '10px 12px',
-                      borderRadius: 16,
-                      border: '1.5px dashed #CFCFD5',
-                      background: 'transparent',
-                      color: '#7C7F87',
-                      font: 'inherit',
-                      textAlign: 'left',
-                      cursor: busy || joined ? 'default' : 'pointer',
-                    }}
-                  >
-                    <span style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--fill)', display: 'grid', placeItems: 'center', fontSize: 18 }}>+</span>
-                    <span style={{ fontSize: 15, fontWeight: 600 }}>Open spot</span>
-                  </button>
-                ))}
               </div>
             </section>
 

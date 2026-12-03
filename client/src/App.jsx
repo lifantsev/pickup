@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useMatch, useParams } from 'react-router-dom'
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
 import Profile from './pages/Profile.jsx'
 import MapPage from './MapPage.jsx'
 import GameDetails from './GameDetails.jsx'
+import { useUserLocation } from './useUserLocation.js'
 
+// The key starts the page fresh when the URL switches to another game.
 function GameDetailsRoute() {
   const { id } = useParams()
-  return <GameDetails gameId={id} />
+  return <GameDetails key={id} gameId={id} />
 }
 
 // App loads the data; Discover decides how to display it.
@@ -23,7 +25,23 @@ function App() {
 
   const location = useLocation()
 
+  const onDiscover = useMatch('/discover') !== null
+  const onMap = useMatch('/map') !== null
+
+  const userId = user?.id ?? null
+  const userLocation = useUserLocation(onDiscover && userId !== null)
+  // Bumping this refetches the games.
+  const [reloadKey, setReloadKey] = useState(0)
+
+  const updateGame = (id, changes) =>
+    setGames((list) => list.map((game) => (game.id === id ? { ...game, ...changes } : game)))
+
+  // Waits for sign-in, because the response includes the viewer's own status in each game.
+  // Refetch each time Discover opens so player counts are current. The previous list stays on
+  // screen meanwhile, which also lets the browser restore the scroll position.
+  // The map is public, so it loads games whether or not you're signed in.
   useEffect(() => {
+    if (!onMap && !(onDiscover && userId !== null)) return
     const controller = new AbortController()
     const { signal } = controller
 
@@ -35,7 +53,9 @@ function App() {
         return res.json()
       })
       .then((data) => {
-        if (!signal.aborted) setGames(data)
+        if (signal.aborted) return
+        setGames(data)
+        setError(null)
       })
       .catch((err) => {
         if (!signal.aborted) setError(err.message)
@@ -43,6 +63,13 @@ function App() {
       .finally(() => {
         if (!signal.aborted) setLoading(false)
       })
+
+    return () => controller.abort()
+  }, [onDiscover, onMap, userId, reloadKey])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
 
     fetch('/api/auth/me', { credentials: 'include', signal })
       .then((res) => res.ok ? res.json() : null)
@@ -71,10 +98,18 @@ function App() {
     <>
       {location.pathname !== '/signin' && <MenuBar />}
       <Routes>
-        {/* The map is public. Opening a game from it still needs an account. */}
+        {/* The map is public. Opening or joining a game from it still needs an account. */}
         <Route
           path="/map"
-          element={<MapPage games={games} gamesLoading={loading} gamesError={error} />}
+          element={
+            <MapPage
+              games={games}
+              gamesLoading={loading}
+              gamesError={error}
+              onGameChange={updateGame}
+              onReload={() => setReloadKey((key) => key + 1)}
+            />
+          }
         />
         <Route
           path="/signin"
@@ -82,7 +117,16 @@ function App() {
         />
         <Route
           path="/discover"
-          element={requireSignIn(<Discover games={games} loading={loading} error={error} />)}
+          element={requireSignIn(
+            <Discover
+              games={games}
+              loading={loading}
+              error={error}
+              userLocation={userLocation}
+              onGameChange={updateGame}
+              onReload={() => setReloadKey((key) => key + 1)}
+            />,
+          )}
         />
         <Route path="/games/:id" element={requireSignIn(<GameDetailsRoute />)} />
         <Route path="/profile" element={requireSignIn(<Profile user={user} />)} />
