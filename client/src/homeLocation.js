@@ -1,7 +1,7 @@
 // Finds a home location with Google's Geocoding API, either from typed text or from coordinates.
 // A home location is { label, lat, lng }. The label is only an area ("Westwood, Los Angeles"),
-// because other players see it, and the coordinates are rounded to about 1 km: they're only used
-// to work out distances, so the exact address is never stored.
+// and the coordinates are rounded to about 1 km: they're only used to work out distances, so the
+// exact address is never stored.
 
 const round = (degrees) => Math.round(degrees * 100) / 100
 

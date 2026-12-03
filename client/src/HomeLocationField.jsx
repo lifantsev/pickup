@@ -2,7 +2,7 @@ import { FaLocationArrow } from 'react-icons/fa6'
 import './HomeLocationField.css'
 
 // A place to type a home location, or fill it in from the browser. `state` is from useHomeLocation.
-function HomeLocationField({ id, state, label }) {
+function HomeLocationField({ id, state }) {
   const { text, error, locating, type, locate } = state
   return (
     <div className="home-field">
@@ -10,7 +10,6 @@ function HomeLocationField({ id, state, label }) {
         <input
           id={id}
           type="text"
-          aria-label={label}
           aria-invalid={error ? true : undefined}
           aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
           value={text}
@@ -25,7 +24,7 @@ function HomeLocationField({ id, state, label }) {
       </div>
       {error && <p id={`${id}-error`} className="home-field-error" role="alert">{error}</p>}
       <p id={`${id}-hint`} className="home-field-hint">
-        Other players see only the area, never your address.
+        Used to show how far away games are. Only the area is saved, not your address.
       </p>
     </div>
   )

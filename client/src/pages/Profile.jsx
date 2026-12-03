@@ -1,10 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import StateBox from '../StateBox.jsx'
-import { FaLocationDot } from 'react-icons/fa6'
-import { api } from '../api.js'
-import HomeLocationField from '../HomeLocationField.jsx'
-import { useHomeLocation } from '../useHomeLocation.js'
 import './Profile.css'
 
 const matchDate = new Intl.DateTimeFormat('en-US', {
@@ -18,7 +13,7 @@ function MatchList({ title, matches, emptyMessage, upcoming = false }) {
     <section className="pickup-player-profile__section">
       <h2>{title}</h2>
       {matches.length === 0 ? (
-        <StateBox message={emptyMessage} />
+        <p>{emptyMessage}</p>
       ) : (
         <ul className="pickup-player-profile__matches">
           {matches.map((match) => (
@@ -46,76 +41,8 @@ function MatchList({ title, matches, emptyMessage, upcoming = false }) {
   )
 }
 
-// The home area under the name. On your own profile it can be changed.
-function HomeLocation({ label, isOwn, onSaved }) {
-  const [editing, setEditing] = useState(false)
-
-  if (editing) {
-    return (
-      <HomeLocationForm
-        onSaved={(home) => {
-          onSaved(home)
-          setEditing(false)
-        }}
-        onCancel={() => setEditing(false)}
-      />
-    )
-  }
-  if (!label && !isOwn) return null
-
-  return (
-    <div className="pickup-player-profile__home">
-      {label && <><FaLocationDot aria-hidden="true" /> <span>{label}</span></>}
-      {isOwn && (
-        <button type="button" className="pickup-player-profile__link" onClick={() => setEditing(true)}>
-          {label ? 'Change' : 'Add home location'}
-        </button>
-      )}
-    </div>
-  )
-}
-
-function HomeLocationForm({ onSaved, onCancel }) {
-  const home = useHomeLocation()
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-
-  async function save(event) {
-    event.preventDefault()
-    setSaving(true)
-    setError('')
-    try {
-      const homeLocation = await home.resolve()
-      if (homeLocation === undefined) return // the field says what's wrong
-      await api('PATCH', '/api/users/me', { homeLocation })
-      onSaved(homeLocation)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <form className="pickup-player-profile__home-form" onSubmit={save}>
-      <HomeLocationField id="profile-home" label="Home location" state={home} />
-      {error && <p role="alert">{error}</p>}
-      <div className="pickup-player-profile__home">
-        <button type="submit" className="pickup-player-profile__save" disabled={saving || home.locating}>
-          {saving ? 'Saving…' : home.text.trim() ? 'Save' : 'Save without a location'}
-        </button>
-        <button type="button" className="pickup-player-profile__link" onClick={onCancel} disabled={saving}>
-          Cancel
-        </button>
-      </div>
-    </form>
-  )
-}
-
 function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError }) {
   const [state, setState] = useState({ status: 'loading' })
-  // Bumping this loads the profile again.
-  const [loadAttempt, setLoadAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -147,7 +74,7 @@ function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError }) {
 
     void loadProfile()
     return () => controller.abort()
-  }, [id, loadAttempt])
+  }, [id])
 
   const profile = state.profile
   const upcoming = []
@@ -176,23 +103,10 @@ function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError }) {
         )}
       </div>
 
-      {isOwn && logoutError && <p className="state-message bad" role="alert">{logoutError}</p>}
-      {state.status === 'loading' && <StateBox kind="loading" message="Loading profile…" />}
-      {state.status === 'missing' && (
-        <StateBox message="Profile not found.">
-          <Link className="state-button" to="/discover">Back to games</Link>
-        </StateBox>
-      )}
-      {state.status === 'error' && (
-        <StateBox kind="error" message={state.message}>
-          <button type="button" className="state-button" onClick={() => {
-            setState({ status: 'loading' })
-            setLoadAttempt((attempt) => attempt + 1)
-          }}>
-            Try again
-          </button>
-        </StateBox>
-      )}
+      {isOwn && logoutError && <p role="alert">{logoutError}</p>}
+      {state.status === 'loading' && <p role="status">Loading profile…</p>}
+      {state.status === 'missing' && <p>Profile not found.</p>}
+      {state.status === 'error' && <p role="alert">{state.message}</p>}
 
       {profile && (
         <>
@@ -207,19 +121,10 @@ function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError }) {
             </div>
           </div>
 
-          <HomeLocation
-            label={profile.homeLabel}
-            isOwn={isOwn}
-            onSaved={(home) => setState((current) => ({
-              ...current,
-              profile: { ...current.profile, homeLabel: home?.label ?? null },
-            }))}
-          />
-
           <section className="pickup-player-profile__section">
             <h2>Sports</h2>
             {profile.sports.length === 0 ? (
-              <StateBox message="No sports listed yet." />
+              <p>No sports listed yet.</p>
             ) : (
               <ul className="pickup-player-profile__sports">
                 {profile.sports.map(({ sport, skill }) => (

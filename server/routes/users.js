@@ -147,7 +147,7 @@ router.get('/:profileId/games', requireProfileSession, readUserGames())
 router.get('/:profileId', requireProfileSession, async (req, res) => {
     const id = parseUserId(req.params.profileId)
     const user = id && await userWithGames(id)
-        .select('id', 'name', 'bio', 'homeLabel')
+        .select('id', 'name', 'bio')
         .include('sports')
         .first()
 
@@ -157,7 +157,6 @@ router.get('/:profileId', requireProfileSession, async (req, res) => {
         id: user.id,
         name: user.name,
         bio: user.bio,
-        homeLabel: user.homeLabel, // the area only; coordinates stay private
         sports: user.sports.map(({ sport, skill }) => ({ sport, skill })),
         history: matchHistory(user),
     })
