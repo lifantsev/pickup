@@ -21,7 +21,7 @@ When the user creates an account, we using hashing and salting with scrypt to st
 ### Code Written by us on Front & Back End
 We didn't use any backend-as-a-service. All the code was written by our team.
 
-### Three more distinct features
+### Additional Features
 
 #### Waitlists with automatic promotion
 Waitlists are sorted by longest waiting time, and players are automatically added whenever a new spot opens up.
