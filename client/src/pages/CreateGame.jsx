@@ -58,7 +58,7 @@ function CreateGame({ games, user }) {
   const [dateInvalid, setDateInvalid] = useState(false)
   const [time, setTime] = useState(() => `${String(new Date().getHours()).padStart(2, '0')}:00`)
   const [timeInvalid, setTimeInvalid] = useState(false)
-  const [durationMins, setDurationMins] = useState(60)
+  const [durationMins, setDurationMins] = useState(90)
   const [maxPlayers, setMaxPlayers] = useState(10)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
