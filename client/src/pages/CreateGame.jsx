@@ -245,14 +245,21 @@ function CreateGame({ games, user }) {
           <label style={labelStyle}>
             Duration
             <div style={{ ...inputStyle, display: 'flex', alignItems: 'center', gap: 4}}>
-              <input
+              <input // HOURS
                 min={0}
                 max={DURATION_MAX_HR}
                 value={Math.floor(durationMins / 60)}
+                onChange={(e) => {
+                  const raw = Number(e.target.value) % 10 || 0 // if input is >10, assume there was already a number
+                                                               // and the user is trying to overwrite it with their next typed digit
+                  const minutePart = durationMins % 60
+                  setDurationMins(Math.min(DURATION_MAX, Math.max(0, raw) * 60 + minutePart))
+                }}
+                onFocus={(e) => e.target.select()}
                 style={{ border: 0, background: 'transparent', padding: 0, width: 10, font: inputStyle.font, color: inputStyle.color }}
               />
               <span>:</span>
-              <input
+              <input // MINUTES
                 type="number"
                 step={DURATION_STEP}
                 value={durationMins % 60}
