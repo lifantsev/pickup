@@ -4,7 +4,8 @@
 //
 // Fills every open spot, or with --players tops the game up to N fake players. A full game also gets
 // fake players on its waitlist. Removes nobody, and is safe to run again: fake players already in the
-// game or waiting count toward N.
+// game or waiting count toward N. The first run with a fake player in the game also adds two comments
+// and a reply.
 import { parseArgs } from 'node:util'
 import { client } from '../prisma/db.js'
 
@@ -78,6 +79,38 @@ async function pickFakes(orm, count, taken, sport) {
   return picked
 }
 
+// Adds two comments and a reply from players in the game, unless a fake player has already commented.
+// Returns how many were added.
+async function addComments(orm, gameId, roster, now) {
+  if (roster.length === 0) return 0
+  const existing = await orm.Comment.where({ gameId }).include('author').all()
+  if (existing.some((comment) => isFake(comment.author))) return 0
+
+  // A single player writes everything.
+  const [first, second = first] = roster
+  // Distinct times, so the order of the thread is certain.
+  const question = await orm.Comment.create({
+    gameId,
+    authorId: first.id,
+    body: 'Looking forward to this! Should I bring any gear?',
+    createdAt: new Date(now),
+  })
+  await orm.Comment.create({
+    gameId,
+    authorId: second.id,
+    parentId: question.id,
+    body: 'I have some extra if anyone needs it.',
+    createdAt: new Date(now + 1),
+  })
+  await orm.Comment.create({
+    gameId,
+    authorId: second.id,
+    body: 'I might be about five minutes late.',
+    createdAt: new Date(now + 2),
+  })
+  return 3
+}
+
 async function fillGame(orm, { gameId, players, waitlist: waitlistOption }) {
   const current = await orm.Game.where({ id: gameId }).first()
   if (!current) throw new Error(`There is no game ${gameId}.`)
@@ -124,8 +157,12 @@ async function fillGame(orm, { gameId, players, waitlist: waitlistOption }) {
     await orm.WaitlistEntry.create({ gameId, userId: user.id, createdAt: new Date(now + i) })
   }
 
+  const roster = [...inGame.filter(isFake), ...added]
+  const comments = await addComments(orm, gameId, roster, now)
+
   return {
     game,
+    comments,
     added,
     queued,
     total: participants.length + added.length + 1,
@@ -138,7 +175,7 @@ async function fillGame(orm, { gameId, players, waitlist: waitlistOption }) {
   }
 }
 
-function report({ game, added, queued, total, waiting, fakesInGame, fakesWaiting, capped, players, waitlistOption }) {
+function report({ game, comments, added, queued, total, waiting, fakesInGame, fakesWaiting, capped, players, waitlistOption }) {
   console.log(`Game ${game.id}: ${game.title ?? `${game.sport} at ${game.place}`}`)
   console.log(`Added ${added.length} fake players to the roster. It is ${total} of ${game.maxPlayers}, counting the host.`)
   for (const user of added) console.log(`  + ${user.name}`)
@@ -151,6 +188,7 @@ function report({ game, added, queued, total, waiting, fakesInGame, fakesWaiting
   if (waitlistOption !== null && fakesWaiting > waitlistOption) {
     console.log(`It already had ${fakesWaiting} fake players waiting; none were removed.`)
   }
+  if (comments > 0) console.log(`Added ${comments} comments, one of them a reply.`)
   console.log(`Open or reload http://localhost:5173/games/${game.id}`)
 }
 
