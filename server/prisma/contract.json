@@ -786,6 +786,13 @@
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
+              },
+              "passwordHash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -923,6 +930,9 @@
                 },
                 "name": {
                   "column": "name"
+                },
+                "passwordHash": {
+                  "column": "passwordHash"
                 }
               },
               "namespaceId": "public",
@@ -1740,6 +1750,11 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "passwordHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 }
               },
               "foreignKeys": [],
@@ -1919,7 +1934,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "cf13ccc5ddf343280796f0b05b28242e86aec20da8dbde3686d795c4f7921b0c"
+    "storageHash": "c8fa1fbc0812009e8d55f9ac99f261dc3f1624989c87bb595e5baba0e70148aa"
   },
   "capabilities": {
     "postgres": {

@@ -96,5 +96,11 @@ Host only. Removes a player and saves an optional `message` to them (`PlayerMess
 ### POST /game-details/:id/comments, PATCH/DELETE /game-details/:id/comments/:commentId
 Comments, replies (one level deep), edit (author), pin (host) and delete (author or host).
 
+### Email + password sign-in (alternative to Google)
+- `POST /auth/register` `{ email, password, name? }` creates an account and signs in (201; 400 for a bad email or a password under 8 characters; 409 if the email is taken).
+- `POST /auth/login` `{ email, password }` signs in (200). Every failure returns the same 401 `Invalid email or password`, so it doesn't reveal which emails have accounts. After 10 failed attempts for the same email and address in 15 minutes it returns 429 (kept in memory, so it resets when the server restarts).
+
+Both require the same-origin check used by `/auth/google`. Passwords are hashed with scrypt (`services/passwords.js`) and stored in `User.passwordHash`; Google-only accounts have none. If `prisma db update` refuses because of the `session` table (created by the session store), add the column directly: `ALTER TABLE "User" ADD COLUMN "passwordHash" text;`.
+
 ### GET /me, GET /locations
 The current user, and every location (for the host's edit form).
