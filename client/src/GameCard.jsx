@@ -16,7 +16,7 @@ const sportImages = {
 }
 
 // TODOs for the diagonal card layout are in index.css and todo.txt.
-function GameCard({ game, miles, onGameChange, onReload }) {
+function GameCard({ game, miles, showDate, onGameChange, onReload }) {
   const { search } = useLocation()
   const [joining, setJoining] = useState(false)
   const [joinError, setJoinError] = useState(null)
@@ -40,6 +40,7 @@ function GameCard({ game, miles, onGameChange, onReload }) {
     hour: '2-digit',
     minute: '2-digit',
   })
+  const day = new Date(game.time).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
   const sport = typeof game.sport === 'string' ? game.sport.trim() : ''
   const title = game.title ?? `${sport || 'Pickup game'} at ${game.place}`
   const image = sport ? sportImages[sport.toLowerCase()] : null
@@ -56,7 +57,7 @@ function GameCard({ game, miles, onGameChange, onReload }) {
             <Link className="card-link" to={detailsTo} state={detailsState}>{title}</Link>
           </h2>
           <div className="card-more-info">
-            <span className="card-label time-label"><FaClock aria-hidden="true" /><span>{startsAt}</span></span>
+            <span className="card-label time-label"><FaClock aria-hidden="true" /><span>{showDate ? `${day} · ${startsAt}` : startsAt}</span></span>
           </div>
         </div>
         <div className="card-footer">
