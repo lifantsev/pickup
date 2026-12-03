@@ -17,6 +17,8 @@ Browse pickup games near campus, join one, and run the ones you host.
 - **Discover** — every upcoming game, searchable by title, location, sport or skill, and filtered
   by day and sport. Games are grouped by the hour they start, soonest first, and within an hour the
   one nearest you comes first.
+- **My games** — the games you host, the ones you've joined and the ones you're waiting on, behind
+  a sliding switch, using the same cards as Discover.
 - **Game details** — the roster, a map of the location, and a comment thread with replies the host
   can pin.
 - **Join and waitlist** — join a game, or get in line when it's full. When a spot opens the person
@@ -26,45 +28,61 @@ Browse pickup games near campus, join one, and run the ones you host.
   who lose their spot to the front of the waitlist.
 - **Profiles and sign-in** — a profile per user, with Google sign-in or email and password.
 
+**Map** and **Create game** in the menu bar are placeholders and are shown disabled.
+
 ## Requirements
 
-- **Node.js 22 or newer** — `node --version`
+- **Node.js 22.18+ or 24.11+ (24 LTS recommended)** — `node --version`
 - **PostgreSQL 16 or newer** — `postgres --version`
+
+Supported platforms are macOS, Ubuntu 24.04, and Windows through WSL2 running Ubuntu 24.04.
 
 ## Setup
 
 ### 1. Install PostgreSQL
 
-You need the PostgreSQL command-line tools (`initdb`, `pg_ctl`, `createdb`, `psql`) on your `PATH`.
-
-| System | Command |
-| --- | --- |
-| macOS (Homebrew) | `brew install postgresql@16` |
-| macOS (app) | install [Postgres.app](https://postgresapp.com/) |
-| Debian / Ubuntu | `sudo apt install postgresql-16` |
-| Fedora | `sudo dnf install postgresql-server` |
-| Arch | `sudo pacman -S postgresql` |
-| Nix | `nix develop` — the flake provides Node and PostgreSQL (ARM Linux only as written; change `system` in `flake.nix` for x86_64) |
-| Windows | install [WSL2](https://learn.microsoft.com/windows/wsl/install), then follow the Debian/Ubuntu row inside it |
-
-On **Debian and Ubuntu** these tools are not on your `PATH` by default. Add them:
+You need the PostgreSQL command-line tools (`initdb`, `pg_ctl`, `pg_isready`, `createdb`, `psql`)
+on your `PATH`. Follow the section for your system, then check it worked:
 
 ```bash
-export PATH="/usr/lib/postgresql/16/bin:$PATH"
+pg_ctl --version
 ```
 
-On **macOS with Homebrew** you may need the same:
+#### macOS
+
+```bash
+brew install postgresql@16
+```
+
+Homebrew does not put these tools on your `PATH`, so add them:
 
 ```bash
 export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
 ```
 
-Put that line in your `~/.bashrc` or `~/.zshrc` so it applies to new terminals.
+#### Ubuntu
 
-**Windows note:** the rest of this guide uses shell commands and `scripts/dev.sh` is a bash script,
-so run everything inside WSL2 and clone the repository into the WSL filesystem (your home
-directory, not `/mnt/c`). Native Windows works too, but you have to skip `scripts/dev.sh` and start
-the two servers in separate terminals, as described under [Running the app](#running-the-app).
+```bash
+sudo apt install postgresql-16
+```
+
+Ubuntu puts these tools in a directory that isn't on your `PATH`, so add it:
+
+```bash
+export PATH="/usr/lib/postgresql/16/bin:$PATH"
+```
+
+Installing the package also **starts PostgreSQL as a system service**, which matters in
+[step 4](#4-start-postgresql-and-create-the-database).
+
+#### Windows
+
+Install [WSL2](https://learn.microsoft.com/windows/wsl/install) with Ubuntu, then follow the
+Ubuntu section inside it. Clone the repository into the WSL filesystem (your home directory, not
+`/mnt/c`) — the rest of this guide is shell commands, and `scripts/dev.sh` is a bash script.
+
+> If you ran an `export PATH=...` line above, add it to your `~/.bashrc` or `~/.zshrc` too, so it
+> applies to new terminals.
 
 ### 2. Install dependencies
 
@@ -76,34 +94,65 @@ npm --prefix server install && npm --prefix client install
 
 This creates `server/node_modules` and `client/node_modules`, which are not committed.
 
-### 3. Create the configuration files
+### 3. Check the configuration files
+
+The app reads two files: `server/.env` and `client/.env`.
+
+**If you unpacked this from our submitted archive, both are already filled in — skip to
+[step 4](#4-start-postgresql-and-create-the-database).** They hold the database URL, the session
+secret and our Google keys, so Google sign-in and the map work straight away with nothing to set
+up. Do not run the copy commands below; they would overwrite those files.
+
+They aren't in the Git repository, because keys don't belong in version control. So if you cloned
+this from GitHub instead, create them from the committed examples:
 
 ```bash
-cp server/.env.example server/.env
-cp client/.env.example client/.env
+[ -f server/.env ] || cp server/.env.example server/.env
+[ -f client/.env ] || cp client/.env.example client/.env
 ```
 
-Then open `server/.env` and set two values:
-
-- **`GOOGLE_CLIENT_ID`** — the server refuses to start without it. If you are not setting up Google
-  sign-in, any non-empty value works, because you can sign in with email and password instead:
-
-  ```
-  GOOGLE_CLIENT_ID=unused
-  ```
+The defaults are enough to run the app. Two values in `server/.env` are worth knowing about:
 
 - **`SESSION_SECRET`** — replace `your_session_secret_here` with any long random string. It signs
   the login cookie.
-
-Leave `DATABASE_URL` as it is; it matches the database created in the next step.
+- **`GOOGLE_CLIENT_ID`** — set to `unused`. The server will not start without it, and that
+  placeholder is fine: you sign in with an email and password instead. Replace it with a real
+  client ID only if you want the Google button to work.
 
 `client/.env` only matters for Google sign-in and the map. The app runs without changing it — see
 [Google sign-in and the map](#google-sign-in-and-the-map).
 
 ### 4. Start PostgreSQL and create the database
 
-This creates a PostgreSQL instance inside the project folder, so it cannot disturb any other
-database on your machine, and it needs no `sudo`.
+First find out whether PostgreSQL is already running:
+
+```bash
+pg_isready -h localhost -p 5432
+```
+
+#### If it says "accepting connections"
+
+Something is already serving port 5432 — on Ubuntu the package you just installed, on macOS
+Homebrew's service or Postgres.app. Use it. A project-local database would only collide with it,
+because two PostgreSQL servers cannot share a port.
+
+On **Ubuntu**, the package creates a single role called `postgres` and none for your login, so give
+yourself one first. Skip this line on macOS, where `initdb` already made your login a superuser:
+
+```bash
+sudo -u postgres createuser -s "$USER"
+```
+
+Then create the database:
+
+```bash
+createdb -h localhost sportsmeet
+```
+
+#### If it says "no response"
+
+Nothing is running, so create a PostgreSQL instance inside the project folder. It cannot disturb
+any other database on your machine, and it needs no `sudo`:
 
 ```bash
 initdb -D server/.postgres
@@ -113,10 +162,6 @@ createdb -h localhost sportsmeet
 
 You only run `initdb` and `createdb` once. From then on `scripts/dev.sh` starts and stops the
 database for you.
-
-> Already running PostgreSQL as a system service? Then run only `createdb -h localhost sportsmeet`
-> and skip `scripts/dev.sh`, which expects the project-local instance. Start the two servers in
-> separate terminals instead.
 
 ### 5. Create the tables and load the sample data
 
@@ -135,6 +180,9 @@ cd ..
   that are now in the past, and Discover only lists upcoming games, so without this step the app
   looks empty. This adds about 30 games spread over the next seven days.
 
+`npx prisma db init` writes a snapshot under `server/migrations/`, so `git status` will show a
+change after this step. That is expected; leave it or discard it, either is fine.
+
 ## Running the app
 
 From the repository root:
@@ -145,8 +193,8 @@ bash scripts/dev.sh
 
 This starts PostgreSQL (if it is not already running), the API on
 **http://localhost:3001** and the web app on **http://localhost:5173**. Open
-http://localhost:5173 and press **Ctrl+C** to stop everything. The script leaves a PostgreSQL
-instance running if it did not start it, and never touches your data.
+http://localhost:5173 and press **Ctrl+C** to stop everything. The script only stops a PostgreSQL
+that it started itself, and never touches your data.
 
 To run the pieces separately, use two terminals, each from the repository root:
 
@@ -159,42 +207,59 @@ cd client && npm run dev
 ```
 
 The web app forwards every `/api/...` request to the API, so the client calls
-`fetch('/api/games')` directly and there is no CORS setup to do.
+`fetch('/api/games')` directly and there is no CORS setup to do. The client always takes port
+**5173** and fails rather than moving to another one, because the API only accepts sign-ins coming
+from that exact address.
 
 ## Signing in
 
-The app requires you to sign in. **Use email and password** — it needs no external accounts or
-keys:
+The app requires you to sign in, either with Google or with an email and password.
+
+**Email and password is the quickest**, and needs no Google account:
 
 1. Open http://localhost:5173, which shows the sign-in page until you are signed in.
 2. Click **New here? Create an account**.
 3. Enter any name, any email address and a password of at least 8 characters.
 
 That account is created in your local database and signs you in immediately. Sign back in later
-with the same email and password.
+with the same email and password. **Sign in with Google** also works out of the box from the
+submitted archive, since it carries our Google keys.
 
 The sample users loaded by `npm run db:seed` have no passwords, so you cannot sign in as them. They
 appear as the hosts and players of the sample games.
 
-### Seeing the host's tools
+## A five-minute walkthrough
 
-**Create game** in the menu bar is still a placeholder, so the way to become a host is to take over
-one of the sample games. After registering, run this once, with the email you registered:
+After registering, run this once from `server/`, with the email you registered:
 
 ```bash
-psql -h localhost sportsmeet -c "UPDATE \"Game\" SET \"ownerId\" = (SELECT id FROM \"User\" WHERE email = 'you@example.com') WHERE id = 1"
+npm run db:demo-host -- you@example.com
 ```
 
-Reload game 1 (http://localhost:5173/games/1) and you are its host: **Edit game** appears, and each
-player on the roster and the waitlist gets a **Remove** button.
+It hands you an upcoming game to host, fills its roster, and puts two people on the waitlist behind
+it. It prints the game's URL. From there:
+
+1. **Discover** — search for `Pauley`, or filter by day and by sport. Games are grouped by start
+   hour, and within an hour the nearest one comes first.
+2. **My games** — your new game appears under **Hosting**. Join any other game from Discover and it
+   shows up under **Joined**.
+3. **Your game's page** — **Edit game** appears because you are the host. Lower the player limit by
+   one and save: the player who loses the spot moves to the **front** of the waitlist.
+4. **Automatic promotion** — raise the limit again, or press **Remove** on a player. The person who
+   has waited longest is moved onto the roster straight away.
+5. **Comments** — post a comment, reply to it, and use **Pin** on your own game to keep one at the
+   top. Game 1 (http://localhost:5173/games/1) is a past game that already has a comment thread
+   with a pinned message, if you would rather see a populated one.
 
 ## Google sign-in and the map
 
-Both are optional. Everything else works without them.
+**Both are already configured in the submitted archive**, so there's nothing to do here — the
+"Sign in with Google" button and the map on a game's page work as they are. This section is for
+anyone running from a fresh clone of the repository.
 
 | Variable | File | What it enables |
 | --- | --- | --- |
-| `GOOGLE_CLIENT_ID` | `server/.env` | verifies Google sign-ins (any value if unused) |
+| `GOOGLE_CLIENT_ID` | `server/.env` | verifies Google sign-ins (`unused` if you don't need it) |
 | `VITE_GOOGLE_CLIENT_ID` | `client/.env` | the "Sign in with Google" button |
 | `VITE_GOOGLE_MAPS_API_KEY` | `client/.env` | the map on a game's page |
 | `VITE_GOOGLE_MAP_ID` | `client/.env` | an optional map style |
@@ -210,10 +275,20 @@ editing it.
 
 ## Troubleshooting
 
-**`Missing script: "db:reset"`** — that script does not exist. Use `npm run db:seed`.
+**`role "<your username>" does not exist`** — you are talking to a PostgreSQL that has no account
+for your login, which is how Ubuntu's package is set up. Create one:
+`sudo -u postgres createuser -s "$USER"`, then retry.
 
-**`GOOGLE_CLIENT_ID is not set in .env`** — set it in `server/.env` to any non-empty value, as in
-[step 3](#3-create-the-configuration-files).
+**`could not create any TCP/IP sockets`, or `pg_ctl` says it could not start the server** — another
+PostgreSQL already has port 5432. You do not need a second one: follow the "accepting connections"
+half of [step 4](#4-start-postgresql-and-create-the-database) instead.
+
+**`Origin not allowed` when you try to sign in** — the web app is not on port 5173, so the API
+rejects the request. Stop whatever else is using 5173 and start the client again.
+
+**`GOOGLE_CLIENT_ID is not set in .env`** — `server/.env` is missing or incomplete. The submitted
+archive includes it; from a fresh clone, make it as in
+[step 3](#3-check-the-configuration-files).
 
 **`relation "User" does not exist`** — the tables were never created. Run `npx prisma db init` in
 `server/`.
@@ -224,16 +299,15 @@ editing it.
 **`pg_ctl: command not found`, or `scripts/dev.sh` says PostgreSQL is missing from PATH** — add the
 PostgreSQL tools to your `PATH` as shown in [step 1](#1-install-postgresql).
 
-**`PostgreSQL data directory is missing`** — run the `initdb` command from
+**`PostgreSQL data directory is missing`** — nothing is serving port 5432 and there is no
+project-local instance either. Run the `initdb` command from
 [step 4](#4-start-postgresql-and-create-the-database).
 
-**PostgreSQL will not start, or port 5432 is in use** — another PostgreSQL is already running on
-that port. Either use it (run only `createdb -h localhost sportsmeet` and start the servers in two
-terminals) or stop it first. `server/.postgres/logfile` holds the startup errors.
+**`Missing script: "db:reset"`** — that script does not exist. Use `npm run db:seed`.
 
 **`prisma db update` refuses to run because of the `session` table** — that table is created by the
-login session store, not by the contract, so Prisma offers to drop it. Apply your change with
-`ALTER TABLE` by hand instead.
+login session store, not by the contract, so Prisma offers to drop it. Dropping it would sign
+everyone out, so apply your change with `ALTER TABLE` by hand instead.
 
 ## Project layout
 
@@ -242,7 +316,7 @@ client/    React app (Vite), http://localhost:5173
 server/    Express API + PostgreSQL, http://localhost:3001
   prisma/  the data model (contract.prisma) and the database client
   routes/  the API endpoints
-  db/      seed.js and addDemoGames.js
+  db/      seed.js, addDemoGames.js and demoHost.js
 scripts/   dev.sh, which runs everything together
 design/    the UI spec and design/sample-data.json
 ```
@@ -256,6 +330,7 @@ Run these from `server/`.
 | `npx prisma db init` | create the tables from the contract (first run only) |
 | `npm run db:seed` | empty the database and reload the sample data |
 | `npm run db:demo-games` | add games over the next seven days; deletes nothing, safe to repeat |
+| `npm run db:demo-host -- <email>` | give that account an upcoming game to host, with a waitlist |
 | `npx prisma db update` | apply a change you made to `prisma/contract.prisma` |
 | `psql -h localhost sportsmeet` | open a SQL prompt against the database |
 
