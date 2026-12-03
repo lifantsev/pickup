@@ -94,21 +94,25 @@ function CreateGame({ games, user }) {
 
   const submit = async (event) => {
     event.preventDefault()
-    setTitleInvalid(!title.trim())
-    if (!title.trim()) return
     const resolvedSport = sport === ADD_NEW ? customSport.trim() : sport
-    setSportInvalid(!sport)
-    if (!sport) return
+    const titleBad = !title.trim()
+    const sportBad = !sport
+    const dateBad = !date
+    const timeBad = !time
+    const locationBad = !locationId
+
+    setTitleInvalid(titleBad)
+    setSportInvalid(sportBad)
+    setDateInvalid(dateBad)
+    setTimeInvalid(timeBad)
+    setLocationIdInvalid(locationBad)
+
+    if (titleBad || sportBad || dateBad || timeBad || locationBad) return
     if (!resolvedSport) return setError('Enter a name for the new sport.')
-    setDateInvalid(!date)
-    setTimeInvalid(!time)
-    if (!date || !time) return
     const durationNum = Number(durationMins)
     if (!Number.isInteger(durationNum) || durationNum < 1) return setError('Enter a valid duration.')
     const maxPlayersNum = Number(maxPlayers)
     if (!Number.isInteger(maxPlayersNum) || maxPlayersNum < 1) return setError('Enter a valid max players.')
-    setLocationIdInvalid(!locationId)
-    if (!locationId) return
     if (locationId === ADD_NEW && !newLocationName.trim()) return setError('Enter a name for the new location.')
     if (locationId === ADD_NEW && !newLocationAddress.trim()) return setError('Enter an address for the new location.')
 
