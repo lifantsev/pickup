@@ -77,6 +77,48 @@
   font-weight: 900;
 }
 
+.pickup-player-profile__home {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.pickup-player-profile__home svg {
+  color: var(--accent);
+}
+
+.pickup-player-profile__link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--live);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pickup-player-profile__home-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 560px;
+}
+
+.pickup-player-profile__save {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--live);
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .pickup-player-profile__section {
   margin-top: 22px;
 }

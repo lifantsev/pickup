@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import StateBox from '../StateBox.jsx'
+import { FaLocationDot } from 'react-icons/fa6'
+import { api } from '../api.js'
+import HomeLocationField from '../HomeLocationField.jsx'
+import { useHomeLocation } from '../useHomeLocation.js'
 import './Profile.css'
 
 const matchDate = new Intl.DateTimeFormat('en-US', {
@@ -39,6 +43,72 @@ function MatchList({ title, matches, emptyMessage, upcoming = false }) {
         </ul>
       )}
     </section>
+  )
+}
+
+// The home area under the name. On your own profile it can be changed.
+function HomeLocation({ label, isOwn, onSaved }) {
+  const [editing, setEditing] = useState(false)
+
+  if (editing) {
+    return (
+      <HomeLocationForm
+        onSaved={(home) => {
+          onSaved(home)
+          setEditing(false)
+        }}
+        onCancel={() => setEditing(false)}
+      />
+    )
+  }
+  if (!label && !isOwn) return null
+
+  return (
+    <div className="pickup-player-profile__home">
+      {label && <><FaLocationDot aria-hidden="true" /> <span>{label}</span></>}
+      {isOwn && (
+        <button type="button" className="pickup-player-profile__link" onClick={() => setEditing(true)}>
+          {label ? 'Change' : 'Add home location'}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function HomeLocationForm({ onSaved, onCancel }) {
+  const home = useHomeLocation()
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  async function save(event) {
+    event.preventDefault()
+    setSaving(true)
+    setError('')
+    try {
+      const homeLocation = await home.resolve()
+      if (homeLocation === undefined) return // the field says what's wrong
+      await api('PATCH', '/api/users/me', { homeLocation })
+      onSaved(homeLocation)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form className="pickup-player-profile__home-form" onSubmit={save}>
+      <HomeLocationField id="profile-home" label="Home location" state={home} />
+      {error && <p role="alert">{error}</p>}
+      <div className="pickup-player-profile__home">
+        <button type="submit" className="pickup-player-profile__save" disabled={saving || home.locating}>
+          {saving ? 'Saving…' : home.text.trim() ? 'Save' : 'Save without a location'}
+        </button>
+        <button type="button" className="pickup-player-profile__link" onClick={onCancel} disabled={saving}>
+          Cancel
+        </button>
+      </div>
+    </form>
   )
 }
 
@@ -136,6 +206,15 @@ function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError }) {
               <p>{profile.bio || 'No bio yet.'}</p>
             </div>
           </div>
+
+          <HomeLocation
+            label={profile.homeLabel}
+            isOwn={isOwn}
+            onSaved={(home) => setState((current) => ({
+              ...current,
+              profile: { ...current.profile, homeLabel: home?.label ?? null },
+            }))}
+          />
 
           <section className="pickup-player-profile__section">
             <h2>Sports</h2>

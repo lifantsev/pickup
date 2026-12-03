@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
 import StateBox from '../StateBox.jsx'
+import HomeLocationField from '../HomeLocationField.jsx'
 import SportIcon from '../SportIcon.jsx'
 import { SPORTS } from '../sports.js'
+import { useHomeLocation } from '../useHomeLocation.js'
 import './Onboarding.css'
 
 const PROFILE_URL = '/api/users/me'
@@ -13,6 +15,8 @@ export default function Onboarding({ onCompleted }) {
   const formRef = useRef(null)
   const [bio, setBio] = useState('')
   const [skills, setSkills] = useState({})
+  const home = useHomeLocation()
+  const chooseHome = useRef(home.choose)
   const [loading, setLoading] = useState(true)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [loadError, setLoadError] = useState('')
@@ -28,6 +32,7 @@ export default function Onboarding({ onCompleted }) {
       .then(({ user }) => {
         if (cancelled) return
         setBio(user.bio ?? '')
+        chooseHome.current(user.homeLocation ?? null)
         setSkills(Object.fromEntries(user.sports.map(({ sport, skill }) => [sport, skill])))
       })
       .catch((error) => {
@@ -52,14 +57,17 @@ export default function Onboarding({ onCompleted }) {
     })
   }
 
-  async function save(fields) {
+  async function save(fields, withHome = false) {
     if (saving) return
     setSaving(true)
     setSaveError('')
 
     try {
+      const homeLocation = withHome ? await home.resolve() : undefined
+      if (withHome && homeLocation === undefined) return // the field says what's wrong
       const { user } = await api('PATCH', PROFILE_URL, {
         ...fields,
+        ...(withHome ? { homeLocation } : {}),
         onboardingCompleted: true,
       })
       onCompleted(user)
@@ -82,7 +90,7 @@ export default function Onboarding({ onCompleted }) {
     void save({
       bio: bio.trim(),
       sports: selectedSports.map((sport) => ({ sport, skill: skills[sport] })),
-    })
+    }, true)
   }
 
   // After a failed submit, move to the first choice that needs making.
@@ -126,6 +134,13 @@ export default function Onboarding({ onCompleted }) {
                   value={bio}
                   onChange={(event) => setBio(event.target.value)}
                 />
+              </div>
+
+              <div className="setup-section">
+                <label className="setup-heading" htmlFor="setup-home">
+                  Home location <span className="setup-optional">(optional)</span>
+                </label>
+                <HomeLocationField id="setup-home" state={home} />
               </div>
 
               <div

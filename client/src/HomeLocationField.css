@@ -1,0 +1,69 @@
+.home-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.home-field-row input {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid #112b3d;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.home-field-row input[aria-invalid] {
+  border-color: #bf2a28;
+}
+
+.home-field .home-field-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid #112b3d;
+  background: var(--surface);
+  color: #112b3d;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.home-field-row input:hover,
+.home-field .home-field-row button:hover {
+  border-color: var(--secondary);
+}
+
+.home-field-row :focus-visible {
+  outline: 3px solid var(--secondary);
+  outline-offset: 2px;
+}
+
+.home-field p {
+  max-width: none;
+  margin: 0;
+}
+
+.home-field-error {
+  color: #a32424;
+  font-weight: 600;
+}
+
+.home-field-hint {
+  color: var(--muted-2);
+  font-size: 14px;
+}
