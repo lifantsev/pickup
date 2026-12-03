@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import GameCard from '../GameCard.jsx'
 import FilterBar from '../FilterBar.jsx'
+import SearchBar from '../SearchBar.jsx'
 import CalendarBar from '../CalendarBar.jsx'
 import { gameMiles } from '../distance.js'
 import { hasStarted, isJoinable } from '../joinStatus.js'
+import { matchesSearch } from '../searchGames.js'
 import { sortGames } from '../sortGames.js'
 
 // Local date as YYYY-MM-DD (toISOString would give the UTC day).
@@ -26,10 +28,12 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
   const [searchParams, setSearchParams] = useSearchParams()
   const onlyJoinable = searchParams.get('joinable') === '1'
   const sportFilter = new Set(searchParams.getAll('sport'))
+  const query = searchParams.get('q') ?? ''
   const selectedSports = new Set(Array.from(sportFilter, (sport) => sport.toLowerCase()))
-  const matchesFilters = (game) => {
+  const matchesFilters = (game, search = query) => {
     const sport = typeof game.sport === 'string' ? game.sport.trim().toLowerCase() : ''
     return (selectedSports.size === 0 || selectedSports.has(sport)) && (!onlyJoinable || isJoinable(game))
+      && matchesSearch(game, search)
   }
   // Without a date in the URL, open on the first day that still has a matching game to come.
   const nextDate = dates.find((date) =>
@@ -45,6 +49,18 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
     const next = new URLSearchParams(searchParams)
     change(next)
     setSearchParams(next, { replace: true })
+  }
+
+  function updateSearch(search) {
+    const onSelectedDay = games.some(
+      (game) => new Date(game.time).toDateString() === dateFilter && matchesFilters(game, search),
+    )
+    updateParams((params) => {
+      if (search) params.set('q', search)
+      else params.delete('q')
+      // Nothing on this day: drop the date so Discover opens on the next day with a match.
+      if (search && !onSelectedDay) params.delete('date')
+    })
   }
 
   function toggleDateFilter(date) {
@@ -83,6 +99,8 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
         <h1 style={{ fontStyle: 'italic' }}>Discover</h1>
       </header>
 
+      <SearchBar value={query} onSearch={updateSearch} />
+
       <CalendarBar dateFilter={dateFilter} toggleDateFilter={toggleDateFilter} dates={dates} />
 
       <FilterBar
@@ -97,7 +115,12 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
         {!loading && !error && visibleGames.length > 0 && <p className="sort-note">{sortNote}</p>}
         {loading && <p role="status">Loading games…</p>}
         {error && <p role="alert">Couldn't load games: {error}</p>}
-        {!loading && !error && visibleGames.length === 0 && <p>No games found.</p>}
+        {!loading && !error && visibleGames.length === 0 && (
+          <p role="status">
+            {query ? `No games match “${query}” ${nextDate ? 'on this day' : 'in the next seven days'}.` : 'No games found.'}{' '}
+            {query && <button type="button" className="clear-search" onClick={() => updateSearch('')}>Clear search</button>}
+          </p>
+        )}
         {!loading && !error && visibleGames.length > 0 && (
           <ul className="game-list">
             {visibleGames.map((game) => (
