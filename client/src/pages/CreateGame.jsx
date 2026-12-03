@@ -320,7 +320,7 @@ function CreateGame({ games, user }) {
                   const snapped = Math.round((durationMins % 60) / DURATION_STEP) * DURATION_STEP
                   setDurationMins(snapped >= 60 ? Math.min(DURATION_MAX_HR, hourPart + 1) * 60 : hourPart * 60 + snapped)
                 }}
-                style={{ border: 0, background: 'transparent', padding: 0, width: 35, font: inputStyle.font, color: inputStyle.color }}
+                style={{ border: 0, background: 'transparent', padding: 0, width: 48, font: inputStyle.font, color: inputStyle.color }}
               />
             </div>
           </label>
