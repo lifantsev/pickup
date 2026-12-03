@@ -4,7 +4,7 @@ import { FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { api, gameUrl, joinGame, leaveGame } from './api.js'
+import { api, gameUrl, joinGame, joinWaitlist, leaveGame, leaveWaitlist } from './api.js'
 import { EditGameDialog, RemovePlayerDialog } from './HostTools.jsx'
 import basketballImg from './assets/images/basketball-court.svg'
 import soccerImg from './assets/images/soccer-pitch.svg'
@@ -98,8 +98,6 @@ function ago(iso, now) {
 
 // Both resolve to { players }: the roster after the change, straight from the server.
 // These two resolve to { players, waitlist } too.
-const joinWaitlist = (gameId) => api('POST', `${gameUrl(gameId)}/waitlist`)
-const leaveWaitlist = (gameId) => api('DELETE', `${gameUrl(gameId)}/waitlist`)
 
 // Comment calls. Each resolves to the saved comment (delete resolves to null).
 // Anyone can post, reply and edit their own; the host can pin; the author or the host can delete.

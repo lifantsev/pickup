@@ -421,18 +421,32 @@ h3 {
   outline-offset: 2px;
 }
 
-.join-button.mine,
-.join-button.joined {
+.join-button.waitlist {
+  border-color: var(--accent);
+  background-color: #ffffff;
+  color: var(--accent);
+}
+
+.join-button.waitlist:enabled:hover {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+.join-button.mine {
   background-color: var(--label);
 }
 
-/* Keeps the button the same width when JOINED swaps to LEAVE under the pointer. */
+/* Keeps the button the same width when it swaps to LEAVE under the pointer. */
 .join-label {
   min-width: 4.2em;
   text-align: left;
 }
 
-.join-button.joined.leave {
+.join-label.leaveWaitlist {
+  min-width: 6.4em;
+}
+
+.join-button.mine.leave {
   background-color: var(--accent-2);
 }
 
