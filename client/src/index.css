@@ -624,24 +624,6 @@ html {
   font-size: 16px; /* smaller text makes iOS zoom in on focus */
 }
 
-.clear-search {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.join-error {
-  margin: 0;
-  color: var(--error);
-  font-size: 14px;
-  font-weight: 600;
-}
-
 .join-count {
   display: inline-flex;
   align-items: center;
@@ -1073,15 +1055,8 @@ html {
   font-size: 15px;
 }
 
-/* An error shows under the button without making the card taller. */
-.row-actions .join-error {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: max-content;
-  max-width: 260px;
-  margin-top: 2px;
-  font-size: 12px;
+.row-actions .state-message.state-message {
+  margin-top: 8px;
   animation: card-enter 180ms ease-out;
 }
 
@@ -1653,7 +1628,115 @@ html {
   font-size: 13px;
 }
 
-/* ---------- "Are you sure?" pop-up (ConfirmDialog.jsx), in the cards' style ---------- */
+/* ---------- Empty, error and loading states (StateBox.jsx) and one-line messages ----------
+   Colors are written out because pages such as .discover-page change the color variables. */
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 20px;
+  border: 1px dashed #032c40;
+  background: #fdfdfc;
+  color: #080909;
+  font: 600 16px/1.5 Archivo, system-ui, sans-serif;
+}
+
+.state-box.error {
+  padding: 16px;
+  border: 2px solid #ce0c1b;
+}
+
+.state-box.loading {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+}
+
+#root > .state-box.loading {
+  padding: 32px;
+}
+
+.state-box p {
+  margin: 0;
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* .state-button.state-button outranks the pages' own button styles. */
+.state-button.state-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 2px solid #032c40;
+  border-radius: 0;
+  background: #032c40;
+  color: white;
+  font: 800 14px Archivo, system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.state-button.state-button.red {
+  border-color: #ce0c1b;
+  background: #ce0c1b;
+}
+
+.state-button.state-button.outline {
+  background: transparent;
+  color: #032c40;
+}
+
+.state-button:hover {
+  filter: brightness(0.9);
+}
+
+.state-button.outline.outline:hover {
+  background: #e9eef1;
+  filter: none;
+}
+
+.state-button.state-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.state-button.state-button:focus-visible {
+  outline: 3px solid #6699b5;
+  outline-offset: 2px;
+}
+
+.state-message.state-message {
+  margin: 0;
+  color: #2d3037;
+  font: 700 14px/1.4 Archivo, system-ui, sans-serif;
+}
+
+.state-message.state-message.ok {
+  color: #032c40;
+}
+
+.state-message.state-message.bad {
+  color: #9e0912;
+}
+
+.state-message.ok::before {
+  content: '\2713\00a0' / '';
+}
+
+.state-message.bad::before {
+  content: '!\00a0' / '';
+}
+
+/* ---------- "Are you sure?" pop-up (ConfirmDialog.jsx) ---------- */
 .confirm-backdrop {
   position: fixed;
   inset: 0;
@@ -1669,19 +1752,15 @@ html {
   width: 100%;
   max-width: 440px;
   padding: 24px;
-  border-radius: 6px;
-  background: #ffffff;
-  box-shadow: var(--shadow-float);
+  border: 2px solid #ce0c1b;
+  background: #fdfdfc;
   animation: card-enter 180ms ease-out;
 }
 
 .confirm-title {
   margin: 0 0 10px;
   color: black;
-  font-family: 'Integral CF', system-ui, sans-serif;
-  font-size: 20px;
-  font-style: italic;
-  text-transform: uppercase;
+  font: 800 20px/1.25 Archivo, system-ui, sans-serif;
 }
 
 .confirm-text {
@@ -1689,51 +1768,6 @@ html {
   color: #4a4d55;
   font-size: 15px;
   line-height: 1.5;
-}
-
-.confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-/* Same shapes as the cards' buttons: Stay like DETAILS, Leave like a red JOIN. The pop-up sits
-   outside .discover-page, so Discover's navy and red are written out here. */
-.confirm-actions button {
-  padding: 8px 16px;
-  border: 2px solid transparent;
-  border-radius: 6px;
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  font-size: large;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
-}
-
-.confirm-actions .confirm-cancel {
-  border-color: #003049;
-  background: #ffffff;
-  color: #003049;
-}
-
-.confirm-actions .confirm-cancel:hover {
-  background: #003049;
-  color: #ffffff;
-}
-
-.confirm-actions .confirm-ok {
-  background: #c1121f;
-  color: #ffffff;
-}
-
-.confirm-actions .confirm-ok:hover {
-  border-color: #780000;
-}
-
-.confirm-actions button:focus-visible {
-  outline: 3px solid #003049;
-  outline-offset: 2px;
 }
 
 @keyframes confirm-fade {

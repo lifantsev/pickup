@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
-// An "are you sure?" pop-up in the Discover cards' style: a title in the card font, a short
-// explanation, and two buttons shaped like JOIN / DETAILS. Rendered into <body> so a card around
+// An "are you sure?" pop-up in the design's red-bordered style: a title, a short explanation
+// and two buttons. Rendered into <body> so a card around
 // it can't clip or move it. Escape, a click outside, or `cancelText` closes it without acting.
 function ConfirmDialog({ title, children, confirmText, cancelText = 'Cancel', onConfirm, onCancel }) {
   const cancelRef = useRef(null)
@@ -26,12 +26,12 @@ function ConfirmDialog({ title, children, confirmText, cancelText = 'Cancel', on
       <div className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
         <h2 id="confirm-title" className="confirm-title">{title}</h2>
         <p className="confirm-text">{children}</p>
-        <div className="confirm-actions">
-          <button ref={cancelRef} type="button" className="confirm-cancel" onClick={onCancel}>
-            {cancelText}
-          </button>
-          <button type="button" className="confirm-ok" onClick={onConfirm}>
+        <div className="state-actions">
+          <button type="button" className="state-button red" onClick={onConfirm}>
             {confirmText}
+          </button>
+          <button ref={cancelRef} type="button" className="state-button outline" onClick={onCancel}>
+            {cancelText}
           </button>
         </div>
       </div>

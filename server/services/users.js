@@ -10,20 +10,25 @@ export function publicUser(user) {
   }
 }
 
+// Only for the user's own profile: it includes their home coordinates.
 export function profileUser(user) {
   return {
     ...publicUser(user),
     bio: user.bio,
+    homeLocation: user.homeLat == null ? null : { label: user.homeLabel, lat: user.homeLat, lng: user.homeLng },
     sports: user.sports.map(({ sport, skill }) => ({ sport, skill })),
   }
 }
 
-const PROFILE_FIELDS = new Set(['bio', 'sports', 'onboardingCompleted'])
+const PROFILE_FIELDS = new Set(['bio', 'sports', 'homeLocation', 'onboardingCompleted'])
+// Keep in sync with client/src/sports.js
 const SPORTS = new Set([
-  'Basketball', 'Soccer', 'Beach volleyball', 'Tennis', 'Ultimate', 'Spikeball',
+  'Soccer', 'Basketball', 'Beach volleyball', 'Tennis', 'Pickleball', 'Badminton',
+  'Table tennis', 'Flag football', 'Ultimate', 'Baseball', 'Spikeball',
 ])
 const SKILLS = new Set(['All levels', 'Beginner', 'Intermediate', 'Advanced'])
 const MAX_BIO_LENGTH = 300
+const MAX_HOME_LABEL_LENGTH = 80
 
 export function validateProfilePatch(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -59,6 +64,21 @@ export function validateProfilePatch(body) {
       return { error: 'Send true to mark onboarding complete.' }
     }
     patch.onboardingCompleted = true
+  }
+
+  if (Object.hasOwn(body, 'homeLocation')) {
+    const home = body.homeLocation
+    const label = typeof home?.label === 'string' ? home.label.trim() : ''
+    const inRange = (value, limit) => Number.isFinite(value) && Math.abs(value) <= limit
+    if (home !== null && (!label || !inRange(home.lat, 90) || !inRange(home.lng, 180))) {
+      return { error: 'Home location must have a label, lat and lng.' }
+    }
+    if (label.length > MAX_HOME_LABEL_LENGTH) {
+      return { error: `Home location must be ${MAX_HOME_LABEL_LENGTH} characters or fewer.` }
+    }
+    patch.homeLabel = home && label
+    patch.homeLat = home && home.lat
+    patch.homeLng = home && home.lng
   }
 
   let sports

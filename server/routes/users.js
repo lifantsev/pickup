@@ -163,7 +163,7 @@ router.get('/:profileId', requireProfileSession, async (req, res) => {
 })
 
 router.get('/', async (req, res, next) => {
-    res.json(await db.User.all())
+    res.json(await db.User.select('id', 'name').all())
 })
 
 export default router

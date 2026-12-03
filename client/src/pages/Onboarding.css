@@ -1,139 +1,236 @@
-.pickup-profile-setup {
-  --setup-navy: #032c40;
-  --setup-red: #ce0c1b;
-  --setup-surface: #fdfdfc;
-  max-width: 968px;
-  margin-inline: auto;
-  padding: 16px 40px 40px;
-  color: #080909;
-  font: 500 13px Archivo, "Schibsted Grotesk", system-ui, sans-serif;
+.setup-page {
+  /* Same colors as the sign-in page: blue is the main color, red is for calls to action. */
+  --navy: #112b3d;
+  --blue: var(--secondary);
+  --red: #bf2a28;
+  --error-text: #a32424;
+
+  /* The app is zoomed to 90% (--ui-scale in index.css), so divide that back out. */
+  min-height: calc(100dvh / var(--ui-scale, 1));
+  padding: 24px 32px 64px;
+  color: var(--ink);
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
 }
 
-.pickup-profile-setup__brand {
-  font-size: 16px;
+/* Same size and position as the menu bar's logo. */
+.setup-brand {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  color: var(--navy);
+  font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+  font-size: 24px;
   font-weight: 700;
 }
 
-.pickup-profile-setup h1 {
-  margin: 12px 0 16px;
-  font-size: 34px;
+.setup-content {
+  max-width: 640px;
+  margin: 32px auto 0;
+}
+
+.setup-page h1 {
+  margin-bottom: 36px;
+  color: var(--navy);
+  font-size: clamp(34px, 8vw, 54px);
   font-style: italic;
   font-weight: 900;
+  font-stretch: 112%;
   line-height: 1;
-  letter-spacing: -.03em;
+  letter-spacing: -0.03em;
   text-transform: uppercase;
 }
 
-.pickup-profile-setup__layout {
-  display: grid;
-  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
-  gap: 40px;
-  align-items: start;
-}
-
-.pickup-profile-setup__court {
-  display: block;
-  width: 100%;
-  height: 360px;
-  object-fit: cover;
-  clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%);
-}
-
-.pickup-profile-setup fieldset {
+.setup-page fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.pickup-profile-setup label {
-  display: block;
-  margin-bottom: 4px;
-  font-weight: 700;
+.setup-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.pickup-profile-setup__optional {
-  color: #4a4d55;
-  font-weight: 500;
-}
-
-.pickup-profile-setup textarea {
-  display: block;
-  width: 100%;
-  min-height: 80px;
-  resize: vertical;
-  padding: 10px;
-  border: 1px solid var(--setup-navy);
-  border-radius: 0;
-  background: var(--setup-surface);
-  color: inherit;
-  font: inherit;
-}
-
-.pickup-profile-setup h2 {
-  margin: 22px 0 10px;
-  font-size: 15px;
+.setup-heading {
+  padding-left: 10px;
+  border-left: 4px solid var(--blue);
+  color: var(--navy);
+  font-size: 20px;
   font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1;
   text-transform: uppercase;
 }
 
-.pickup-profile-setup__card {
-  margin-bottom: 10px;
-  padding: 14px 17px;
-  border: 1px solid #e3e1de;
-  background: var(--setup-surface);
+.setup-optional {
+  color: var(--muted-2);
+  font-size: 14px;
+  font-weight: 400;
+  font-stretch: 100%;
+  text-transform: none;
 }
 
-.pickup-profile-setup button {
-  padding: 9px 12px;
-  border: 1px solid var(--setup-navy);
+.setup-page textarea {
+  display: block;
+  width: 100%;
+  min-height: 112px;
+  padding: 10px 12px;
+  border: 2px solid var(--navy);
   border-radius: 0;
-  background: white;
-  color: var(--setup-navy);
-  font: 700 12px Archivo, "Schibsted Grotesk", system-ui, sans-serif;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.setup-tiles {
+  display: grid;
+  gap: 12px;
+}
+
+.setup-sports {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-levels {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.setup-page button {
+  border-radius: 0;
+  font: inherit;
   cursor: pointer;
 }
 
-.pickup-profile-setup button[aria-pressed="true"] {
-  background: var(--setup-navy);
-  color: white;
+.setup-tile {
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 2px solid var(--navy);
+  background: var(--surface);
+  color: var(--navy);
 }
 
-.pickup-profile-setup__skills,
-.pickup-profile-setup__actions {
+.setup-page .setup-tile {
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.setup-sports .setup-tile {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 14px;
+  text-align: left;
+}
+
+.setup-sports svg,
+.setup-skill svg {
+  flex: none;
+}
+
+.setup-levels {
   gap: 6px;
 }
 
-.pickup-profile-setup__skills { margin-top: 10px; }
-.pickup-profile-setup__actions { margin-top: 22px; }
+.setup-levels .setup-tile {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
 
-.pickup-profile-setup__actions button[type="submit"] {
-  border-color: var(--setup-red);
-  background: var(--setup-red);
+.setup-page textarea:hover,
+.setup-tile:hover {
+  border-color: var(--blue);
+}
+
+.setup-tile[aria-pressed='true'] {
+  border-color: var(--navy);
+  background: var(--navy);
   color: white;
-  font-weight: 800;
+}
+
+.setup-skill {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setup-skill h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.setup-actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.setup-page .setup-submit {
+  min-width: 180px;
+  min-height: 50px;
+  padding: 0 24px;
+  border: 0;
+  background: var(--red);
+  color: white;
+  font-weight: 700;
   text-transform: uppercase;
 }
 
-.pickup-profile-setup :focus-visible {
-  outline: 2px solid var(--setup-red);
+.setup-page .setup-submit:hover:enabled {
+  background: var(--error-text);
+}
+
+.setup-page .setup-skip {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--navy);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.setup-page button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.setup-page :is(textarea, button):focus-visible {
+  outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
 
-.pickup-profile-setup button:disabled {
-  cursor: wait;
-  opacity: .65;
-}
+@media (max-width: 640px) {
+  .setup-page {
+    padding: 24px 20px 40px;
+  }
 
-.pickup-profile-setup [role="alert"] {
-  color: #af0a17;
-  font-weight: 700;
-}
+  .setup-content {
+    margin-top: 16px;
+  }
 
-@media (max-width: 720px) {
-  .pickup-profile-setup { padding-inline: 20px; }
-  .pickup-profile-setup__layout { grid-template-columns: 1fr; }
-  .pickup-profile-setup__court { display: none; }
+  .setup-sports,
+  .setup-levels {
+    grid-template-columns: 1fr 1fr;
+  }
 }
