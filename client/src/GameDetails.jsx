@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api, gameUrl } from './api.js'
@@ -562,7 +563,12 @@ function GameView({ game: initialGame, me }) {
                     <div key={player.id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 16, borderColor: isYou ? 'var(--ink)' : 'var(--border)' }}>
                       <Avatar userId={player.id} name={player.name} you={isYou} />
                       <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                        <strong style={{ fontSize: 15, color: 'var(--ink)' }}>{isYou ? 'You' : player.name}</strong>
+                        <Link
+                          to={isYou ? '/profile' : `/users/${player.id}`}
+                          style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}
+                        >
+                          {isYou ? 'You' : player.name}
+                        </Link>
                         <span style={{ fontSize: 13, color: 'var(--muted)' }}>{player.id === host.id ? 'Host' : player.skill ?? game.skill}</span>
                       </span>
                       {isHost && !isYou && (
@@ -775,7 +781,12 @@ function GameView({ game: initialGame, me }) {
               <Avatar userId={host.id} name={host.name} size={52} />
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 13, color: 'var(--muted)' }}>Hosted by</span>
-                <strong style={{ fontSize: 17, color: 'var(--ink)' }}>{host.name}</strong>
+                <Link
+                  to={isHost ? '/profile' : `/users/${host.id}`}
+                  style={{ fontSize: 17, fontWeight: 700, color: 'var(--ink)' }}
+                >
+                  {host.name}
+                </Link>
                 {host.bio && <span style={{ fontSize: 13, color: 'var(--muted)' }}>{host.bio}</span>}
               </span>
             </div>

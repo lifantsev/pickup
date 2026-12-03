@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import basketballImg from './assets/images/basketball-court.svg'
 import soccerImg from './assets/images/soccer-pitch.svg'
 import volleyballImg from './assets/images/beach-volleyball-court.svg'
@@ -27,7 +28,9 @@ function GameCard({ game }) {
       <div className="card-information">
         <div className="card-header">
           <h2 className="card-game-sport">{sport}</h2>
-          <h2 className="card-game-title">{title}</h2>
+          <h2 className="card-game-title">
+            <Link to={`/games/${game.id}`} style={{ color: 'inherit' }}>{title}</Link>
+          </h2>
           <div className="card-more-info">
             <span className="card-label time-label"><FaClock aria-hidden="true" /><span>{startsAt}</span></span>
           </div>

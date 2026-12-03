@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
 import Onboarding from './pages/Onboarding.jsx'
+import Profile from './pages/Profile.jsx'
+import GameDetails from './GameDetails.jsx'
+
+function GameDetailsRoute() {
+  const { gameId } = useParams()
+  return <GameDetails key={gameId} gameId={gameId} />
+}
 
 // App loads the data; Discover decides how to display it.
 function App() {
@@ -99,16 +106,14 @@ function App() {
       ? <Onboarding key={user.id} onCompleted={setUser} />
       : <Navigate to="/onboarding" replace />
   }
-  // Simple profile page, to be replaced by Profile.jsx in future commit
   const profilePage = (
-      <div>
-      <p>Signed in as {user.name}</p> 
-      <button type="button" onClick={handleLogout} disabled={loggingOut}>
-        {loggingOut ? 'Logging out...' : 'Log out'}
-      </button>
-      {logoutError && <p role="alert">{logoutError}</p>}
-      </div>
-    )
+    <Profile
+      viewerId={user.id}
+      onLogout={handleLogout}
+      loggingOut={loggingOut}
+      logoutError={logoutError}
+    />
+  )
   
   // ------------------------
   return (
@@ -118,6 +123,8 @@ function App() {
         <Route path="/discover" element={<Discover games={games} loading={loading} error={error} />} />
         <Route path="/profile" element={profilePage} />
         <Route path="/onboarding" element={<Navigate to="/discover" replace />} />
+        <Route path="/users/:id" element={profilePage} />
+        <Route path="/games/:gameId" element={<GameDetailsRoute />} />
         <Route path="*" element={<Navigate to="/discover" replace />} />
       </Routes>
     </>
