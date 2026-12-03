@@ -5,13 +5,13 @@
 // again: existing locations and games are skipped, so a later run only tops up the coming days.
 import db, { client } from '../prisma/db.js'
 
-// Coordinates are approximate: good enough to rank by distance, verify before real use.
+// Coordinates for the first five come from Google's geocoder (Dec 2026); the rest are approximate.
 const LOCATIONS = [
-  { name: 'Pauley Pavilion courts', address: '301 Westwood Plaza, Los Angeles, CA 90095', lat: 34.0702, lng: -118.4468 },
-  { name: 'Drake Stadium fields', address: '340 Charles E. Young Dr N, Los Angeles, CA 90095', lat: 34.0683, lng: -118.4451 },
-  { name: 'Sunset Rec', address: '111 Easton Dr, Los Angeles, CA 90095', lat: 34.0748, lng: -118.4519 },
-  { name: 'Westwood Park', address: '1350 S Sepulveda Blvd, Los Angeles, CA 90025', lat: 34.0517, lng: -118.4443 },
-  { name: 'Santa Monica beach courts', address: '2600 Ocean Front Walk, Santa Monica, CA 90405', lat: 34.0092, lng: -118.4975 },
+  { name: 'Pauley Pavilion Courts', address: '301 Westwood Plaza, Los Angeles, CA 90095', lat: 34.0703, lng: -118.4469 },
+  { name: 'Drake Stadium Fields', address: '340 Charles E. Young Dr N, Los Angeles, CA 90095', lat: 34.072, lng: -118.4485 },
+  { name: 'Sunset Rec', address: '111 Easton Dr, Los Angeles, CA 90095', lat: 34.0747, lng: -118.4516 },
+  { name: 'Westwood Park', address: '1350 S Sepulveda Blvd, Los Angeles, CA 90025', lat: 34.0534, lng: -118.4484 },
+  { name: 'Santa Monica Beach Courts', address: 'Ocean Front Walk, Santa Monica, CA 90401', lat: 34.0079, lng: -118.4964 },
   { name: 'IM Field', lat: 34.0718, lng: -118.4465 },
   { name: 'Rec Center Court 1', lat: 34.0712, lng: -118.4455 },
   { name: 'Rec Center Court 2', lat: 34.0712, lng: -118.4455 },
@@ -22,9 +22,9 @@ const LOCATIONS = [
 // Added once per day. Two share the 6 PM hour so the distance ranking shows.
 const DAILY_GAMES = [
   { sport: 'Basketball', title: '[Demo] Lunch Runs', place: 'Rec Center Court 1', skill: 'All levels', at: [12, 0], maxPlayers: 10 },
-  { sport: 'Basketball', title: '[Demo] 5v5 at Pauley', place: 'Pauley Pavilion courts', skill: 'Intermediate', at: [18, 30], maxPlayers: 10 },
-  { sport: 'Beach volleyball', title: '[Demo] Beach Doubles', place: 'Santa Monica beach courts', skill: 'Beginner', at: [18, 0], maxPlayers: 4 },
-  { sport: 'Soccer', title: '[Demo] Night Soccer', place: 'Drake Stadium fields', skill: 'All levels', at: [20, 0], maxPlayers: 14 },
+  { sport: 'Basketball', title: '[Demo] 5v5 at Pauley', place: 'Pauley Pavilion Courts', skill: 'Intermediate', at: [18, 30], maxPlayers: 10 },
+  { sport: 'Beach volleyball', title: '[Demo] Beach Doubles', place: 'Santa Monica Beach Courts', skill: 'Beginner', at: [18, 0], maxPlayers: 4 },
+  { sport: 'Soccer', title: '[Demo] Night Soccer', place: 'Drake Stadium Fields', skill: 'All levels', at: [20, 0], maxPlayers: 14 },
   { sport: 'Beach volleyball', title: '[Demo] Two-Person Rally', place: 'Sunset Rec', skill: 'All levels', at: [20, 30], maxPlayers: 2, full: true },
 ]
 

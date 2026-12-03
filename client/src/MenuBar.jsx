@@ -5,7 +5,6 @@ import { Link, NavLink } from 'react-router-dom'
 const links = [
   { to: '/discover', label: 'Discover' },
   { to: '/my-games', label: 'My games' },
-  { label: 'Map' },
   { to: '/create-game', label: 'Create game' },
   { to: '/profile', label: 'Profile' },
 ]
@@ -14,6 +13,8 @@ function MenuBar() {
   return (
     <header className="menu-bar">
       <Link className="menu-bar-logo" to="/discover">pickup</Link>
+      {/* Discover puts its search bar here (with a portal), so it sits next to the logo. */}
+      <div id="menu-bar-search" className="menu-bar-search" />
       <nav className="menu-bar-links" aria-label="Primary">
         {links.map(({ to, label }) => (
           to

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="488" viewBox="0 0 300 122" fill="none" stroke-width="1.5">
+  <title>Generic sport</title>
+  <rect width="300" height="122" fill="#032d42"/>
+  <path d="M0 105L163 0H222L33 122H0ZM300 20V68L216 122H142Z" fill="#6598b6" fill-opacity=".2"/>
+  <path d="M33 46V23H59M241 23H267V46M33 76V99H59M241 99H267V76" stroke="#6598b6"/>
+  <circle cx="108" cy="76" r="7" stroke="#fbefd6" stroke-width="2"/>
+  <path d="M119 76H137Q155 76 155 60V52Q155 42 169 42H191" stroke="#fbefd6" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
+  <path d="M185 36L192 42L185 48" stroke="#fbefd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="168" cy="79" r="8" fill="#c81024" stroke="#fbefd6" stroke-width="1.5"/>
+</svg>

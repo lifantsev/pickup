@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes, useMatch, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useMatch, useParams } from 'react-router-dom'
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
@@ -23,6 +23,8 @@ function App() {
 
   const [user, setUser] = useState(null)
   const [checking, setChecking] = useState(true)
+
+  const location = useLocation()
 
   const onDiscover = useMatch('/discover') !== null
   const onMyGames = useMatch('/my-games') !== null
@@ -88,36 +90,51 @@ function App() {
   }, [])
 
   if (checking) return <p role="status">Checking your session...</p>
-  if (!user) return <SignIn onSignedIn={setUser} />
+
+  // Pages that need an account send signed-out visitors to /signin and remember where they
+  // were headed, so sign-in can bring them back there.
+  const requireSignIn = (page) =>
+    user ? page : <Navigate to="/signin" replace state={{ from: location.pathname }} />
+  const afterSignIn = location.state?.from ?? '/discover'
 
   return (
     <>
-      <MenuBar />
+      {location.pathname !== '/signin' && <MenuBar />}
       <Routes>
-        <Route path="/discover" element={
-          <Discover
-            games={games}
-            loading={loading}
-            error={error}
-            userLocation={userLocation}
-            onGameChange={updateGame}
-            onReload={() => setReloadKey((key) => key + 1)}
-          />
-        } />
-        <Route path="/my-games" element={
-          <MyGames
-            games={games}
-            loading={loading}
-            error={error}
-            userLocation={userLocation}
-            onGameChange={updateGame}
-            onReload={() => setReloadKey((key) => key + 1)}
-          />
-        } />
-        <Route path="/games/:id" element={<GameDetailsRoute />} />
-        <Route path="/profile" element={<Profile user={user} />} />
-        <Route path="/create-game" element={<CreateGame games={games} user={user} />} />
-        <Route path="*" element={<Navigate to="/discover" replace />} />
+        <Route
+          path="/signin"
+          element={user ? <Navigate to={afterSignIn} replace /> : <SignIn onSignedIn={setUser} />}
+        />
+        <Route
+          path="/discover"
+          element={requireSignIn(
+            <Discover
+              games={games}
+              loading={loading}
+              error={error}
+              userLocation={userLocation}
+              onGameChange={updateGame}
+              onReload={() => setReloadKey((key) => key + 1)}
+            />,
+          )}
+        />
+        <Route
+          path="/my-games"
+          element={requireSignIn(
+            <MyGames
+              games={games}
+              loading={loading}
+              error={error}
+              userLocation={userLocation}
+              onGameChange={updateGame}
+              onReload={() => setReloadKey((key) => key + 1)}
+            />,
+          )}
+        />
+        <Route path="/games/:id" element={requireSignIn(<GameDetailsRoute />)} />
+        <Route path="/create-game" element={requireSignIn(<CreateGame games={games} user={user} />)} />
+        <Route path="/profile" element={requireSignIn(<Profile user={user} />)} />
+        <Route path="*" element={requireSignIn(<Navigate to="/discover" replace />)} />
       </Routes>
     </>
   )

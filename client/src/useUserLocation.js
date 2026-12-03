@@ -4,7 +4,7 @@ const browserLocation = () =>
   new Promise((resolve) => {
     if (!navigator.geolocation) return resolve(null)
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude, source: 'browser' }),
+      ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude }),
       () => resolve(null), // denied, unavailable or timed out
       { timeout: 10000, maximumAge: 5 * 60 * 1000 },
     )
@@ -14,7 +14,7 @@ const homeLocation = async () => {
   try {
     const res = await fetch('/api/me')
     const home = res.ok ? (await res.json()).homeLocation : null
-    return home ? { lat: home.lat, lng: home.lng, source: 'home' } : null
+    return home ? { lat: home.lat, lng: home.lng } : null
   } catch {
     return null
   }

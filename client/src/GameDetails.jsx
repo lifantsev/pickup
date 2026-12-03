@@ -2,51 +2,19 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { FaCalendarPlus, FaDiamondTurnRight, FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
-import { api, gameUrl, joinGame } from './api.js'
+import { api, gameUrl, joinGame, joinWaitlist, leaveGame, leaveWaitlist } from './api.js'
 import { loadGoogleMaps, MAP_ID } from './loadGoogleMaps.js'
 import { RemovePlayerDialog, SKILLS, SPORTS, toLocalInput, useGameEditor, useLocations } from './HostTools.jsx'
-import basketballImg from './assets/images/basketball-court.svg'
-import soccerImg from './assets/images/soccer-pitch.svg'
-import volleyballImg from './assets/images/beach-volleyball-court.svg'
+import Avatar from './Avatar.jsx'
+import ParkPin from './ParkPin.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
+import { createRoot } from 'react-dom/client'
+import { sportImage } from './sports.js'
 
 // Game detail page (design/screens/Game.dc.html).
 // Loads the game from GET /api/game-details/:id and the viewer from GET /api/me.
 
 const TZ = 'America/Los_Angeles'
-const AVATARS = [
-  ['#E3E9F5', '#2F62B0'],
-  ['#F3E6D8', '#7A4A1E'],
-  ['#E0F0E6', '#22663F'],
-  ['#EEE6F7', '#5B3B8C'],
-  ['#F7E3E6', '#9A2F45'],
-  ['#E6EEF2', '#2D5A70'],
-]
-const SPORT_TINTS = {
-  Basketball: ['#F3E6D8', '#7A4A1E'],
-  Soccer: ['#E0F0E6', '#22663F'],
-  'Beach volleyball': ['#E3EEF7', '#24598C'],
-  Tennis: ['#E3E9F5', '#2F62B0'],
-  Ultimate: ['#DDEEE8', '#22594A'],
-  Spikeball: ['#FBF0D4', '#7A5A0C'],
-}
-
-// Hero image per sport (same art as the Discover cards). Sports without one keep the tinted block.
-const SPORT_IMAGES = {
-  basketball: basketballImg,
-  soccer: soccerImg,
-  'beach volleyball': volleyballImg,
-}
-
-const initials = (name) =>
-  name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
-
-const avatarColors = (userId) =>
-  AVATARS[[...String(userId)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % AVATARS.length]
 
 const fmt = (date, opts) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, ...opts }).format(date)
 
@@ -96,10 +64,7 @@ function ago(iso, now) {
 }
 
 // Both resolve to { players }: the roster after the change, straight from the server.
-const leaveGame = (gameId) => api('DELETE', `${gameUrl(gameId)}/join`)
 // These two resolve to { players, waitlist } too.
-const joinWaitlist = (gameId) => api('POST', `${gameUrl(gameId)}/waitlist`)
-const leaveWaitlist = (gameId) => api('DELETE', `${gameUrl(gameId)}/waitlist`)
 
 // Comment calls. Each resolves to the saved comment (delete resolves to null).
 // Anyone can post, reply and edit their own; the host can pin; the author or the host can delete.
@@ -123,28 +88,6 @@ const sortComments = (list) => {
       pinned.has(threadOf(b)) - pinned.has(threadOf(a)) ||
       latest.get(threadOf(a)) - latest.get(threadOf(b)) ||
       new Date(a.createdAt) - new Date(b.createdAt),
-  )
-}
-
-function Avatar({ userId, name, size = 38, you = false }) {
-  const [bg, fg] = you ? ['#121316', '#FFFFFF'] : avatarColors(userId)
-  return (
-    <span
-      style={{
-        flex: 'none',
-        width: size,
-        height: size,
-        borderRadius: 999,
-        background: bg,
-        color: fg,
-        display: 'grid',
-        placeItems: 'center',
-        fontSize: size > 40 ? 17 : 13,
-        fontWeight: 700,
-      }}
-    >
-      {initials(name)}
-    </span>
   )
 }
 
@@ -302,7 +245,9 @@ const SPORT_COLORS = {
   Spikeball: '#7A5A0C',
 }
 
-// Google Maps preview of the game's location: a plain picture of the map with a dot on the spot,
+// Google Maps preview of the game's location: a plain picture of the map with the same sport pin
+// as the Discover map (ParkPin.jsx) on the spot, or a colored dot if the map has no Map ID
+// (custom pins need one),
 // with every control and gesture off so the whole thing works as one link to driving directions.
 // Renders nothing at all if the Maps API can't load, so a missing key leaves the place card tidy
 // rather than showing a broken grey box.
@@ -313,6 +258,8 @@ function MapPreview({ lat, lng, sport, name }) {
   useEffect(() => {
     let cancelled = false
     let circle = null
+    let marker = null
+    let pinRoot = null
 
     loadGoogleMaps()
       .then(() => {
@@ -327,6 +274,16 @@ function MapPreview({ lat, lng, sport, name }) {
           keyboardShortcuts: false,
           clickableIcons: false,
         })
+        if (MAP_ID) {
+          // The pin is drawn by React into its own element, which the marker then shows.
+          return window.google.maps.importLibrary('marker').then(({ AdvancedMarkerElement }) => {
+            if (cancelled) return
+            const content = document.createElement('div')
+            pinRoot = createRoot(content)
+            pinRoot.render(<ParkPin sport={sport} />)
+            marker = new AdvancedMarkerElement({ map, position: center, content, gmpClickable: false })
+          })
+        }
         const color = SPORT_COLORS[sport] ?? '#121316'
         // A 25 m circle is about the 12 px dot the design asks for at zoom 16, and unlike a marker
         // it needs no extra library and stays put if the map ever gains its own zoom.
@@ -337,6 +294,9 @@ function MapPreview({ lat, lng, sport, name }) {
     return () => {
       cancelled = true
       circle?.setMap(null)
+      if (marker) marker.map = null
+      // Unmount after this render finishes; React warns about unmounting a root mid-render.
+      if (pinRoot) setTimeout(() => pinRoot.unmount())
     }
   }, [lat, lng, sport])
 
@@ -634,8 +594,6 @@ function GameView({ game: initialGame, me }) {
     if (await editor.save(changes)) setEdits(null)
   }
   const startsIn = startsInText(game.startsAt, now)
-  const [sportBg, sportFg] = SPORT_TINTS[game.sport] ?? SPORT_TINTS.Basketball
-  const sportImage = SPORT_IMAGES[game.sport.toLowerCase()]
   const startClock = fmt(new Date(game.startsAt), { hour: 'numeric', minute: '2-digit' }).replace(' PM', '').replace(' AM', '')
 
   const submitComment = async (event) => {
@@ -689,7 +647,17 @@ function GameView({ game: initialGame, me }) {
 
   const commentActions = { me, host, now, onPin: togglePin, onEdit: editComment, onReply: addReply, onDelete: removeComment }
 
-  const toggle = async () => {
+  // Leaving (the game or the waitlist) asks first, like on the Discover cards.
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  // Whether the pointer is on the button: JOINED / WAITLISTED then reads LEAVE, like the cards.
+  const [hovering, setHovering] = useState(false)
+  const toggle = () => {
+    if (joined || onWaitlist) setConfirmLeave(true)
+    else runToggle()
+  }
+
+  const runToggle = async () => {
+    setConfirmLeave(false)
     setBusy(true)
     setNotice(null)
     try {
@@ -717,17 +685,25 @@ function GameView({ game: initialGame, me }) {
   const leftText = isFull ? 'Full' : spotsLeft === 1 ? '1 spot left' : `${spotsLeft} spots left`
   const isCanceled = game.status === 'canceled'
   const buttonDisabled = busy || isHost || (isCanceled && !joined && !onWaitlist)
-  const buttonLabel = isHost
-    ? 'You’re hosting'
-    : joined
-      ? 'Leave game'
-      : onWaitlist
-        ? 'Leave waitlist'
-        : isCanceled
-          ? 'Game canceled'
-          : isFull
-            ? 'Join waitlist'
-            : 'Join game'
+  // Same words and colors as the Discover cards' button (JoinButton.jsx): red JOIN, white JOIN
+  // WAITLIST, navy JOINED / WAITLISTED / HOSTING that turns dark red and reads LEAVE on hover.
+  const canLeave = (joined || onWaitlist) && !isHost
+  const buttonKind = isHost || joined || onWaitlist ? 'mine' : isCanceled ? 'closed' : isFull ? 'waitlist' : 'open'
+  const buttonLabel = busy
+    ? canLeave ? 'LEAVING…' : 'JOINING…'
+    : isHost
+      ? 'HOSTING'
+      : canLeave && hovering
+        ? 'LEAVE'
+        : joined
+          ? 'JOINED'
+          : onWaitlist
+            ? 'WAITLISTED'
+            : isCanceled
+              ? 'CANCELED'
+              : isFull
+                ? 'JOIN WAITLIST'
+                : 'JOIN GAME'
   const noticeColor = notice?.kind === 'success' ? 'var(--success)' : notice?.kind === 'error' ? 'var(--error)' : 'var(--muted)'
 
   return (
@@ -737,8 +713,8 @@ function GameView({ game: initialGame, me }) {
           ← All games
         </BackToGames>
 
-        <div style={{ position: 'relative', height: 320, borderRadius: 30, overflow: 'hidden', background: sportBg, color: sportFg }}>
-          {sportImage && <img src={sportImage} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
+        <div style={{ position: 'relative', height: 320, borderRadius: 30, overflow: 'hidden' }}>
+          <img src={sportImage(game.sport)} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
           {startsIn && (
             <span style={{ position: 'absolute', left: 22, top: 22, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 15px', borderRadius: 999, background: 'var(--ink)', color: '#fff', fontSize: 14, fontWeight: 600 }}>
               <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--live)' }} />
@@ -1078,21 +1054,28 @@ function GameView({ game: initialGame, me }) {
               </p>
               <button
                 type="button"
+                className={`join-button details-join ${buttonKind}${canLeave && hovering ? ' leave' : ''}${busy ? ' busy' : ''}`}
                 onClick={toggle}
+                onMouseEnter={() => setHovering(true)}
+                onMouseLeave={() => setHovering(false)}
                 disabled={buttonDisabled}
-                style={{
-                  height: 56,
-                  borderRadius: 999,
-                  border: '1.5px solid var(--ink)',
-                  background: joined ? 'var(--surface)' : 'var(--ink)',
-                  color: joined ? 'var(--ink)' : '#fff',
-                  font: "700 17px 'Schibsted Grotesk', system-ui, sans-serif",
-                  cursor: buttonDisabled ? 'not-allowed' : 'pointer',
-                  opacity: buttonDisabled ? 0.45 : 1,
-                }}
+                aria-label={canLeave && !busy ? `${joined ? 'Joined' : 'On the waitlist'}. Leave ${joined ? 'game' : 'waitlist'}` : undefined}
               >
-                {busy ? 'Working…' : buttonLabel}
+                {buttonLabel}
               </button>
+              {confirmLeave && (
+                <ConfirmDialog
+                  title={joined ? 'Leave this game?' : 'Leave the waitlist?'}
+                  confirmText={joined ? 'LEAVE GAME' : 'LEAVE WAITLIST'}
+                  cancelText="STAY"
+                  onConfirm={runToggle}
+                  onCancel={() => setConfirmLeave(false)}
+                >
+                  {joined
+                    ? 'Your spot opens up for someone else. You can join again later if there’s still room.'
+                    : 'You’ll lose your place in line. You can join the waitlist again later.'}
+                </ConfirmDialog>
+              )}
               {isHost && (
                 <>
                   <div style={{ display: 'flex', gap: 10 }}>

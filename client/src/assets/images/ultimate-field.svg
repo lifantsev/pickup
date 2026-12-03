@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="488" viewBox="0 0 300 122" fill="none" stroke-width="1.5">
+  <title>Ultimate field</title>
+  <rect width="300" height="122" fill="#6598b6"/>
+  <rect x="23" y="24" width="254" height="74" fill="#032d42" fill-opacity=".16"/>
+  <path d="M23 24H70V98H23ZM230 24H277V98H230Z" fill="#032d42" fill-opacity=".48"/>
+  <path d="M70 24H101V98H70ZM134 24H166V98H134ZM199 24H230V98H199Z" fill="#fbefd6" fill-opacity=".09"/>
+  <path d="M23 24H277V98H23ZM70 24V98M230 24V98" stroke="#fbefd6"/>
+  <path d="M101 60H103M197 60H199" stroke="#fbefd6" stroke-width="2" stroke-linecap="round"/>
+  <path d="M120 84Q142 81 157 68" stroke="#fbefd6" stroke-dasharray="4 5" stroke-linecap="round"/>
+  <g transform="rotate(-20 172 60)">
+    <ellipse cx="172" cy="62" rx="15" ry="7.5" fill="#032d42"/>
+    <ellipse cx="172" cy="59" rx="15" ry="7" fill="#c81024" stroke="#fbefd6" stroke-width="1.2"/>
+    <ellipse cx="172" cy="59" rx="9" ry="3.5" stroke="#fbefd6" stroke-width="1"/>
+  </g>
+</svg>

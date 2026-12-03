@@ -1,16 +1,15 @@
 import { useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import GameCard from '../GameCard.jsx'
+import GameRow from '../GameRow.jsx'
 import { gameMiles } from '../distance.js'
-import { hasStarted } from '../joinStatus.js'
 import { sortGames } from '../sortGames.js'
 
 // The games the signed-in user is part of, one group at a time behind a sliding switch.
 //
 // App already fetches /api/games with each game's `viewerStatus` for the signed-in user, so this
 // page filters the list App passes down rather than asking the server again. It reuses Discover's
-// GameCard and its `discover-page` class, which is where the page's colours are defined, so the
-// cards and the palette match Discover exactly.
+// game card (GameRow) and its `discover-page` class, which is where the page's colours are
+// defined, so the cards and the palette match Discover exactly.
 
 const GROUPS = [
   { status: 'host', label: 'Hosting', empty: 'You aren’t hosting any games yet.' },
@@ -30,7 +29,6 @@ function MyGames({ games, loading, error, userLocation, onGameChange, onReload }
     games: sortGames(games.filter((game) => game.viewerStatus === group.status), userLocation),
   }))
   const total = grouped.reduce((sum, group) => sum + group.games.length, 0)
-  const upcoming = grouped.reduce((sum, group) => sum + group.games.filter((game) => !hasStarted(game)).length, 0)
 
   // Open on the group the URL asks for, else the first one that has anything in it.
   const asked = searchParams.get('show')
@@ -62,14 +60,8 @@ function MyGames({ games, loading, error, userLocation, onGameChange, onReload }
   return (
     <main className="discover-page">
       <header style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <h1 style={{ fontStyle: 'italic' }}>My games</h1>
-        {!loading && !error && total > 0 && (
-          <p className="sort-note">
-            {upcoming === 0
-              ? 'Nothing coming up. These games have already started.'
-              : `${upcoming} coming up. Games that already started are at the end of each list.`}
-          </p>
-        )}
+        {/* The menu bar already says My games; this heading is for screen readers. */}
+        <h1 className="visually-hidden">My games</h1>
       </header>
 
       {loading && <p role="status">Loading your games…</p>}
@@ -119,7 +111,7 @@ function MyGames({ games, loading, error, userLocation, onGameChange, onReload }
               <ul className="game-list">
                 {active.games.map((game) => (
                   <li key={game.id}>
-                    <GameCard
+                    <GameRow
                       game={game}
                       miles={gameMiles(game, userLocation)}
                       onGameChange={onGameChange}

@@ -7,7 +7,11 @@ import { currentUserId } from '../currentUser.js'
 
 const router = Router()
 
-const SPORTS = ['Basketball', 'Soccer', 'Beach volleyball', 'Tennis', 'Ultimate', 'Spikeball']
+// Keep in sync with client/src/sports.js
+const SPORTS = [
+  'Soccer', 'Basketball', 'Beach volleyball', 'Tennis', 'Pickleball', 'Badminton',
+  'Table tennis', 'Flag football', 'Ultimate', 'Baseball', 'Spikeball',
+]
 const SKILLS = ['All levels', 'Beginner', 'Intermediate', 'Advanced']
 
 // Ids are integers. Returns null for anything else (the route then replies 404).
