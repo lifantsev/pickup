@@ -24,7 +24,27 @@
    Google anchors a marker's bottom-center to its coordinate. */
 .park-pins {
   display: flex;
-  gap: 4px;
+}
+
+.park-pin-wrap + .park-pin-wrap {
+  margin-left: 4px;
+  transition: margin-left 180ms ease;
+}
+
+/* Zoomed out (GameMap.jsx adds .stacked): the pins pile up with only 6px of each one showing,
+   like Google Maps does with places that are close together. Hovering the pile fans it out. */
+.park-pins.stacked .park-pin-wrap + .park-pin-wrap {
+  margin-left: -32px;
+}
+
+.park-pins.stacked:hover .park-pin-wrap + .park-pin-wrap {
+  margin-left: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .park-pin-wrap + .park-pin-wrap {
+    transition: none;
+  }
 }
 
 /* Holds a pin and its hover preview. */

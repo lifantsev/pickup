@@ -31,18 +31,23 @@ function SplitPane({ left, right, className = '' }) {
   const [dragging, setDragging] = useState(false)
   const [top, setTop] = useState(0)
 
+  // The page is drawn zoomed out (see --ui-scale in index.css), but the pointer and
+  // getBoundingClientRect work in screen pixels, so screen pixels are divided by this to get
+  // the CSS pixels the styles use. currentCSSZoom is 1 in browsers that don't support it.
+  const zoom = () => rootRef.current.currentCSSZoom ?? 1
+
   // Fill the window from wherever the panes start (just under the menu bar) to the bottom.
   useLayoutEffect(() => {
-    const measure = () => setTop(rootRef.current.getBoundingClientRect().top + window.scrollY)
+    const measure = () => setTop((rootRef.current.getBoundingClientRect().top + window.scrollY) / zoom())
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
   }, [])
 
   // The width the left panel actually has right now (after CSS limits it).
-  const currentWidth = () => rootRef.current.firstElementChild.getBoundingClientRect().width
+  const currentWidth = () => rootRef.current.firstElementChild.getBoundingClientRect().width / zoom()
 
-  const widthAt = (clientX) => clientX - rootRef.current.getBoundingClientRect().left
+  const widthAt = (clientX) => (clientX - rootRef.current.getBoundingClientRect().left) / zoom()
 
   const onPointerDown = (event) => {
     event.preventDefault() // no text selection while dragging

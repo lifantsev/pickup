@@ -20,6 +20,10 @@ const placed = (game) => game.location?.lat != null && game.location?.lng != nul
 const OPEN_DELAY = 120
 const CLOSE_DELAY = 500
 
+// Zoomed out further than this, a park's pins stack on top of each other (hovering the stack
+// fans them out); zoomed in this far or more, they sit side by side. 15 is about street level.
+const SPREAD_ZOOM = 15
+
 // One marker per park, holding one pin per sport played there, side by side:
 // [{ location, pins: [{ key, sport, games }] }]. Sharing one marker keeps a park's pins together
 // when the map zooms. With several pins, each tip sits a little to the side of the park's spot.
@@ -89,6 +93,8 @@ function PinPreview({ pin }) {
 function GameMap({ games, allGames, selected, onSelect }) {
   // The pin under the pointer (its key), for the preview.
   const [hovered, setHovered] = useState(null)
+  // Whether the map is zoomed in enough to spread each park's pins out (see SPREAD_ZOOM).
+  const [spread, setSpread] = useState(false)
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -127,6 +133,8 @@ function GameMap({ games, allGames, selected, onSelect }) {
         // "greedy": scrolling zooms and dragging pans right away, like on Google Maps.
         gestureHandling="greedy"
         onClick={() => onSelect(null)}
+        // Runs on every camera move, but React skips the re-render when the answer is unchanged.
+        onCameraChanged={(event) => setSpread(event.detail.zoom >= SPREAD_ZOOM)}
       >
         {parksFor(games).map((park) => {
           const pinSelected = (pin) =>
@@ -143,14 +151,18 @@ function GameMap({ games, allGames, selected, onSelect }) {
               // Each pin handles its own click below.
               clickable
             >
-              <div className="park-pins">
-                {park.pins.map((pin) => {
+              <div className={spread || park.pins.length === 1 ? 'park-pins' : 'park-pins stacked'}>
+                {park.pins.map((pin, index) => {
                   const isSelected = pinSelected(pin)
                   const count = pin.games.length
                   return (
                     <div
                       key={pin.key}
                       className="park-pin-wrap"
+                      // In a stack, the first pin is on top, unless another is selected or hovered.
+                      style={{
+                        zIndex: hovered === pin.key ? 100 : isSelected ? 50 : park.pins.length - index,
+                      }}
                       role="button"
                       tabIndex={0}
                       aria-pressed={isSelected}
