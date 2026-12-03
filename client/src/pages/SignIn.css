@@ -1,16 +1,12 @@
+/* Colors, fonts, corners and the red button come from index.css (--label, --accent, --error,
+   .btn), so this page matches the rest of the site. */
 .sign-in {
-  --navy: #112b3d;
-  --blue: var(--secondary);
-  --red: #bf2a28; /* calls to action only */
-  --error-text: #a32424;
-
   display: flex;
   flex-direction: column;
   /* The app is zoomed to 90% (--ui-scale in index.css), so divide that back out. */
   min-height: calc(100dvh / var(--ui-scale, 1));
   padding: 24px 32px 40px;
-  color: var(--ink);
-  font-family: 'Archivo', system-ui, sans-serif;
+  color: var(--text-2);
   font-size: 16px;
   line-height: 1.4;
 }
@@ -20,8 +16,7 @@
   display: flex;
   align-items: center;
   min-height: 52px;
-  color: var(--navy);
-  font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+  color: var(--ink); /* same as the menu bar's logo */
   font-size: 24px;
   font-weight: 700;
 }
@@ -35,21 +30,25 @@
 
 .sign-in h1 {
   margin-bottom: 28px;
-  color: var(--navy);
-  font-size: clamp(36px, 8vw, 54px);
+  color: var(--ink);
+  font-family: 'Integral CF', system-ui, sans-serif;
+  font-size: clamp(32px, 6vw, 44px);
   font-style: italic;
-  font-weight: 900;
-  font-stretch: 112%;
   line-height: 1;
-  letter-spacing: -0.03em;
   text-transform: uppercase;
 }
 
 /* Holds the space while Google's script loads, so the form below doesn't jump. Clipped because
    Google briefly shows a placeholder and the real button one above the other. */
 .sign-in-google {
-  height: 42px;
+  height: 44px;
   overflow-y: clip;
+  /* Google's button is an iframe from google.com. Browsers misplace clicks inside an iframe that
+     sits in a zoomed page (the app is drawn at --ui-scale, see index.css), so this box is drawn at
+     full size instead, like the Discover map. (A percentage width already accounts for the zoom,
+     so 100% is still exactly as wide as the form below it.) */
+  zoom: calc(1 / var(--ui-scale, 1));
+  width: 100%;
 }
 
 .sign-in-content > .state-message.state-message {
@@ -70,29 +69,57 @@
 }
 
 .sign-in-field label {
-  font-weight: 600;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   line-height: 1.2;
+  text-transform: uppercase;
+}
+
+/* "or" between Google's button and the email form. */
+.sign-in-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 0;
+  color: var(--muted-2);
+  font-size: 13px;
+  text-transform: uppercase;
+}
+
+.sign-in-or::before,
+.sign-in-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-2);
 }
 
 .sign-in-hint {
   color: var(--muted-2);
-  font-size: 14px;
-  font-weight: 400;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
+/* Same as the search bar: white, with a border that turns navy on hover and focus. */
 .sign-in input {
   width: 100%;
-  min-height: 48px;
+  min-height: 46px;
   padding: 8px 12px;
-  border: 2px solid var(--navy);
-  border-radius: 0;
-  background: var(--surface);
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: #ffffff;
   color: var(--ink);
   font: inherit;
+  transition: border-color 180ms ease;
 }
 
-.sign-in input:hover {
-  border-color: var(--blue);
+.sign-in input:hover,
+.sign-in input:focus {
+  border-color: var(--label);
+  outline: none;
 }
 
 .sign-in-password {
@@ -103,40 +130,32 @@
   padding-right: 76px;
 }
 
-.sign-in button {
-  font: inherit;
-  cursor: pointer;
-}
-
+/* Show / Hide inside the password box. */
 .sign-in-show {
   position: absolute;
-  inset: 2px 2px 2px auto;
+  inset: 3px 3px 3px auto;
   width: 66px;
   padding: 0;
   border: 0;
+  border-radius: 4px;
   background: none;
-  color: var(--navy);
+  color: var(--label);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 13px;
   font-weight: 600;
-}
-
-.sign-in .sign-in-submit {
-  min-height: 50px;
-  margin-top: 4px;
-  border: 0;
-  border-radius: 0;
-  background: var(--red);
-  color: white;
-  font-weight: 700;
   text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 180ms ease;
 }
 
-.sign-in .sign-in-submit:hover:enabled {
-  background: var(--error-text);
+.sign-in-show:hover {
+  background: var(--bg);
 }
 
-.sign-in button:disabled {
-  opacity: 0.6;
-  cursor: wait;
+/* The shared red button (.btn .btn-red), full width. */
+.sign-in .sign-in-submit {
+  width: 100%;
+  margin-top: 4px;
 }
 
 .sign-in-switch {
@@ -149,14 +168,21 @@
   padding: 0 2px;
   border: 0;
   background: none;
-  color: var(--red);
+  color: var(--label);
+  font: inherit;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.sign-in-switch button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .sign-in :is(input, button):focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--label);
   outline-offset: 2px;
 }
 
@@ -170,6 +196,6 @@
   }
 
   .sign-in h1 {
-    font-size: 34px;
+    font-size: 30px;
   }
 }

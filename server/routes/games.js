@@ -45,33 +45,17 @@ router.param('id_own', async (req, res, next, idStr) => {
 ///////////
 // WRITE //
 ///////////
-router.post('/:id/participants', async (req, res, next) => {
-    const { userId } = req.body
-    if (!userId) 
-        return res.status(400).json({ error: 'Required field `userId` is missing'})
-
-    const [user] = await db.User.where({id: Number(userId)}).include('ownedGames').include('joinedGames').all()
-    if (!user)
-        return res.status(404).json({ error: "Invalid userId. User with id "+userId+" doesn't exist" })
-
-    console.log(req.game.id)
-    console.log(user)
-    if (user.joinedGames.some(g => g.gameId == req.game.id).length > 0)
-        return res.status(409).json({ error: "User is already participating in this game" })
-
-    if (user.ownedGames.some(g => g.id == req.game.id).length > 0)
-        return res.status(409).json({ error: "User owns this game, cannot join as a participant" })
-
-    const participation = await db.GameParticipant.create({ userId: user.id, gameId: req.game.id })
-    res.status(201).json(participation)
-})
+// (Joining a game is POST /game-details/:id/join, which uses the signed-in user.)
 
 router.post('/', async (req, res, next) => {
-    const { sport, locationId, time, ownerId, title, skill, maxPlayers, durationMin, notes } = req.body
+    // The host is always the signed-in user; an ownerId in the body is ignored, so nobody can
+    // create games in someone else's name.
+    const ownerId = req.session?.userId
+    if (!ownerId) return res.status(401).json({ error: 'Please sign in to create a game.' })
+    const { sport, locationId, time, title, skill, maxPlayers, durationMin, notes } = req.body
     if (!sport)      return res.status(400).json({ error: 'Game creation: Missing sport field'})
     if (!locationId) return res.status(400).json({ error: 'Game creation: Missing location field'})
     if (!time)       return res.status(400).json({ error: 'Game creation: Missing time field'})
-    if (!ownerId)    return res.status(400).json({ error: 'Game creation: Missing ownerId field'})
 
     if (title != null && (typeof title !== 'string' || !title.trim()))
         return res.status(400).json({ error: 'Title must be a non-empty string' })

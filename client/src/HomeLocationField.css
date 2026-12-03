@@ -10,46 +10,66 @@
   gap: 8px;
 }
 
+/* Same as the sign-in inputs: white, with a border that turns navy on hover and focus. */
 .home-field-row input {
   flex: 1 1 200px;
   min-width: 0;
   min-height: 44px;
   padding: 8px 12px;
-  border: 2px solid #112b3d;
-  border-radius: 0;
-  background: var(--surface);
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: #ffffff;
   color: var(--ink);
   font: inherit;
   font-size: 16px;
+  transition: border-color 180ms ease;
+}
+
+.home-field-row input:hover,
+.home-field-row input:focus {
+  border-color: var(--label);
+  outline: none;
 }
 
 .home-field-row input[aria-invalid] {
-  border-color: #bf2a28;
+  border-color: var(--error);
 }
 
+/* Same as the shared outline button (.btn .btn-outline), a little smaller. */
 .home-field .home-field-row button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
   padding: 0 14px;
-  border: 2px solid #112b3d;
-  background: var(--surface);
-  color: #112b3d;
-  font: inherit;
+  border: 2px solid var(--label);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--label);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
   font-size: 14px;
   font-weight: 600;
-  text-transform: none;
+  text-transform: uppercase;
   cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, opacity 180ms ease, transform 100ms ease;
 }
 
-.home-field-row input:hover,
-.home-field .home-field-row button:hover {
-  border-color: var(--secondary);
+.home-field .home-field-row button:enabled:hover {
+  background: var(--label);
+  color: #ffffff;
+}
+
+.home-field .home-field-row button:enabled:active {
+  transform: scale(0.97);
+}
+
+.home-field .home-field-row button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .home-field-row :focus-visible {
-  outline: 3px solid var(--secondary);
+  outline: 3px solid var(--label);
   outline-offset: 2px;
 }
 
@@ -59,11 +79,17 @@
 }
 
 .home-field-error {
-  color: #a32424;
+  color: var(--error);
   font-weight: 600;
 }
 
 .home-field-hint {
   color: var(--muted-2);
   font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-field .home-field-row button:enabled:active {
+    transform: none;
+  }
 }

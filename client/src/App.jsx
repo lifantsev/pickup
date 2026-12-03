@@ -59,8 +59,12 @@ function App() {
   const onDiscover = useMatch('/discover') !== null
   const onMyGames = useMatch('/my-games') !== null
   const onCreateGame = useMatch('/create-game') !== null
-  // All three pages are built from the same /api/games response.
-  const needsGames = onDiscover || onMyGames || onCreateGame
+  // A profile shows its upcoming games as Discover cards, with your own Join button.
+  const onOwnProfile = useMatch('/profile') !== null
+  const onOtherProfile = useMatch('/users/:id') !== null
+  const onProfile = onOwnProfile || onOtherProfile
+  // These pages are all built from the same /api/games response.
+  const needsGames = onDiscover || onMyGames || onCreateGame || onProfile
 
   const userId = user?.id ?? null
   const userLocation = useUserLocation(needsGames && userId !== null)
@@ -141,9 +145,14 @@ function App() {
   const profilePage = (
     <Profile
       viewerId={user.id}
+      viewerEmail={user.email}
       onLogout={handleLogout}
       loggingOut={loggingOut}
       logoutError={logoutError}
+      games={games}
+      userLocation={userLocation}
+      onGameChange={updateGame}
+      onReload={() => setReloadKey((key) => key + 1)}
     />
   )
   

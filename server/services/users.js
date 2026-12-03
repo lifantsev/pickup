@@ -20,8 +20,9 @@ export function profileUser(user) {
   }
 }
 
-const PROFILE_FIELDS = new Set(['bio', 'sports', 'homeLocation', 'onboardingCompleted'])
-// Keep in sync with client/src/sports.js
+const PROFILE_FIELDS = new Set(['name', 'bio', 'sports', 'homeLocation', 'onboardingCompleted'])
+const MAX_NAME_LENGTH = 60 // same as the sign-up form
+// Same list games use (routes/gameDetails.js and client/src/sports.js).
 const SPORTS = new Set([
   'Soccer', 'Basketball', 'Beach volleyball', 'Tennis', 'Pickleball', 'Badminton',
   'Table tennis', 'Flag football', 'Ultimate', 'Baseball', 'Spikeball',
@@ -46,6 +47,13 @@ export function validateProfilePatch(body) {
   }
 
   const patch = {}
+
+  if (Object.hasOwn(body, 'name')) {
+    const name = typeof body.name === 'string' ? body.name.trim() : ''
+    if (!name) return { error: 'Name can’t be empty.' }
+    if (name.length > MAX_NAME_LENGTH) return { error: `Name must be ${MAX_NAME_LENGTH} characters or fewer.` }
+    patch.name = name
+  }
 
   if (Object.hasOwn(body, 'bio')) {
     if (typeof body.bio !== 'string') {
@@ -77,8 +85,10 @@ export function validateProfilePatch(body) {
       return { error: `Home location must be ${MAX_HOME_LABEL_LENGTH} characters or fewer.` }
     }
     patch.homeLabel = home && label
-    patch.homeLat = home && home.lat
-    patch.homeLng = home && home.lng
+    // Rounded to about 1 km here too, not just in the browser, so an exact address is never stored.
+    const round = (degrees) => Math.round(degrees * 100) / 100
+    patch.homeLat = home && round(home.lat)
+    patch.homeLng = home && round(home.lng)
   }
 
   let sports

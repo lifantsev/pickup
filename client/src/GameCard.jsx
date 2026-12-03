@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { FaChevronRight, FaLocationPin } from 'react-icons/fa6'
+import { FaChevronRight, FaLocationDot } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import JoinButton from './JoinButton.jsx'
 import { sportImage } from './sports.js'
@@ -32,7 +32,7 @@ function GameCard({ game, miles, showDate, onGameChange, onReload }) {
         </div>
         <div className="card-footer">
           <div className="card-location-section">
-            <span className="card-label"><FaLocationPin aria-hidden="true" /><span>{game.place}{miles !== null && ` · ${miles < 0.1 ? '<0.1' : miles.toFixed(1)} mi`}</span></span>
+            <span className="card-label"><FaLocationDot aria-hidden="true" /><span>{game.place}{miles !== null && ` · ${miles < 0.1 ? '<0.1' : miles.toFixed(1)} mi`}</span></span>
             <span className="card-label-separator" aria-hidden="true">|</span>
             <span className="card-label"><FaRunning aria-hidden="true" /><span>{game.skill}</span></span>
           </div>

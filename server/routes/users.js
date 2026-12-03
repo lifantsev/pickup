@@ -76,16 +76,7 @@ function readUserGames(kind) {
 ///////////
 // WRITE //
 ///////////
-router.post('/', async (req, res, next) => {
-    const { email, name } = req.body
-
-    if (!email) return res.status(400).json({ error: 'Email is required to create a user'})
-    if (!name) return res.status(400).json({ error: 'Name is required to create a user'})
-
-    const user = await db.User.create({ email, name })
-
-    res.status(201).json(user)
-})
+// (Accounts are created through /auth/register or Google sign-in, not here.)
 
 router.patch('/me', requireSameOrigin, async (req, res) => {
     const userID = req.session?.userId
@@ -121,7 +112,9 @@ router.patch('/me', requireSameOrigin, async (req, res) => {
     return res.json({ user: profileUser(user) })
 })
 
+// Only your own account, from our own site.
 router.delete('/:id', async (req, res, next) => {
+    if (req.session?.userId !== req.user.id) return res.status(403).json({ error: 'You can only delete your own account.' })
     await db.User.delete({id: req.user.id})
     res.status(200).json({ message: `User ${req.user.id} successfully deleted` })
 })
@@ -147,22 +140,25 @@ router.get('/:profileId/games', requireProfileSession, readUserGames())
 router.get('/:profileId', requireProfileSession, async (req, res) => {
     const id = parseUserId(req.params.profileId)
     const user = id && await userWithGames(id)
-        .select('id', 'name', 'bio')
+        .select('id', 'name', 'bio', 'homeLabel')
         .include('sports')
         .first()
 
     if (!user) return res.status(404).json({ error: 'User not found.' })
 
+
     return res.json({
         id: user.id,
         name: user.name,
         bio: user.bio,
+        // Only the area's name ("Westwood, Los Angeles"), never the saved coordinates.
+        homeLabel: user.homeLabel,
         sports: user.sports.map(({ sport, skill }) => ({ sport, skill })),
         history: matchHistory(user),
     })
 })
 
-router.get('/', async (req, res, next) => {
+router.get('/', requireProfileSession, async (req, res, next) => {
     res.json(await db.User.select('id', 'name').all())
 })
 

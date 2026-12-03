@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { APIProvider, AdvancedMarker, Map } from '@vis.gl/react-google-maps'
 import GameRow from './GameRow.jsx'
 import { hasStarted } from './joinStatus.js'
@@ -67,6 +67,7 @@ function nextGame(games) {
 // and how many more games are there. Clicking it opens that game.
 function PinPreview({ pin }) {
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
   const game = nextGame(pin.games)
   const more = pin.games.length - 1
   return (
@@ -75,10 +76,10 @@ function PinPreview({ pin }) {
       role="tooltip"
       onClick={(event) => {
         event.stopPropagation()
-        navigate(`/games/${game.id}`)
+        navigate(`/games/${game.id}`, { state: { from: 'discover', backPath: pathname + search } })
       }}
     >
-      <GameRow game={game} compact />
+      <GameRow game={game} compact linked={false} />
       {more > 0 && (
         <p className="pin-preview-more">
           +{more} more game{more === 1 ? '' : 's'} here

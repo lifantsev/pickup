@@ -19,6 +19,9 @@
 
   /* extras your template doesn't have */
   --secondary: #6699b5;    /* date strip, soccer field, water */
+  --label: #003049;        /* navy for buttons, chips and labels on every page */
+  --page-width: 1120px;    /* the content width of My Games, Profile, Create Game and Game Details */
+  --accent-2: #780000;     /* dark red: hover on red buttons, LEAVE */
   --on-primary: #ffffff;
   --on-accent: #ffffff;
   --cream: #f8efd6;        /* court lines, sand */
@@ -116,7 +119,7 @@ html {
 }
 
 .discover-page {
-  --bg: #f2f0ef;
+  --bg: #f1efee; /* same as the window (:root), so the page isn't a lighter box */
   --ink: black;
   --text-2: #242528;
   --label: #003049;
@@ -127,7 +130,7 @@ html {
   display: flex;
   flex-direction: column;
   gap: 32px;
-  max-width: 1280px;
+  max-width: var(--page-width);
   margin: 0 auto 48px;
   padding: 32px;
   color: var(--text-2);
@@ -928,7 +931,7 @@ html {
   transition: transform 180ms ease, border-color 180ms ease;
 }
 
-.game-row:not(.compact):hover {
+.game-row.linked:hover {
   border-color: var(--accent-2);
   transform: translateY(-3px);
 }
@@ -1091,6 +1094,10 @@ html {
 /* The smaller copy in the map's hover preview. */
 .game-row.compact {
   min-height: 0;
+}
+
+/* The map preview's copy sits inside the preview's own box. */
+.pin-preview .game-row.compact {
   border: 0;
   animation: none;
 }
@@ -1166,7 +1173,7 @@ html {
   width: 100%;
   max-width: 560px;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: white;
 }
 
@@ -1176,10 +1183,10 @@ html {
   bottom: 4px;
   left: 4px;
   width: calc((100% - 8px) / 3);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--accent);
   pointer-events: none;
-  transition: transform 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 180ms ease;
 }
 
 .segmented-option {
@@ -1187,14 +1194,14 @@ html {
   z-index: 1;
   padding: 10px 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 6px;
   background: none;
   color: var(--accent-2);
   font: inherit;
   font-size: 17px;
   font-weight: 800;
   cursor: pointer;
-  transition: color 160ms ease;
+  transition: color 180ms ease;
 }
 
 .segmented-option[aria-selected='true'] {
@@ -1629,22 +1636,25 @@ html {
 }
 
 /* ---------- Empty, error and loading states (StateBox.jsx) and one-line messages ----------
-   Colors are written out because pages such as .discover-page change the color variables. */
+   Colors are written out because pages such as .discover-page change the color variables.
+   Same look as the rest of the site: Schibsted Grotesk, 6px corners, navy #003049 and red
+   #c1121f, and .state-button looks exactly like .btn (.btn-navy / .btn-red / .btn-outline). */
 .state-box {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
   padding: 24px 20px;
-  border: 1px dashed #032c40;
-  background: #fdfdfc;
+  border: 1px dashed #003049;
+  border-radius: 6px;
+  background: #ffffff;
   color: #080909;
-  font: 600 16px/1.5 Archivo, system-ui, sans-serif;
+  font: 600 16px/1.5 'Schibsted Grotesk', system-ui, sans-serif;
 }
 
 .state-box.error {
   padding: 16px;
-  border: 2px solid #ce0c1b;
+  border: 2px solid #c1121f;
 }
 
 .state-box.loading {
@@ -1673,59 +1683,68 @@ html {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 20px;
-  border: 2px solid #032c40;
-  border-radius: 0;
-  background: #032c40;
-  color: white;
-  font: 800 14px Archivo, system-ui, sans-serif;
-  letter-spacing: 0.04em;
+  padding: 8px 16px;
+  border: 2px solid #003049;
+  border-radius: 6px;
+  background: #003049;
+  color: #ffffff;
+  font: 600 16px 'Helvetica Neue', Arial, sans-serif;
   text-decoration: none;
   text-transform: uppercase;
   cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, opacity 180ms ease, transform 100ms ease;
+}
+
+.state-button.state-button:hover {
+  border-color: #001a29;
 }
 
 .state-button.state-button.red {
-  border-color: #ce0c1b;
-  background: #ce0c1b;
+  border-color: #c1121f;
+  background: #c1121f;
+}
+
+.state-button.state-button.red:hover {
+  border-color: #780000;
 }
 
 .state-button.state-button.outline {
-  background: transparent;
-  color: #032c40;
+  background: #ffffff;
+  color: #003049;
 }
 
-.state-button:hover {
-  filter: brightness(0.9);
+.state-button.state-button.outline:hover {
+  background: #003049;
+  color: #ffffff;
 }
 
-.state-button.outline.outline:hover {
-  background: #e9eef1;
-  filter: none;
+.state-button.state-button:active {
+  transform: scale(0.97);
 }
 
 .state-button.state-button:disabled {
-  opacity: 0.6;
-  cursor: wait;
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
 }
 
 .state-button.state-button:focus-visible {
-  outline: 3px solid #6699b5;
+  outline: 3px solid #003049;
   outline-offset: 2px;
 }
 
 .state-message.state-message {
   margin: 0;
-  color: #2d3037;
-  font: 700 14px/1.4 Archivo, system-ui, sans-serif;
+  color: #4a4d55;
+  font: 600 14px/1.4 'Schibsted Grotesk', system-ui, sans-serif;
 }
 
 .state-message.state-message.ok {
-  color: #032c40;
+  color: #003049;
 }
 
 .state-message.state-message.bad {
-  color: #9e0912;
+  color: #a3263a;
 }
 
 .state-message.ok::before {
@@ -1734,6 +1753,12 @@ html {
 
 .state-message.bad::before {
   content: '!\00a0' / '';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state-button.state-button:active {
+    transform: none;
+  }
 }
 
 /* ---------- "Are you sure?" pop-up (ConfirmDialog.jsx) ---------- */
@@ -1759,8 +1784,11 @@ html {
 
 .confirm-title {
   margin: 0 0 10px;
-  color: black;
-  font: 800 20px/1.25 Archivo, system-ui, sans-serif;
+  color: var(--ink);
+  font-family: 'Integral CF', system-ui, sans-serif;
+  font-size: 20px;
+  font-style: italic;
+  text-transform: uppercase;
 }
 
 .confirm-text {
@@ -1831,9 +1859,16 @@ html {
   font-family: 'Helvetica Neue', Arial, sans-serif;
   font-size: 16px;
   font-weight: 600;
+  text-decoration: none; /* also used on links, like Create Game's Cancel */
   text-transform: uppercase;
   cursor: pointer;
-  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, opacity 180ms ease, transform 100ms ease;
+}
+
+/* The same little press as the JOIN button. */
+.btn:enabled:active,
+a.btn:active {
+  transform: scale(0.97);
 }
 
 .btn:disabled {
@@ -1879,4 +1914,385 @@ html {
 .btn-outline:enabled:hover {
   background: #003049;
   color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:enabled:active {
+    transform: none;
+  }
+}
+
+/* ---------- Sport and skill picker (SportSkillPicker.jsx) ---------- */
+.sport-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sport-picker-skills {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sport-picker-skills li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+  animation: card-enter 180ms ease-out;
+}
+
+.sport-picker-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 140px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.sport-picker-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--error);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* HOSTED / PLAYED / CANCELED on cards that show tags instead of a join button. */
+.row-tags {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.row-tag {
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--label);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.row-tag.canceled {
+  background: var(--error);
+}
+
+/* ---------- Date and time field (DateTimeField.jsx), used when editing a game ---------- */
+.datetime-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.datetime-day > .filter-button,
+.datetime-time {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-2);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 15px 'Schibsted Grotesk', system-ui, sans-serif;
+  cursor: pointer;
+  transition: border-color 180ms ease;
+}
+
+.datetime-day > .filter-button {
+  gap: 8px;
+}
+
+.datetime-day > .filter-button svg {
+  color: var(--label);
+}
+
+.datetime-day > .filter-button:hover,
+.datetime-day > .filter-button[aria-expanded='true'],
+.datetime-time:hover,
+.datetime-time:focus {
+  border-color: var(--label);
+  outline: none;
+}
+
+.datetime-day .filter-chevron {
+  display: none;
+}
+
+.datetime-day .filter-panel {
+  right: auto;
+  left: 0;
+  padding: 12px 16px;
+}
+
+/* ---------- Time picker (TimePicker.jsx): a field that opens a list of times ---------- */
+.time-picker {
+  position: relative;
+}
+
+.time-picker-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.time-picker-field svg {
+  flex: none;
+  color: var(--label);
+}
+
+.time-picker-field.empty {
+  color: var(--muted-2);
+}
+
+.time-picker-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  width: 100%;
+  min-width: 180px;
+  max-height: 240px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: var(--shadow-float);
+  animation: card-enter 180ms ease-out;
+}
+
+.time-picker-option {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.time-picker-option:hover,
+.time-picker-option:focus-visible {
+  background: var(--bg);
+  outline: none;
+}
+
+.time-picker-option.on {
+  background: var(--label);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* ---------- Number box with up/down arrows (NumberStepper.jsx), e.g. a game's player limit ---------- */
+.stepper {
+  position: relative;
+  display: flex;
+}
+
+.stepper input {
+  padding-right: 40px;
+}
+
+.stepper-buttons {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  bottom: 3px;
+  display: flex;
+  flex-direction: column;
+  width: 30px;
+  overflow: hidden;
+  border-left: 1px solid var(--border);
+  border-radius: 0 4px 4px 0;
+}
+
+.stepper-buttons button {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: #ffffff;
+  color: var(--label);
+  font-size: 10px;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.stepper-buttons button + button {
+  border-top: 1px solid var(--border);
+}
+
+.stepper-buttons button:hover:enabled {
+  background: var(--bg);
+}
+
+.stepper-buttons button:active:enabled {
+  background: var(--border);
+}
+
+.stepper-buttons button:disabled {
+  color: var(--border-2);
+  cursor: default;
+}
+
+.stepper-buttons button:focus-visible {
+  outline: 2px solid var(--label);
+  outline-offset: -2px;
+}
+
+/* The player limit on a game's page while the host edits it: the big "/ 10" number. */
+.limit-input {
+  width: 96px;
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--border-2);
+  border-radius: 6px;
+  background: var(--surface);
+  color: #7c7f87;
+  font: 800 24px 'Schibsted Grotesk', system-ui, sans-serif;
+  letter-spacing: -0.05em;
+  transition: border-color 180ms ease;
+}
+
+.limit-input:hover,
+.limit-input:focus {
+  border-color: var(--label);
+  outline: none;
+}
+
+/* ---------- My Games: top lines up with Discover's map, and the "other games" dropdown ---------- */
+/* Discover's panes start 16px under the menu bar; My Games starts at the same height. */
+.discover-page.my-games-page {
+  padding-top: 16px;
+}
+
+/* Under the search bar when none of your games match: other games that do, to open and join. */
+.search-suggestions {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: var(--shadow-float);
+  animation: card-enter 180ms ease-out;
+}
+
+.search-suggestions-title {
+  margin: 4px 8px 8px;
+  color: var(--muted-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.search-suggestions ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-suggestions a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 4px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+
+.search-suggestions a:hover,
+.search-suggestions a:focus-visible {
+  background: var(--bg);
+  outline: none;
+}
+
+.search-suggestions a svg {
+  grid-row: span 2;
+  color: var(--accent);
+  font-size: 18px;
+}
+
+.search-suggestion-title {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-suggestion-meta {
+  overflow: hidden;
+  color: var(--muted-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Press animation: the same little press as the JOIN and CREATE GAME buttons ---------- */
+.date-range-dropdown > .filter-button,
+.filters > .filter-button,
+.create-tile,
+.chip,
+.date-picker-open {
+  transition-property: background-color, color, border-color, transform;
+}
+
+.date-range-dropdown > .filter-button:active,
+.filters > .filter-button:active,
+.create-tile:active,
+.chip:enabled:active {
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .date-range-dropdown > .filter-button:active,
+  .filters > .filter-button:active,
+  .create-tile:active,
+  .chip:enabled:active {
+    transform: none;
+  }
+}
+
+/* Compact state box (StateBox small): smaller text and buttons, e.g. confirming a comment delete. */
+.state-box.small {
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+
+.state-box.small .state-actions {
+  gap: 8px;
+}
+
+.state-box.small .state-button.state-button {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
 }
