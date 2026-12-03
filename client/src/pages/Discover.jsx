@@ -6,6 +6,7 @@ import SearchBar from '../SearchBar.jsx'
 import CalendarBar from '../CalendarBar.jsx'
 import GameMap from '../GameMap.jsx'
 import { gameMiles } from '../distance.js'
+import { RADII_MI, matchesRadius, matchesSkill, matchesSport } from '../filterOptions.js'
 import { hasStarted, isJoinable } from '../joinStatus.js'
 import { matchesSearch } from '../searchGames.js'
 import { sortGames } from '../sortGames.js'
@@ -36,12 +37,15 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
   const onlyJoinable = searchParams.get('joinable') === '1'
   const sportFilter = new Set(searchParams.getAll('sport'))
   const query = searchParams.get('q') ?? ''
-  const selectedSports = new Set(Array.from(sportFilter, (sport) => sport.toLowerCase()))
-  const matchesFilters = (game, search = query) => {
-    const sport = typeof game.sport === 'string' ? game.sport.trim().toLowerCase() : ''
-    return (selectedSports.size === 0 || selectedSports.has(sport)) && (!onlyJoinable || isJoinable(game))
-      && matchesSearch(game, search)
-  }
+  const skillFilter = new Set(searchParams.getAll('skill'))
+  const radius = RADII_MI.find((miles) => String(miles) === searchParams.get('radius')) ?? null
+  const matchesFilters = (game, search = query) =>
+    matchesSport(game, sportFilter)
+    && matchesSkill(game, skillFilter)
+    // Without a location there are no distances, so the radius can't apply.
+    && (userLocation === null || matchesRadius(gameMiles(game, userLocation), radius))
+    && (!onlyJoinable || isJoinable(game))
+    && matchesSearch(game, search)
   // Without a date in the URL, open on the first day that still has a matching game to come.
   const nextDate = dates.find((date) =>
     games.some(
@@ -89,14 +93,26 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
     })
   }
 
-  function toggleSport(sport) {
-    const next = new Set(sportFilter)
-    if (next.has(sport)) next.delete(sport)
-    else next.add(sport)
+  function toggleIn(name, selected, value) {
+    const next = new Set(selected)
+    if (next.has(value)) next.delete(value)
+    else next.add(value)
     updateParams((params) => {
-      params.delete('sport')
-      next.forEach((name) => params.append('sport', name))
+      params.delete(name)
+      next.forEach((item) => params.append(name, item))
     })
+  }
+
+  function setRadius(miles) {
+    updateParams((params) => {
+      if (miles === null) params.delete('radius')
+      else params.set('radius', miles)
+    })
+  }
+
+  // Keeps the chosen day and search.
+  function clearFilters() {
+    updateParams((params) => ['sport', 'skill', 'radius', 'joinable'].forEach((name) => params.delete(name)))
   }
 
   const searchScope = showAll ? 'among upcoming games' : nextDate ? 'on this day' : 'in the next seven days'
@@ -135,9 +151,15 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
 
         <FilterBar
           sportFilter={sportFilter}
-          toggleSport={toggleSport}
+          toggleSport={(sport) => toggleIn('sport', sportFilter, sport)}
+          skillFilter={skillFilter}
+          toggleSkill={(skill) => toggleIn('skill', skillFilter, skill)}
+          radius={radius}
+          setRadius={setRadius}
+          hasLocation={userLocation !== null}
           onlyJoinable={onlyJoinable}
           onToggleJoinable={toggleJoinable}
+          onClear={clearFilters}
         />
 
         <section className="card-section" aria-labelledby="games-heading">

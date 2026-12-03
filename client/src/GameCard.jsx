@@ -1,23 +1,11 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import basketballImg from './assets/images/basketball-court.svg'
-import soccerImg from './assets/images/soccer-pitch.svg'
-import volleyballImg from './assets/images/beach-volleyball-court.svg'
 import { FaChevronRight, FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import { IoPerson } from 'react-icons/io5'
 import { joinGame, joinWaitlist, leaveGame, leaveWaitlist } from './api.js'
 import { joinStatus } from './joinStatus.js'
-import Avatar from './Avatar.jsx'
-
-// How many player bubbles a card shows before the "+N" bubble.
-const SHOWN_PLAYERS = 3
-
-const sportImages = {
-  basketball: basketballImg,
-  soccer: soccerImg,
-  'beach volleyball': volleyballImg,
-}
+import { sportImage } from './sports.js'
 
 // What each button action calls, shows while it runs, and makes you afterwards.
 const actions = {
@@ -63,9 +51,6 @@ function GameCard({ game, miles, showDate, onGameChange, onReload }) {
   const day = new Date(game.time).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
   const sport = typeof game.sport === 'string' ? game.sport.trim() : ''
   const title = game.title ?? `${sport || 'Pickup game'} at ${game.place}`
-  const image = sport ? sportImages[sport.toLowerCase()] : null
-  // Host first, then players in the order they joined (from GET /api/games).
-  const players = game.players ?? []
 
   const detailsTo = `/games/${game.id}`
   const detailsState = { discoverSearch: search }
@@ -88,16 +73,6 @@ function GameCard({ game, miles, showDate, onGameChange, onReload }) {
             <span className="card-label-separator" aria-hidden="true">|</span>
             <span className="card-label"><FaRunning aria-hidden="true" /><span>{game.skill}</span></span>
           </div>
-          {players.length > 0 && (
-            <div className="card-players" aria-label={`Players: ${players.map((p) => p.name).join(', ')}`}>
-              {players.slice(0, SHOWN_PLAYERS).map((player) => (
-                <Avatar key={player.id} className="card-player" userId={player.id} name={player.name} size={30} />
-              ))}
-              {players.length > SHOWN_PLAYERS && (
-                <span className="card-player card-player-more">+{players.length - SHOWN_PLAYERS}</span>
-              )}
-            </div>
-          )}
           <div className="card-actions">
             <button
               type="button"
@@ -127,11 +102,9 @@ function GameCard({ game, miles, showDate, onGameChange, onReload }) {
         </div>
       </div>
 
-      {image && (
-        <div className="card-media">
-          <img className="card-image" src={image} alt="" />
-        </div>
-      )}
+      <div className="card-media">
+        <img className="card-image" src={sportImage(sport)} alt="" />
+      </div>
     </div>
   )
 }

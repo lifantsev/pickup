@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api, gameUrl } from './api.js'
+import { SPORTS } from './sports.js'
 
 // Host-only tools: the remove-player pop-up, and the hooks behind the Game Details page's inline
 // editing (the host edits the game's fields where they're shown, so there's no edit pop-up).
 
-export const SPORTS = ['Basketball', 'Soccer', 'Beach volleyball', 'Tennis', 'Ultimate', 'Spikeball']
+export { SPORTS }
 export const SKILLS = ['All levels', 'Beginner', 'Intermediate', 'Advanced']
 
 const font = "'Schibsted Grotesk', system-ui, sans-serif"
