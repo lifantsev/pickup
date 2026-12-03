@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
+import SportIcon from '../SportIcon.jsx'
+import { SPORTS } from '../sports.js'
 import './Onboarding.css'
 
 const PROFILE_URL = '/api/users/me'
-const SPORTS = ['Soccer', 'Basketball', 'Beach volleyball', 'Tennis', 'Ultimate', 'Spikeball']
 const SKILLS = ['Beginner', 'Intermediate', 'Advanced', 'All levels']
 const BIO_LIMIT = 300
 
@@ -134,19 +135,21 @@ export default function Onboarding({ onCompleted }) {
                 data-invalid={missingSports ? true : undefined}
               >
                 <h2 className="setup-heading" id="setup-sports">Sports</h2>
-                <div className="setup-tiles setup-sports">
+                <ul className="setup-sports">
                   {SPORTS.map((sport) => (
-                    <button
-                      key={sport}
-                      type="button"
-                      className="setup-tile"
-                      aria-pressed={Object.hasOwn(skills, sport)}
-                      onClick={() => toggleSport(sport)}
-                    >
-                      {sport}
-                    </button>
+                    <li key={sport}>
+                      <button
+                        type="button"
+                        className="setup-tile"
+                        aria-pressed={Object.hasOwn(skills, sport)}
+                        onClick={() => toggleSport(sport)}
+                      >
+                        <SportIcon sport={sport} size={18} />
+                        {sport}
+                      </button>
+                    </li>
                   ))}
-                </div>
+                </ul>
                 {missingSports && <p className="setup-error" role="alert">Choose at least one sport.</p>}
               </div>
 
@@ -164,7 +167,7 @@ export default function Onboarding({ onCompleted }) {
                         aria-label={`${sport} skill level`}
                         data-invalid={missing ? true : undefined}
                       >
-                        <h3>{sport}</h3>
+                        <h3><SportIcon sport={sport} size={18} /> {sport}</h3>
                         <div className="setup-tiles setup-levels">
                           {SKILLS.map((skill) => (
                             <button

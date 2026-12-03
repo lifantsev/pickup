@@ -19,8 +19,10 @@ export function profileUser(user) {
 }
 
 const PROFILE_FIELDS = new Set(['bio', 'sports', 'onboardingCompleted'])
+// Keep in sync with client/src/sports.js
 const SPORTS = new Set([
-  'Basketball', 'Soccer', 'Beach volleyball', 'Tennis', 'Ultimate', 'Spikeball',
+  'Soccer', 'Basketball', 'Beach volleyball', 'Tennis', 'Pickleball', 'Badminton',
+  'Table tennis', 'Flag football', 'Ultimate', 'Baseball', 'Spikeball',
 ])
 const SKILLS = new Set(['All levels', 'Beginner', 'Intermediate', 'Advanced'])
 const MAX_BIO_LENGTH = 300

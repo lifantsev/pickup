@@ -96,7 +96,12 @@
 }
 
 .setup-sports {
+  display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .setup-levels {
@@ -122,8 +127,30 @@
   line-height: 1.15;
 }
 
+.setup-sports .setup-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 14px;
+  text-align: left;
+}
+
+.setup-sports svg,
+.setup-skill svg {
+  flex: none;
+}
+
+.setup-levels {
+  gap: 6px;
+}
+
 .setup-levels .setup-tile {
-  min-height: 44px;
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 14px;
 }
 
 .setup-page textarea:hover,
@@ -144,6 +171,9 @@
 }
 
 .setup-skill h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 16px;
   font-weight: 600;
 }
