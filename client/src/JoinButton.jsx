@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { IoPerson } from 'react-icons/io5'
 import { joinGame, joinWaitlist, leaveGame, leaveWaitlist } from './api.js'
 import { joinStatus } from './joinStatus.js'
@@ -31,6 +31,13 @@ const leaveCopy = {
 function JoinButton({ game, onGameChange, onReload }) {
   const [busy, setBusy] = useState(false)
   const [joinError, setJoinError] = useState(null)
+  // "You're in." beside the button for a few seconds after joining.
+  const [justJoined, setJustJoined] = useState(false)
+  useEffect(() => {
+    if (!justJoined) return
+    const timer = setTimeout(() => setJustJoined(false), 4000)
+    return () => clearTimeout(timer)
+  }, [justJoined])
   // Whether to offer LEAVE. Set when the pointer arrives, so right after joining you see JOINED.
   const [showLeave, setShowLeave] = useState(false)
   // Whether the "Leave this game?" pop-up is open.
@@ -48,10 +55,12 @@ function JoinButton({ game, onGameChange, onReload }) {
     setConfirming(false)
     setBusy(true)
     setJoinError(null)
+    setJustJoined(false)
     try {
       const { run: request, viewerStatus } = actions[action]
       const { players } = await request(game.id)
       onGameChange(game.id, { playerCount: players.length, viewerStatus })
+      setJustJoined(action === 'join')
     } catch (err) {
       setJoinError(err.message)
       onReload() // the card was probably out of date, e.g. someone took the last spot
@@ -82,7 +91,8 @@ function JoinButton({ game, onGameChange, onReload }) {
           {game.playerCount} / {game.maxPlayers}
         </span>
       </button>
-      {joinError && <p className="join-error" role="alert">{joinError}</p>}
+      {justJoined && <p className="state-message ok" role="status">You’re in.</p>}
+      {joinError && <p className="state-message bad" role="alert">{joinError}</p>}
       {confirming && (
         <ConfirmDialog
           title={leaveCopy[action].title}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import GameRow from '../GameRow.jsx'
+import StateBox from '../StateBox.jsx'
 import FilterPanel from '../FilterPanel.jsx'
 import SearchBar from '../SearchBar.jsx'
 import DateRangeButton from '../DateRangeButton.jsx'
@@ -134,6 +135,11 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
     : singleDay
       ? `on ${rangeFrom.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}`
       : `from ${shortDay(rangeFrom)} to ${shortDay(rangeTo)}`
+  // "games", or "open soccer games" when those filters are on, for the empty state.
+  const hasFilters = sportFilter.size > 0 || skillFilter.size > 0 || radius !== null || onlyJoinable
+  const onlySport = sportFilter.size === 1 ? `${[...sportFilter][0].toLowerCase()} ` : ''
+  const gamesText = `${onlyJoinable ? 'open ' : ''}${onlySport}games`
+  const moreFilters = sportFilter.size > 1 || skillFilter.size > 0 || radius !== null
   const searchScope = showAll ? 'among upcoming games' : singleDay ? 'on this day' : 'on these days'
   const visibleGames = sortGames(
     games.filter((game) => matchesDate(game) && matchesFilters(game)),
@@ -187,14 +193,18 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
             {pinGames[0].location.name} · {pin.sport} <span aria-hidden="true">✕</span>
           </button>
         )}
-        {loading && <p role="status">Loading games…</p>}
-        {error && <p role="alert">Couldn't load games: {error}</p>}
+        {loading && <StateBox kind="loading" message="Loading games…" />}
+        {!loading && error && (
+          <StateBox kind="error" message="Games couldn’t be loaded.">
+            <button type="button" className="state-button" onClick={onReload}>Try again</button>
+          </StateBox>
+        )}
         {!loading && !error && listedGames.length === 0 && (
-          <p role="status">
-            {query ? `No games match “${query}” ${searchScope}.` : `No games ${whenText}.`}{' '}
-            {query && <button type="button" className="clear-search" onClick={() => updateSearch('')}>Clear search</button>}
-            {!query && !showAll && <button type="button" className="clear-search" onClick={showAllGames}>Show all dates</button>}
-          </p>
+          <StateBox message={query ? `No games match “${query}” ${searchScope}.` : `No ${gamesText} ${whenText}${moreFilters ? ' match your filters' : ''}.`}>
+            {query && <button type="button" className="state-button" onClick={() => updateSearch('')}>Clear search</button>}
+            {hasFilters && <button type="button" className="state-button" onClick={clearFilters}>Clear filters</button>}
+            {!showAll && <button type="button" className="state-button outline" onClick={showAllGames}>Show all dates</button>}
+          </StateBox>
         )}
         {!loading && !error && listedGames.length > 0 && (
           <ul className="game-list">

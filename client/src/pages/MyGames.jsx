@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import GameRow from '../GameRow.jsx'
+import StateBox from '../StateBox.jsx'
 import { gameMiles } from '../distance.js'
 import { sortGames } from '../sortGames.js'
 
@@ -64,16 +65,17 @@ function MyGames({ games, loading, error, userLocation, onGameChange, onReload }
         <h1 className="visually-hidden">My games</h1>
       </header>
 
-      {loading && <p role="status">Loading your games…</p>}
-      {error && <p role="alert">Couldn't load your games: {error}</p>}
+      {loading && <StateBox kind="loading" message="Loading your games…" />}
+      {!loading && error && (
+        <StateBox kind="error" message="Your games couldn’t be loaded.">
+          <button type="button" className="state-button" onClick={onReload}>Try again</button>
+        </StateBox>
+      )}
 
       {!loading && !error && total === 0 && (
-        <section className="card-section">
-          <p role="status">
-            You haven’t joined or hosted a game yet. Find one on the{' '}
-            <Link className="card-link" to="/discover">Discover page</Link>.
-          </p>
-        </section>
+        <StateBox message="You haven’t joined or hosted a game yet.">
+          <Link className="state-button" to="/discover">Find a game</Link>
+        </StateBox>
       )}
 
       {!loading && !error && total > 0 && (
@@ -106,7 +108,13 @@ function MyGames({ games, loading, error, userLocation, onGameChange, onReload }
             aria-labelledby={`my-games-tab-${active.status}`}
             tabIndex={-1}
           >
-            {active.games.length === 0 && <p role="status">{active.empty}</p>}
+            {active.games.length === 0 && (
+              <StateBox message={active.empty}>
+                {active.status === 'host'
+                  ? <Link className="state-button" to="/create-game">Create game</Link>
+                  : <Link className="state-button" to="/discover">Find a game</Link>}
+              </StateBox>
+            )}
             {active.games.length > 0 && (
               <ul className="game-list">
                 {active.games.map((game) => (

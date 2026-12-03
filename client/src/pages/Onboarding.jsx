@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
+import StateBox from '../StateBox.jsx'
 import SportIcon from '../SportIcon.jsx'
 import { SPORTS } from '../sports.js'
 import './Onboarding.css'
@@ -97,19 +98,18 @@ export default function Onboarding({ onCompleted }) {
       <div className="setup-content">
         <h1>Set up profile</h1>
 
-        {loading && <p role="status">Loading your profile…</p>}
+        {loading && <StateBox kind="loading" message="Loading your profile…" />}
 
         {loadError && (
-          <>
-            <p className="setup-error" role="alert">{loadError}</p>
-            <button type="button" className="setup-tile" onClick={() => {
+          <StateBox kind="error" message={loadError}>
+            <button type="button" className="state-button" onClick={() => {
               setLoadError('')
               setLoading(true)
               setLoadAttempt((attempt) => attempt + 1)
             }}>
               Try again
             </button>
-          </>
+          </StateBox>
         )}
 
         {!loading && !loadError && (
@@ -150,7 +150,7 @@ export default function Onboarding({ onCompleted }) {
                     </li>
                   ))}
                 </ul>
-                {missingSports && <p className="setup-error" role="alert">Choose at least one sport.</p>}
+                {missingSports && <p className="state-message bad" role="alert">Choose at least one sport.</p>}
               </div>
 
               {selectedSports.length > 0 && (
@@ -182,7 +182,7 @@ export default function Onboarding({ onCompleted }) {
                           ))}
                         </div>
                         {missing && (
-                          <p className="setup-error" role="alert">Choose a skill level for {sport}.</p>
+                          <p className="state-message bad" role="alert">Choose a skill level for {sport}.</p>
                         )}
                       </div>
                     )
@@ -190,7 +190,7 @@ export default function Onboarding({ onCompleted }) {
                 </div>
               )}
 
-              {saveError && <p className="setup-error" role="alert">{saveError}</p>}
+              {saveError && <p className="state-message bad" role="alert">{saveError}</p>}
               <div className="setup-actions">
                 <button type="submit" className="setup-submit">{saving ? 'Saving…' : 'Continue'}</button>
                 <button type="button" className="setup-skip" onClick={() => void save({})}>

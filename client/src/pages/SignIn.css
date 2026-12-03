@@ -52,14 +52,8 @@
   overflow-y: clip;
 }
 
-.sign-in-status,
-.sign-in-error {
-  margin: 8px 0 0;
-}
-
-.sign-in-error {
-  color: var(--error-text);
-  font-weight: 600;
+.sign-in-content > .state-message.state-message {
+  margin-top: 8px;
 }
 
 .sign-in form {
@@ -67,10 +61,6 @@
   flex-direction: column;
   gap: 18px;
   margin-top: 24px;
-}
-
-.sign-in form .sign-in-error {
-  margin: 0;
 }
 
 .sign-in-field {

@@ -8,28 +8,6 @@ import { SPORTS } from './sports.js'
 export { SPORTS }
 export const SKILLS = ['All levels', 'Beginner', 'Intermediate', 'Advanced']
 
-const font = "'Schibsted Grotesk', system-ui, sans-serif"
-const primaryButton = (color) => ({
-  height: 44,
-  padding: '0 22px',
-  borderRadius: 999,
-  border: 0,
-  background: color,
-  color: '#fff',
-  font: `700 15px ${font}`,
-  cursor: 'pointer',
-})
-const cancelButton = {
-  height: 44,
-  padding: '0 18px',
-  borderRadius: 999,
-  border: '1px solid var(--border-2)',
-  background: 'var(--surface)',
-  color: 'var(--ink)',
-  font: `600 15px ${font}`,
-  cursor: 'pointer',
-}
-
 function Modal({ title, onClose, children }) {
   useEffect(() => {
     const onKey = (event) => event.key === 'Escape' && onClose()
@@ -46,9 +24,9 @@ function Modal({ title, onClose, children }) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        style={{ width: '100%', maxWidth: 460, maxHeight: '90vh', overflow: 'auto', padding: 24, borderRadius: 22, background: 'var(--surface)', boxShadow: 'var(--shadow-float)' }}
+        style={{ width: '100%', maxWidth: 460, maxHeight: '90vh', overflow: 'auto', padding: 24, border: '2px solid var(--accent)', background: 'var(--surface)' }}
       >
-        <h2 style={{ fontSize: 20, fontWeight: 400, letterSpacing: '0.02em', marginBottom: 16 }}>{title}</h2>
+        <h2 className="confirm-title">{title}</h2>
         {children}
       </div>
     </div>
@@ -84,12 +62,12 @@ export function RemovePlayerDialog({ gameId, player, waiting = false, onClose, o
             ? `${player.name} will lose their place in the queue. They can join the waitlist again themselves.`
             : `${player.name}’s spot opens up, and the first person waiting takes it. They can join again themselves if a spot is free.`}
         </p>
-        {error && <p role="alert" style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--error)' }}>{error}</p>}
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-          <button type="button" onClick={onClose} style={cancelButton}>Cancel</button>
-          <button type="submit" disabled={busy} style={{ ...primaryButton('var(--error)'), opacity: busy ? 0.5 : 1 }}>
+        {error && <p className="state-message bad" role="alert">{error}</p>}
+        <div className="state-actions">
+          <button type="submit" className="state-button red" disabled={busy}>
             {busy ? 'Removing…' : waiting ? 'Take off the waitlist' : 'Remove from game'}
           </button>
+          <button type="button" className="state-button outline" onClick={onClose}>Cancel</button>
         </div>
       </form>
     </Modal>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import StateBox from '../StateBox.jsx'
 import './Profile.css'
 
 const matchDate = new Intl.DateTimeFormat('en-US', {
@@ -13,7 +14,7 @@ function MatchList({ title, matches, emptyMessage, upcoming = false }) {
     <section className="pickup-player-profile__section">
       <h2>{title}</h2>
       {matches.length === 0 ? (
-        <p>{emptyMessage}</p>
+        <StateBox message={emptyMessage} />
       ) : (
         <ul className="pickup-player-profile__matches">
           {matches.map((match) => (
@@ -43,6 +44,8 @@ function MatchList({ title, matches, emptyMessage, upcoming = false }) {
 
 function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError }) {
   const [state, setState] = useState({ status: 'loading' })
+  // Bumping this loads the profile again.
+  const [loadAttempt, setLoadAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -74,7 +77,7 @@ function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError }) {
 
     void loadProfile()
     return () => controller.abort()
-  }, [id])
+  }, [id, loadAttempt])
 
   const profile = state.profile
   const upcoming = []
@@ -103,10 +106,23 @@ function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError }) {
         )}
       </div>
 
-      {isOwn && logoutError && <p role="alert">{logoutError}</p>}
-      {state.status === 'loading' && <p role="status">Loading profile…</p>}
-      {state.status === 'missing' && <p>Profile not found.</p>}
-      {state.status === 'error' && <p role="alert">{state.message}</p>}
+      {isOwn && logoutError && <p className="state-message bad" role="alert">{logoutError}</p>}
+      {state.status === 'loading' && <StateBox kind="loading" message="Loading profile…" />}
+      {state.status === 'missing' && (
+        <StateBox message="Profile not found.">
+          <Link className="state-button" to="/discover">Back to games</Link>
+        </StateBox>
+      )}
+      {state.status === 'error' && (
+        <StateBox kind="error" message={state.message}>
+          <button type="button" className="state-button" onClick={() => {
+            setState({ status: 'loading' })
+            setLoadAttempt((attempt) => attempt + 1)
+          }}>
+            Try again
+          </button>
+        </StateBox>
+      )}
 
       {profile && (
         <>
@@ -124,7 +140,7 @@ function ProfileView({ id, isOwn, onLogout, loggingOut, logoutError }) {
           <section className="pickup-player-profile__section">
             <h2>Sports</h2>
             {profile.sports.length === 0 ? (
-              <p>No sports listed yet.</p>
+              <StateBox message="No sports listed yet." />
             ) : (
               <ul className="pickup-player-profile__sports">
                 {profile.sports.map(({ sport, skill }) => (

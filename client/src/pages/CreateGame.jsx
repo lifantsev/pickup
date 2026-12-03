@@ -520,7 +520,7 @@ function CreateGame({ games, user }) {
           </Field>
         </fieldset>
 
-        {error && <p role="alert" className="create-error">{error}</p>}
+        {error && <p role="alert" className="state-message bad">{error}</p>}
 
         <div className="create-actions">
           <button type="submit" className="create-submit" disabled={busy}>
