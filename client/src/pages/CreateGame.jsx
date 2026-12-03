@@ -306,213 +306,219 @@ function CreateGame({ games, user }) {
       <h1>Create game</h1>
 
       <form ref={formRef} onSubmit={submit} noValidate>
-        <fieldset>
-          <legend>Sport</legend>
-          <Field id="game-sport" label="Sport" hideLabel error={errors.sport}>
-            {(props) => (
-              <select
-                {...props}
-                className={`create-input${sport ? '' : ' empty'}`}
-                value={sport}
-                onChange={(e) => {
-                  setSport(e.target.value)
-                  clearError('sport', 'customSport')
-                }}
-              >
-                <option value="" disabled>Choose a sport</option>
-                {sportOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-                <option value={ADD_NEW}>Other…</option>
-              </select>
-            )}
-          </Field>
-          {sport === ADD_NEW && (
-            <Field id="game-custom-sport" label="Sport name" error={errors.customSport}>
-              {(props) => (
-                <input
-                  {...props}
-                  type="text"
-                  value={customSport}
-                  onChange={(e) => {
-                    setCustomSport(e.target.value)
-                    clearError('customSport')
-                  }}
-                  placeholder="e.g. Lacrosse"
-                />
+        <div className="create-columns">
+          <div className="create-column">
+            <fieldset>
+              <legend>Sport</legend>
+              <Field id="game-sport" label="Sport" hideLabel error={errors.sport}>
+                {(props) => (
+                  <select
+                    {...props}
+                    className={`create-input${sport ? '' : ' empty'}`}
+                    value={sport}
+                    onChange={(e) => {
+                      setSport(e.target.value)
+                      clearError('sport', 'customSport')
+                    }}
+                  >
+                    <option value="" disabled>Choose a sport</option>
+                    {sportOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+                    <option value={ADD_NEW}>Other…</option>
+                  </select>
+                )}
+              </Field>
+              {sport === ADD_NEW && (
+                <Field id="game-custom-sport" label="Sport name" error={errors.customSport}>
+                  {(props) => (
+                    <input
+                      {...props}
+                      type="text"
+                      value={customSport}
+                      onChange={(e) => {
+                        setCustomSport(e.target.value)
+                        clearError('customSport')
+                      }}
+                      placeholder="e.g. Lacrosse"
+                    />
+                  )}
+                </Field>
               )}
-            </Field>
-          )}
-        </fieldset>
+            </fieldset>
 
-        <fieldset>
-          <legend>When</legend>
-          <div className="create-row">
-            <DateField
-              value={date}
-              onChange={(day) => {
-                setDate(day)
-                clearError('date', 'time')
-              }}
-              error={errors.date}
-            />
-            <Field id="game-time" label="Start time" error={errors.time}>
-              {(props) => (
-                <input
-                  {...props}
-                  type="text"
-                  autoComplete="off"
-                  value={time}
-                  onChange={(e) => {
-                    setTime(e.target.value)
-                    clearError('time')
+            <fieldset>
+              <legend>When</legend>
+              <div className="create-row">
+                <DateField
+                  value={date}
+                  onChange={(day) => {
+                    setDate(day)
+                    clearError('date', 'time')
                   }}
-                  onBlur={() => {
-                    const parsed = parseTime(time)
-                    if (parsed) setTime(formatTime(parsed))
-                  }}
-                  placeholder="06:00 PM"
+                  error={errors.date}
                 />
-              )}
-            </Field>
-          </div>
-          <div className="create-field">
-            <div className="create-duration-label">
-              <label htmlFor="game-duration">Duration</label>
-              <output htmlFor="game-duration">{formatDuration(durationMins)}</output>
-            </div>
-            <input
-              id="game-duration"
-              type="range"
-              className="create-slider"
-              min={DURATION_MIN}
-              max={DURATION_MAX}
-              step={DURATION_STEP}
-              value={durationMins}
-              aria-valuetext={formatDuration(durationMins)}
-              onChange={(e) => setDurationMins(Number(e.target.value))}
-              style={{ '--filled': `${((durationMins - DURATION_MIN) / (DURATION_MAX - DURATION_MIN)) * 100}%` }}
-            />
-            <div className="create-slider-ends" aria-hidden="true">
-              <span>{formatDuration(DURATION_MIN)}</span>
-              <span>{formatDuration(DURATION_MAX)}</span>
-            </div>
-          </div>
-        </fieldset>
+                <Field id="game-time" label="Start time" error={errors.time}>
+                  {(props) => (
+                    <input
+                      {...props}
+                      type="text"
+                      autoComplete="off"
+                      value={time}
+                      onChange={(e) => {
+                        setTime(e.target.value)
+                        clearError('time')
+                      }}
+                      onBlur={() => {
+                        const parsed = parseTime(time)
+                        if (parsed) setTime(formatTime(parsed))
+                      }}
+                      placeholder="06:00 PM"
+                    />
+                  )}
+                </Field>
+              </div>
+              <div className="create-field">
+                <div className="create-duration-label">
+                  <label htmlFor="game-duration">Duration</label>
+                  <output htmlFor="game-duration">{formatDuration(durationMins)}</output>
+                </div>
+                <input
+                  id="game-duration"
+                  type="range"
+                  className="create-slider"
+                  min={DURATION_MIN}
+                  max={DURATION_MAX}
+                  step={DURATION_STEP}
+                  value={durationMins}
+                  aria-valuetext={formatDuration(durationMins)}
+                  onChange={(e) => setDurationMins(Number(e.target.value))}
+                  style={{ '--filled': `${((durationMins - DURATION_MIN) / (DURATION_MAX - DURATION_MIN)) * 100}%` }}
+                />
+                <div className="create-slider-ends" aria-hidden="true">
+                  <span>{formatDuration(DURATION_MIN)}</span>
+                  <span>{formatDuration(DURATION_MAX)}</span>
+                </div>
+              </div>
+            </fieldset>
 
-        <fieldset>
-          <legend>Where</legend>
-          <Field id="game-venue" label="Venue" error={errors.location}>
-            {(props) => (
-              <select
-                {...props}
-                className={`create-input${locationId ? '' : ' empty'}`}
-                value={locationId}
-                onChange={(e) => {
-                  setLocationId(e.target.value)
-                  clearError('location', 'locationName', 'address')
-                }}
-              >
-                <option value="" disabled>Choose a venue</option>
-                {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-                <option value={ADD_NEW}>Add a new venue…</option>
-              </select>
-            )}
-          </Field>
-          {selectedLocation && (
-            <p className="create-hint">{selectedLocation.address || 'No address listed for this venue.'}</p>
-          )}
-          {locationId === ADD_NEW && (
-            <div className="create-row">
-              <Field id="game-venue-name" label="Venue name" error={errors.locationName}>
+            <fieldset>
+              <legend>Where</legend>
+              <Field id="game-venue" label="Venue" error={errors.location}>
+                {(props) => (
+                  <select
+                    {...props}
+                    className={`create-input${locationId ? '' : ' empty'}`}
+                    value={locationId}
+                    onChange={(e) => {
+                      setLocationId(e.target.value)
+                      clearError('location', 'locationName', 'address')
+                    }}
+                  >
+                    <option value="" disabled>Choose a venue</option>
+                    {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                    <option value={ADD_NEW}>Add a new venue…</option>
+                  </select>
+                )}
+              </Field>
+              {selectedLocation && (
+                <p className="create-hint">{selectedLocation.address || 'No address listed for this venue.'}</p>
+              )}
+              {locationId === ADD_NEW && (
+                <div className="create-row">
+                  <Field id="game-venue-name" label="Venue name" error={errors.locationName}>
+                    {(props) => (
+                      <input
+                        {...props}
+                        type="text"
+                        value={newLocationName}
+                        onChange={(e) => {
+                          setNewLocationName(e.target.value)
+                          clearError('locationName')
+                        }}
+                        placeholder="e.g. Drake Stadium fields"
+                      />
+                    )}
+                  </Field>
+                  <Field id="game-venue-address" label="Address" error={errors.address}>
+                    {(props) => (
+                      <input
+                        {...props}
+                        type="text"
+                        value={newLocationAddress}
+                        onChange={(e) => {
+                          setNewLocationAddress(e.target.value)
+                          setGeocoded(null)
+                          clearError('address')
+                        }}
+                        onBlur={checkAddress}
+                        placeholder="e.g. 301 Westwood Plaza"
+                      />
+                    )}
+                  </Field>
+                </div>
+              )}
+            </fieldset>
+          </div>
+
+          <div className="create-column">
+            <fieldset>
+              <legend>Players</legend>
+              <div className="create-field" role="group" aria-labelledby="game-skill-label">
+                <span id="game-skill-label">Skill level</span>
+                <Tiles
+                  name="skill"
+                  options={SKILLS.map((name) => ({ value: name, label: name }))}
+                  value={skill}
+                  onChange={setSkill}
+                />
+              </div>
+              <Field id="game-limit" label="Player limit" error={errors.maxPlayers} className="create-narrow">
                 {(props) => (
                   <input
                     {...props}
                     type="text"
-                    value={newLocationName}
+                    inputMode="numeric"
+                    value={maxPlayers}
                     onChange={(e) => {
-                      setNewLocationName(e.target.value)
-                      clearError('locationName')
+                      setMaxPlayers(e.target.value)
+                      clearError('maxPlayers')
                     }}
-                    placeholder="e.g. Drake Stadium fields"
                   />
                 )}
               </Field>
-              <Field id="game-venue-address" label="Address" error={errors.address}>
+            </fieldset>
+
+            <fieldset>
+              <legend>Details</legend>
+              <Field id="game-title" label="Title" error={errors.title}>
                 {(props) => (
                   <input
                     {...props}
                     type="text"
-                    value={newLocationAddress}
+                    maxLength={80}
+                    value={title}
                     onChange={(e) => {
-                      setNewLocationAddress(e.target.value)
-                      setGeocoded(null)
-                      clearError('address')
+                      setTitle(e.target.value)
+                      clearError('title')
                     }}
-                    onBlur={checkAddress}
-                    placeholder="e.g. 301 Westwood Plaza"
+                    placeholder="Give your game a name"
                   />
                 )}
               </Field>
-            </div>
-          )}
-        </fieldset>
-
-        <fieldset>
-          <legend>Players</legend>
-          <div className="create-field" role="group" aria-labelledby="game-skill-label">
-            <span id="game-skill-label">Skill level</span>
-            <Tiles
-              name="skill"
-              options={SKILLS.map((name) => ({ value: name, label: name }))}
-              value={skill}
-              onChange={setSkill}
-            />
+              <Field id="game-description" label="Description">
+                {(props) => (
+                  <textarea
+                    {...props}
+                    rows={3}
+                    maxLength={1000}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Anything players should know"
+                  />
+                )}
+              </Field>
+            </fieldset>
           </div>
-          <Field id="game-limit" label="Player limit" error={errors.maxPlayers} className="create-narrow">
-            {(props) => (
-              <input
-                {...props}
-                type="text"
-                inputMode="numeric"
-                value={maxPlayers}
-                onChange={(e) => {
-                  setMaxPlayers(e.target.value)
-                  clearError('maxPlayers')
-                }}
-              />
-            )}
-          </Field>
-        </fieldset>
-
-        <fieldset>
-          <legend>Details</legend>
-          <Field id="game-title" label="Title" error={errors.title}>
-            {(props) => (
-              <input
-                {...props}
-                type="text"
-                maxLength={80}
-                value={title}
-                onChange={(e) => {
-                  setTitle(e.target.value)
-                  clearError('title')
-                }}
-                placeholder="Give your game a name"
-              />
-            )}
-          </Field>
-          <Field id="game-description" label="Description">
-            {(props) => (
-              <textarea
-                {...props}
-                rows={3}
-                maxLength={1000}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Anything players should know"
-              />
-            )}
-          </Field>
-        </fieldset>
+        </div>
 
         {error && <p role="alert" className="create-error">{error}</p>}
 
