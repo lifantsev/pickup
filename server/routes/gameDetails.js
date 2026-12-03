@@ -276,24 +276,21 @@ router.patch('/:id', (req, res, next) =>
   }),
 )
 
-// DELETE /game-details/:id/players/:userId  { message? }
-// Host only. Removes a player from the roster, or, if they aren't on it, from the waitlist, and
-// saves the host's message to them. Returns the new roster and waitlist.
+// DELETE /game-details/:id/players/:userId
+// Host only. Removes a player from the roster, or, if they aren't on it, from the waitlist.
+// Returns the new roster and waitlist. The host used to send a note with the removal, but nothing
+// in the app shows those notes, so the removal is silent and any message in the body is ignored.
 router.delete('/:id/players/:userId', (req, res, next) =>
   withLockedGame(req, res, next, async (orm, game, me) => {
     if (game.ownerId !== me) return fail(403, 'Only the host can remove players')
     const userId = parseId(req.params.userId)
     if (userId === game.ownerId) return fail(400, 'The host can’t be removed from their own game')
 
-    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : ''
-    if (message.length > 1000) return fail(400, 'Message is too long (max 1000 characters)')
-
     const fromRoster = userId === null ? 0 : await orm.GameParticipant.where({ gameId: game.id, userId }).deleteAndCount()
     // Not on the roster: they may be waiting for a spot, which the host can take them off too.
     const fromWaitlist =
       fromRoster > 0 || userId === null ? 0 : await orm.WaitlistEntry.where({ gameId: game.id, userId }).deleteAndCount()
     if (fromRoster + fromWaitlist === 0) return fail(404, 'That player isn’t in this game or on its waitlist')
-    if (message) await orm.PlayerMessage.create({ gameId: game.id, toUserId: userId, fromUserId: me, body: message })
     // Only a freed-up roster spot can promote the next person waiting.
     if (fromRoster > 0) await promoteWaitlist(orm, game)
     return { status: 200, body: await listsOf(orm, game) }
