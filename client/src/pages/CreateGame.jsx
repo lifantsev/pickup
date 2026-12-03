@@ -4,7 +4,6 @@ import { api } from '../api.js'
 
 const SKILLS = ['All levels', 'Beginner', 'Intermediate', 'Advanced']
 const ADD_NEW = '__add_new__'
-const MINUTES = ['00', '15', '30', '45']
 
 // Validates a new location's address and resolves it to coordinates via Google's Geocoding API.
 async function geocodeAddress(address) {
@@ -51,11 +50,7 @@ function CreateGame({ games, user }) {
   const [title, setTitle] = useState('')
   const [skill, setSkill] = useState(SKILLS[0])
   const [date, setDate] = useState('')
-  // Hour is a free-typable textbox; minute is a dropdown of the four quarter-hour options
-  // (native <input type="time" step> renders its own stepped dropdown, whose option order
-  // we can't control — so the minute list is a plain <select> we own instead).
-  const [hour, setHour] = useState(() => String(new Date().getHours()).padStart(2, '0'))
-  const [minute, setMinute] = useState('00')
+  const [time, setTime] = useState(() => `${String(new Date().getHours()).padStart(2, '0')}:00`)
   const [durationMin, setDurationMin] = useState(60)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -95,8 +90,7 @@ function CreateGame({ games, user }) {
     event.preventDefault()
     const resolvedSport = sport === ADD_NEW ? customSport.trim() : sport
     if (!resolvedSport) return setError('Pick a sport, or enter a name for the new one.')
-    const hourNum = Number(hour)
-    if (!date || !/^\d{1,2}$/.test(hour) || hourNum < 0 || hourNum > 23) return setError('Pick a date and a valid start time.')
+    if (!date || !time) return setError('Pick a date and a valid start time.')
     const durationNum = Number(durationMin)
     if (!Number.isInteger(durationNum) || durationNum < 1) return setError('Enter a valid duration.')
     if (locationId === ADD_NEW && !newLocationName.trim()) return setError('Enter a name for the new location.')
@@ -125,7 +119,7 @@ function CreateGame({ games, user }) {
       const created = await api('POST', '/api/games', {
         sport: resolvedSport,
         locationId: resolvedLocationId,
-        time: new Date(`${date}T${String(hourNum).padStart(2, '0')}:${minute}`).toISOString(),
+        time: new Date(`${date}T${time}`).toISOString(),
         ownerId: user.id,
         skill,
         durationMin: durationNum,
@@ -238,20 +232,7 @@ function CreateGame({ games, user }) {
 
           <label style={labelStyle}>
             Start time
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={2}
-                value={hour}
-                onChange={(e) => setHour(e.target.value.replace(/\D/g, '').slice(0, 2))}
-                placeholder="HH"
-                style={{ ...inputStyle, width: 64, textAlign: 'center' }}
-              />
-              <select value={minute} onChange={(e) => setMinute(e.target.value)} style={inputStyle}>
-                {MINUTES.map((m) => <option key={m} value={m}>{m}</option>)}
-              </select>
-            </div>
+            <input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} style={inputStyle} />
           </label>
 
           <label style={labelStyle}>
