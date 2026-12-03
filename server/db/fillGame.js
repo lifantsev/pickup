@@ -1,22 +1,25 @@
 // Adds fake players to a game you created, so editing it and its details page can be tried with a
 // roster. The fake players have no password, so nobody can sign in as them.
-// Usage: npm run db:fill-game -- <game id or URL> [--players N]
+// Usage: npm run db:fill-game -- <game id or URL> [--players N] [--waitlist N]
 //
-// Fills every open spot, or with --players tops the game up to N fake players. Removes nobody, and is
-// safe to run again: fake players already in the game count toward N.
+// Fills every open spot, or with --players tops the game up to N fake players. A full game also gets
+// fake players on its waitlist. Removes nobody, and is safe to run again: fake players already in the
+// game or waiting count toward N.
 import { parseArgs } from 'node:util'
 import { client } from '../prisma/db.js'
 
-const USAGE = `Usage: npm run db:fill-game -- <game id or URL> [--players N]
+const USAGE = `Usage: npm run db:fill-game -- <game id or URL> [--players N] [--waitlist N]
 
-  npm run db:fill-game -- 57                                fill every open spot
+  npm run db:fill-game -- 57                                fill every open spot, 3 waiting
   npm run db:fill-game -- http://localhost:5173/games/57    the same, with the page's URL
-  npm run db:fill-game -- 57 --players 4                    have 4 fake players in the game`
+  npm run db:fill-game -- 57 --players 4                    have 4 fake players in the game
+  npm run db:fill-game -- 57 --waitlist 5                   fill it, with 5 fake players waiting`
 
-// The largest --players, matching the edit form's player limit.
+// The largest --players or --waitlist, matching the edit form's player limit.
 const MAX_COUNT = 30
 // Creating a game allows a huge player limit, so don't fill one without asking.
 const MAX_FILL = 60
+const DEFAULT_WAITLIST = 3
 const MAX_INT = 2_147_483_647
 
 const NAMES = [
@@ -33,7 +36,7 @@ class UsageError extends Error {}
 function readArgs() {
   let parsed
   try {
-    parsed = parseArgs({ allowPositionals: true, options: { players: { type: 'string' } } })
+    parsed = parseArgs({ allowPositionals: true, options: { players: { type: 'string' }, waitlist: { type: 'string' } } })
   } catch (err) {
     throw new UsageError(err.message)
   }
@@ -44,14 +47,15 @@ function readArgs() {
   const gameId = match ? Number(match[1]) : 0
   if (gameId < 1 || gameId > MAX_INT) throw new UsageError(`"${positionals[0]}" isn't a game id or URL.`)
 
-  let players = null
-  if (values.players !== undefined) {
-    if (!/^\d+$/.test(values.players) || Number(values.players) > MAX_COUNT) {
-      throw new UsageError(`--players must be a whole number from 0 to ${MAX_COUNT}.`)
+  // null when the option wasn't given.
+  const countOf = (name) => {
+    if (values[name] === undefined) return null
+    if (!/^\d+$/.test(values[name]) || Number(values[name]) > MAX_COUNT) {
+      throw new UsageError(`--${name} must be a whole number from 0 to ${MAX_COUNT}.`)
     }
-    players = Number(values.players)
+    return Number(values[name])
   }
-  return { gameId, players }
+  return { gameId, players: countOf('players'), waitlist: countOf('waitlist') }
 }
 
 const fakeEmail = (n) => `fake-player-${n}@sportsmeet.test`
@@ -74,7 +78,7 @@ async function pickFakes(orm, count, taken, sport) {
   return picked
 }
 
-async function fillGame(orm, { gameId, players }) {
+async function fillGame(orm, { gameId, players, waitlist: waitlistOption }) {
   const current = await orm.Game.where({ id: gameId }).first()
   if (!current) throw new Error(`There is no game ${gameId}.`)
   // Rewriting the same value locks the row, so the app can't change the roster meanwhile.
@@ -85,7 +89,9 @@ async function fillGame(orm, { gameId, players }) {
   const participants = await orm.GameParticipant.where({ gameId }).all()
   const waitlist = await orm.WaitlistEntry.where({ gameId }).all()
   const inGame = await orm.User.where((u) => u.id.in(participants.map((p) => p.userId))).all()
+  const waitingUsers = await orm.User.where((u) => u.id.in(waitlist.map((w) => w.userId))).all()
   const fakesInGame = inGame.filter(isFake).length
+  const fakesWaiting = waitingUsers.filter(isFake).length
 
   // The host takes a spot without being a participant.
   const open = Math.max(0, game.maxPlayers - 1 - participants.length)
@@ -95,26 +101,55 @@ async function fillGame(orm, { gameId, players }) {
     throw new Error(`This game has ${open} open spots. Lower its player limit, or choose a number with --players.`)
   }
 
+  // The app only lets people wait for a full game.
+  const isFull = count === open
+  if (!isFull && waitlistOption > 0) {
+    throw new Error('Only a full game can have a waitlist. Leave out --players to fill it.')
+  }
+  const waitlistTarget = isFull ? (waitlistOption ?? DEFAULT_WAITLIST) : 0
+
   const taken = new Set([game.ownerId, ...participants.map((p) => p.userId), ...waitlist.map((w) => w.userId)])
   const added = await pickFakes(orm, count, taken, game.sport)
+  for (const user of added) taken.add(user.id)
+  const queued = await pickFakes(orm, Math.max(0, waitlistTarget - fakesWaiting), taken, game.sport)
 
   // Distinct times: the database's default is the same for a whole transaction, which would leave
-  // the order players joined in undefined.
+  // the order players joined or queued in undefined.
   const now = Date.now()
   for (const [i, user] of added.entries()) {
     await orm.GameParticipant.create({ gameId, userId: user.id, joinedAt: new Date(now + i) })
   }
 
-  return { game, added, total: participants.length + added.length + 1, fakesInGame, capped: wanted > open, players }
+  for (const [i, user] of queued.entries()) {
+    await orm.WaitlistEntry.create({ gameId, userId: user.id, createdAt: new Date(now + i) })
+  }
+
+  return {
+    game,
+    added,
+    queued,
+    total: participants.length + added.length + 1,
+    waiting: waitlist.length + queued.length,
+    fakesInGame,
+    fakesWaiting,
+    capped: wanted > open,
+    players,
+    waitlistOption,
+  }
 }
 
-function report({ game, added, total, fakesInGame, capped, players }) {
+function report({ game, added, queued, total, waiting, fakesInGame, fakesWaiting, capped, players, waitlistOption }) {
   console.log(`Game ${game.id}: ${game.title ?? `${game.sport} at ${game.place}`}`)
-  console.log(`Added ${added.length} fake players. The roster is ${total} of ${game.maxPlayers}, counting the host.`)
+  console.log(`Added ${added.length} fake players to the roster. It is ${total} of ${game.maxPlayers}, counting the host.`)
   for (const user of added) console.log(`  + ${user.name}`)
   if (capped) console.log(`Only that many spots were open, so there are fewer than ${players} fake players.`)
   if (players !== null && fakesInGame > players) {
     console.log(`It already had ${fakesInGame} fake players; none were removed.`)
+  }
+  console.log(`Added ${queued.length} fake players to the waitlist (${waiting} waiting).`)
+  for (const user of queued) console.log(`  + ${user.name}`)
+  if (waitlistOption !== null && fakesWaiting > waitlistOption) {
+    console.log(`It already had ${fakesWaiting} fake players waiting; none were removed.`)
   }
   console.log(`Open or reload http://localhost:5173/games/${game.id}`)
 }
