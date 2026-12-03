@@ -7,7 +7,7 @@ UCLA CS 35L project: a web app for finding, hosting and joining pickup games aro
 ## Features
 
 ### Dynamic data
-The `Discover`, `My Games`, and `Create Game` pages all use dynamic user and games data from the tables in our postgres database.
+The `Discover`, `My Games`, `Create Game`, and `Profile` pages all use dynamic user and games data from the tables in our postgres database.
 
 ### Upload from Client to Backend
 Users can create & join games, create comments, edit profiles, and add game locations, all of which update data in the backend postgres database. Roster changes use atomic postgres transactions that prevent race conditions.
@@ -16,7 +16,7 @@ Users can create & join games, create comments, edit profiles, and add game loca
 The Discover page has fuzzy search of games by title, sport, location, address, skill and notes. 
 
 ### Security
-When the user creates an account, we using hashing and salting with scrypt to store sensitive data. Google SSO is also an option.
+When the user creates an account, we using hashing and salting with scrypt to store sensitive data. Google SSO is also a secure login option we provide using Google's API. Also, users' emails are hidden from other users, which is enforced by a hardened API route that only allows fetching of email and other sensitive data for the currently logged in user.
 
 ### Code Written by us on Front & Back End
 We didn't use any backend-as-a-service. All the code was written by our team.
@@ -82,7 +82,7 @@ The defaults are enough to run the app, but for full functionality, these are th
 
 #### client/.env
 
-- **`VITE_GOOGLE_CLIENT_ID`:** Same as google client id from server/.env
+- **`VITE_GOOGLE_CLIENT_ID`:** Same as Google client id from server/.env
 - **`VITE_GOOGLE_MAPS_API_KEY` & `VITE_GOOGLE_MAP_ID`:** Google maps API keys, from [Google Cloud console](https://console.cloud.google.com/apis/credentials). Require the Maps Javascript API and the Maps Geocoding API.
 
 ### 4. Start PostgreSQL and create the database
@@ -161,7 +161,7 @@ The sample data includes two accounts you can use right away. The password for b
 | `marcus.bell@pickup.test` | Hosts several games, one of them full with a waitlist |
 | `hannah.cho@pickup.test` | Hosts a game, has joined several more, and is on a waitlist |
 
-If you log in with google or create a new account, you can populate it with demo games by running this:
+If you log in with Google or create a new account, you can populate it with demo games by running this:
 
 ```bash
 cd server
