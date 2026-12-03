@@ -53,7 +53,9 @@ function CreateGame({ games, user }) {
   const [title, setTitle] = useState('')
   const [skill, setSkill] = useState(SKILLS[0])
   const [date, setDate] = useState('')
+  const [dateInvalid, setDateInvalid] = useState(false)
   const [time, setTime] = useState(() => `${String(new Date().getHours()).padStart(2, '0')}:00`)
+  const [timeInvalid, setTimeInvalid] = useState(false)
   const [durationMins, setDurationMins] = useState(60)
   const [maxPlayers, setMaxPlayers] = useState(10)
   const [busy, setBusy] = useState(false)
@@ -94,7 +96,9 @@ function CreateGame({ games, user }) {
     event.preventDefault()
     const resolvedSport = sport === ADD_NEW ? customSport.trim() : sport
     if (!resolvedSport) return setError('Pick a sport, or enter a name for the new one.')
-    if (!date || !time) return setError('Pick a date and a valid start time.')
+    setDateInvalid(!date)
+    setTimeInvalid(!time)
+    if (!date || !time) return
     const durationNum = Number(durationMins)
     if (!Number.isInteger(durationNum) || durationNum < 1) return setError('Enter a valid duration.')
     const maxPlayersNum = Number(maxPlayers)
@@ -224,27 +228,57 @@ function CreateGame({ games, user }) {
           )}
         </div>
 
-        <label style={labelStyle}>
-          Skill level
-          <select value={skill} onChange={(e) => setSkill(e.target.value)} style={inputStyle}>
-            {SKILLS.map((s) => <option key={s}>{s}</option>)}
-          </select>
-        </label>
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          <label style={{ ...labelStyle, flex: 1, minWidth: 200 }}>
+            Skill level
+            <select value={skill} onChange={(e) => setSkill(e.target.value)} style={{ ...inputStyle, width: '100%' }}>
+              {SKILLS.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </label>
+
+          <label style={labelStyle}>
+            Max players
+            <input
+              type="number"
+              min={1}
+              value={maxPlayers}
+              onChange={(e) => setMaxPlayers(e.target.value)}
+              style={{ ...inputStyle, width: 100 }}
+            />
+          </label>
+        </div>
 
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-          <label style={labelStyle}>
+          <label style={{ ...labelStyle, flex: 1, color: dateInvalid ? 'var(--error)' : labelStyle.color }}>
             Date
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={inputStyle} />
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => {
+                setDate(e.target.value)
+                setDateInvalid(false)
+              }}
+              style={{ ...inputStyle, border: dateInvalid ? '1px solid var(--error)' : inputStyle.border }}
+            />
           </label>
 
-          <label style={labelStyle}>
+          <label style={{ ...labelStyle, flex: 1, color: timeInvalid ? 'var(--error)' : labelStyle.color }}>
             Start time
-            <input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} style={inputStyle} />
+            <input
+              type="time"
+              step={900}
+              value={time}
+              onChange={(e) => {
+                setTime(e.target.value)
+                setTimeInvalid(false)
+              }}
+              style={{ ...inputStyle, border: timeInvalid ? '1px solid var(--error)' : inputStyle.border }}
+            />
           </label>
 
-          <label style={labelStyle}>
+          <label style={{ ...labelStyle, minWidth: 100 }}>
             Duration
-            <div style={{ ...inputStyle, display: 'flex', alignItems: 'center', gap: 4}}>
+            <div style={{ ...inputStyle, display: 'flex', alignItems: 'center', gap: 4 }}>
               <input // HOURS
                 min={0}
                 max={DURATION_MAX_HR}
@@ -276,17 +310,6 @@ function CreateGame({ games, user }) {
                 style={{ border: 0, background: 'transparent', padding: 0, width: 35, font: inputStyle.font, color: inputStyle.color }}
               />
             </div>
-          </label>
-
-          <label style={labelStyle}>
-            Max players
-            <input
-              type="number"
-              min={1}
-              value={maxPlayers}
-              onChange={(e) => setMaxPlayers(e.target.value)}
-              style={{ ...inputStyle, width: 100 }}
-            />
           </label>
         </div>
 
