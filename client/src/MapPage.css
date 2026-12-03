@@ -1,17 +1,11 @@
-/* Styles for the temporary Map page, matching the team's new design.
-   Colors are scoped to .map-page so they don't clash with index.css. */
+/* Styles for the Map page. Colors and sizes come from the shared tokens in index.css
+   (--live, --accent, --secondary, ...) so the map matches the other pages. */
 .map-page {
-  --navy: #003049;
-  --steel: #669bbc;
-  --red: #c1121f;
-  --cream: #fdf0d5;
-  --paper: #f2f0ef;
-
   max-width: 1280px;
   margin: 0 auto;
   padding: 24px 32px 64px;
-  background: var(--paper);
-  color: var(--navy);
+  background: var(--bg);
+  color: var(--live);
 }
 
 .map-title {
@@ -27,15 +21,15 @@
   display: block;
   margin-bottom: 8px;
   font-weight: 700;
-  color: #121316;
+  color: var(--ink);
 }
 
 .map-search input {
   width: 100%;
   height: 56px;
   padding: 0 16px;
-  border: 2px solid var(--navy);
-  background: #fff;
+  border: 2px solid var(--live);
+  background: var(--surface);
   font: inherit;
   font-size: 18px;
 }
@@ -51,8 +45,8 @@
   height: 52px;
   padding: 6px 8px;
   border: 0;
-  background: var(--steel);
-  color: var(--navy);
+  background: var(--secondary);
+  color: var(--live);
   font: inherit;
   font-weight: 800;
   text-align: left;
@@ -61,8 +55,8 @@
 }
 
 .map-days button.active {
-  background: var(--navy);
-  color: #fff;
+  background: var(--live);
+  color: var(--on-primary);
 }
 
 .map-chips {
@@ -75,21 +69,21 @@
 .map-chips button {
   padding: 12px 20px;
   border: 0;
-  background: #fff;
-  color: var(--red);
+  background: var(--surface);
+  color: var(--accent);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
 .map-chips button.active {
-  background: var(--navy);
-  color: #fff;
+  background: var(--live);
+  color: var(--on-primary);
 }
 
 .map-canvas {
   height: 560px;
-  border: 1px solid #e2e2e6;
+  border: 1px solid var(--border);
 }
 
 .map-missing-key {
@@ -114,8 +108,8 @@
   place-items: center;
   min-width: 42px;
   height: 42px;
-  background: var(--navy);
-  color: #fff;
+  background: var(--live);
+  color: var(--on-primary);
   font-size: 18px;
   font-weight: 800;
 }
@@ -128,21 +122,21 @@
   transform: translateX(-50%);
   border: 8px solid transparent;
   border-bottom: 0;
-  border-top-color: var(--navy);
+  border-top-color: var(--live);
 }
 
 .park-marker.empty .park-count {
-  background: #fff;
-  color: var(--navy);
-  border: 3px solid var(--navy);
+  background: var(--surface);
+  color: var(--live);
+  border: 3px solid var(--live);
 }
 
 .park-marker.selected .park-count {
-  background: var(--red);
+  background: var(--accent);
 }
 
 .park-marker.selected .park-count::after {
-  border-top-color: var(--red);
+  border-top-color: var(--accent);
 }
 
 .park-name {
@@ -152,7 +146,7 @@
   transform: translateY(-50%);
   padding: 2px 4px;
   background: rgba(255, 255, 255, 0.85);
-  color: var(--navy);
+  color: var(--live);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -180,26 +174,26 @@
 
 .park-meta span,
 .card-meta span {
-  color: #9aa3ad;
+  color: var(--muted);
 }
 
 .map-game-card {
   margin-top: 16px;
   padding: 28px 30px;
-  background: linear-gradient(115deg, #fff 58%, var(--steel) 58%);
-  border: 1px solid #e2e2e6;
+  background: linear-gradient(115deg, var(--surface) 58%, var(--secondary) 58%);
+  border: 1px solid var(--border);
 }
 
 .map-game-card h3 {
   font-size: 22px;
   font-weight: 800;
   text-transform: uppercase;
-  color: #121316;
+  color: var(--ink);
 }
 
 .card-sport {
   margin: 0 0 4px;
-  color: var(--red);
+  color: var(--accent);
   font-size: 26px;
   font-weight: 900;
   font-style: italic;
@@ -218,8 +212,8 @@
 .card-actions button {
   padding: 14px 20px;
   border: 0;
-  background: var(--red);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-primary);
   font: inherit;
   font-size: 18px;
   text-transform: uppercase;
@@ -227,6 +221,7 @@
 }
 
 .card-actions button:disabled {
-  background: #9aa3ad;
+  background: var(--fill);
+  color: var(--muted);
   cursor: not-allowed;
 }
