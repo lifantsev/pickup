@@ -23,15 +23,23 @@ We didn't use any backend-as-a-service. All the code was written by our team.
 
 ### Three more distinct features
 
-1. **Waitlists with automatic promotion** Full games queue you by join time. When a spot opens, the longest waiter is promoted automatically; lowering a limit sends displaced players to the front of the queue.
+#### Waitlists with automatic promotion
+Waitlists are sorted by longest waiting time, and players are automatically added whenever a new spot opens up.
 
-2. **Host tools** Edit any field in place, remove players, cancel the game, geocode new locations. The server blocks a player limit below the current roster.
+#### Host Tools
+Edit all game fields, remove players, or cancel the game.
 
-3. **Threaded comments with pinning** Comments, replies, edits and deletes per game. The host pins one to highlight it and float its thread to the top.
+#### Geocoding
+When creating a new game at a new location, the user-provided address is geocoded to coordinates and canonicalized, using the Google Maps API.
 
-4. **Profiles and onboarding** New accounts set a name, bio, home location and sports with skill levels. Profiles show that plus games hosted and joined, reachable from any name on the site.
+#### Threaded Comments with Pinning
+Each game has a comment section that supports replies and edits. The host can pin important comments.
 
-5. **Map and distance** Games plotted on a Google map beside the list. With location permission, they sort by distance and filter by radius.
+#### Profiles and Onboarding
+When creating a new account, users are prompted to set a name, bio, home location and skill levels per sport. Users can browse other players' profiles and see this info.
+
+#### Map and Distance
+On the Discover page, games are plotted on a map. With location permissions, they sort by distance and filter by radius.
 
 ## Requirements
 
