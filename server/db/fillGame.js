@@ -1,20 +1,26 @@
 // Adds fake players to a game you created, so editing it and its details page can be tried with a
 // roster. The fake players have no password, so nobody can sign in as them.
 // Usage: npm run db:fill-game -- <game id or URL> [--players N] [--waitlist N]
+//        npm run db:fill-game -- <game id or URL> --clear
 //
 // Fills every open spot, or with --players tops the game up to N fake players. A full game also gets
 // fake players on its waitlist. Removes nobody, and is safe to run again: fake players already in the
 // game or waiting count toward N. The first run with a fake player in the game also adds two comments
 // and a reply.
+//
+// --clear takes the fake players, their comments and their messages out of this one game. Replies to
+// their comments go too, even a real user's. The fake accounts stay, ready for the next game.
 import { parseArgs } from 'node:util'
 import { client } from '../prisma/db.js'
 
 const USAGE = `Usage: npm run db:fill-game -- <game id or URL> [--players N] [--waitlist N]
+       npm run db:fill-game -- <game id or URL> --clear
 
   npm run db:fill-game -- 57                                fill every open spot, 3 waiting
   npm run db:fill-game -- http://localhost:5173/games/57    the same, with the page's URL
   npm run db:fill-game -- 57 --players 4                    have 4 fake players in the game
-  npm run db:fill-game -- 57 --waitlist 5                   fill it, with 5 fake players waiting`
+  npm run db:fill-game -- 57 --waitlist 5                   fill it, with 5 fake players waiting
+  npm run db:fill-game -- 57 --clear                        take the fake players out again`
 
 // The largest --players or --waitlist, matching the edit form's player limit.
 const MAX_COUNT = 30
@@ -37,7 +43,10 @@ class UsageError extends Error {}
 function readArgs() {
   let parsed
   try {
-    parsed = parseArgs({ allowPositionals: true, options: { players: { type: 'string' }, waitlist: { type: 'string' } } })
+    parsed = parseArgs({
+      allowPositionals: true,
+      options: { players: { type: 'string' }, waitlist: { type: 'string' }, clear: { type: 'boolean' } },
+    })
   } catch (err) {
     throw new UsageError(err.message)
   }
@@ -56,7 +65,11 @@ function readArgs() {
     }
     return Number(values[name])
   }
-  return { gameId, players: countOf('players'), waitlist: countOf('waitlist') }
+  const options = { gameId, players: countOf('players'), waitlist: countOf('waitlist'), clear: values.clear ?? false }
+  if (options.clear && (options.players !== null || options.waitlist !== null)) {
+    throw new UsageError("--clear can't be combined with --players or --waitlist.")
+  }
+  return options
 }
 
 const fakeEmail = (n) => `fake-player-${n}@sportsmeet.test`
@@ -111,11 +124,43 @@ async function addComments(orm, gameId, roster, now) {
   return 3
 }
 
-async function fillGame(orm, { gameId, players, waitlist: waitlistOption }) {
+async function lockGame(orm, gameId) {
   const current = await orm.Game.where({ id: gameId }).first()
   if (!current) throw new Error(`There is no game ${gameId}.`)
   // Rewriting the same value locks the row, so the app can't change the roster meanwhile.
-  const game = await orm.Game.where({ id: gameId }).update({ status: current.status })
+  return orm.Game.where({ id: gameId }).update({ status: current.status })
+}
+
+async function clearGame(orm, { gameId }) {
+  const game = await lockGame(orm, gameId)
+  const ids = (await orm.User.where({}).all()).filter(isFake).map((user) => user.id)
+
+  const players = await orm.GameParticipant.where({ gameId }).where((p) => p.userId.in(ids)).deleteAndCount()
+  const waiting = await orm.WaitlistEntry.where({ gameId }).where((w) => w.userId.in(ids)).deleteAndCount()
+  // Counted before and after, because deleting a comment also deletes its replies.
+  const before = (await orm.Comment.where({ gameId }).all()).length
+  await orm.Comment.where({ gameId }).where((c) => c.authorId.in(ids)).deleteAndCount()
+  const comments = before - (await orm.Comment.where({ gameId }).all()).length
+  await orm.PlayerMessage.where({ gameId }).where((m) => m.toUserId.in(ids)).deleteAndCount()
+  await orm.PlayerMessage.where({ gameId }).where((m) => m.fromUserId.in(ids)).deleteAndCount()
+
+  const stillWaiting = (await orm.WaitlistEntry.where({ gameId }).all()).length
+  return { game, players, waiting, comments, stillWaiting }
+}
+
+function reportClear({ game, players, waiting, comments, stillWaiting }) {
+  console.log(`Game ${game.id}: ${titleOf(game)}`)
+  console.log(`Removed ${players} fake players from the roster and ${waiting} from the waitlist.`)
+  console.log(`Removed ${comments} comments, counting replies to them.`)
+  if (stillWaiting > 0) console.log(`${stillWaiting} real users are still waiting. Saving any edit to the game moves them into open spots.`)
+  console.log(`Open or reload ${pageUrl(game)}`)
+}
+
+const titleOf = (game) => game.title ?? `${game.sport} at ${game.place}`
+const pageUrl = (game) => `http://localhost:5173/games/${game.id}`
+
+async function fillGame(orm, { gameId, players, waitlist: waitlistOption }) {
+  const game = await lockGame(orm, gameId)
   if (game.status !== 'open') throw new Error('This game has been canceled.')
   if (new Date(game.time) <= new Date()) throw new Error('This game has already started. Pick an upcoming one.')
 
@@ -176,7 +221,7 @@ async function fillGame(orm, { gameId, players, waitlist: waitlistOption }) {
 }
 
 function report({ game, comments, added, queued, total, waiting, fakesInGame, fakesWaiting, capped, players, waitlistOption }) {
-  console.log(`Game ${game.id}: ${game.title ?? `${game.sport} at ${game.place}`}`)
+  console.log(`Game ${game.id}: ${titleOf(game)}`)
   console.log(`Added ${added.length} fake players to the roster. It is ${total} of ${game.maxPlayers}, counting the host.`)
   for (const user of added) console.log(`  + ${user.name}`)
   if (capped) console.log(`Only that many spots were open, so there are fewer than ${players} fake players.`)
@@ -189,13 +234,14 @@ function report({ game, comments, added, queued, total, waiting, fakesInGame, fa
     console.log(`It already had ${fakesWaiting} fake players waiting; none were removed.`)
   }
   if (comments > 0) console.log(`Added ${comments} comments, one of them a reply.`)
-  console.log(`Open or reload http://localhost:5173/games/${game.id}`)
+  console.log(`Open or reload ${pageUrl(game)}`)
 }
 
 try {
-  if (process.env.NODE_ENV === 'production') throw new Error('Refusing to add fake players in production.')
+  if (process.env.NODE_ENV === 'production') throw new Error('Refusing to change fake players in production.')
   const options = readArgs()
-  report(await client.transaction((tx) => fillGame(tx.orm.public, options)))
+  if (options.clear) reportClear(await client.transaction((tx) => clearGame(tx.orm.public, options)))
+  else report(await client.transaction((tx) => fillGame(tx.orm.public, options)))
 } catch (err) {
   console.error(err instanceof UsageError ? `${err.message}\n\n${USAGE}` : err.message)
   process.exitCode = 1
