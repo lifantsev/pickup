@@ -250,7 +250,9 @@ textarea.create-input {
    card-enter motion the game cards use on Discover and My Games. */
 .create-page h1,
 .create-page form > * {
-  animation: card-enter 260ms ease-out both;
+  /* "backwards", not "both": a leftover transform would make each section its own layer, and
+     the next section would then cover this one's calendar and time dropdowns. */
+  animation: card-enter 260ms ease-out backwards;
 }
 
 .create-page form > :nth-child(1) { animation-delay: 40ms; }

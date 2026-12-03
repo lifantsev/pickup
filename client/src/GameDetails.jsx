@@ -245,6 +245,7 @@ const directionsUrl = ({ lat, lng }) => `https://www.google.com/maps/dir/?api=1&
 const SPORT_COLORS = {
   Basketball: '#7A4A1E',
   Soccer: '#22663F',
+  Volleyball: '#5B3B8C',
   'Beach volleyball': '#24598C',
   Tennis: '#2F62B0',
   Ultimate: '#22594A',
@@ -1005,7 +1006,13 @@ function GameView({ game: initialGame, me }) {
                     <li key={player.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 6, background: 'var(--surface)', border: '1px solid var(--border)' }}>
                       <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--muted)', minWidth: 18 }}>{i + 1}</span>
                       <Avatar userId={player.id} name={player.name} size={34} />
-                      <span style={{ fontSize: 15, fontWeight: 600 }}>{player.id === me.id ? `${player.name} (you)` : player.name}</span>
+                      <Link
+                        to={player.id === me.id ? '/profile' : `/users/${player.id}`}
+                        state={profileLinkState}
+                        style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink)' }}
+                      >
+                        {player.id === me.id ? `${player.name} (you)` : player.name}
+                      </Link>
                       {isHost && (
                         <button
                           type="button"

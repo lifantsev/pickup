@@ -2296,3 +2296,119 @@ a.btn:active {
   padding: 4px 12px;
   font-size: 13px;
 }
+
+/* ---------- Dropdowns with a search box (ComboBox.jsx, TimePicker.jsx): Create Game's Sport,
+   Venue and Start time. Same white panel and options as the time list. ---------- */
+.combo-field {
+  text-align: left;
+}
+
+.combo-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-picker-field svg.combo-chevron {
+  color: var(--label);
+  font-size: 13px;
+}
+
+.combo-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 220px;
+  max-height: 320px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: var(--shadow-float);
+  animation: card-enter 180ms ease-out;
+}
+
+.combo-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 6px 0;
+  padding: 0 12px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--muted-2);
+  transition: border-color 180ms ease;
+}
+
+.combo-search:focus-within {
+  border-color: var(--label);
+}
+
+.combo-search input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.combo-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.combo-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.combo-option svg {
+  flex: none;
+  color: var(--label);
+}
+
+.combo-option.on svg {
+  color: #ffffff;
+}
+
+.combo-hint {
+  display: block;
+  color: var(--muted-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.combo-option.on .combo-hint {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* "Other…" / "Add a new venue…": set apart from the list above it. */
+.combo-extra {
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 4px 4px;
+  color: var(--label);
+  font-weight: 700;
+}
+
+.combo-none {
+  padding: 8px 12px;
+  color: var(--muted-2);
+  font-size: 15px;
+}

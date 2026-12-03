@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="488" viewBox="0 0 300 122" fill="none" stroke-width="1.5">
+  <title>Indoor volleyball court</title>
+  <rect width="300" height="122" fill="#f0dcc0" stroke="none"/>
+  <path d="M0 20H300M0 40H300M0 60H300M0 80H300M0 100H300" stroke="#e2c8a6" stroke-width="1"/>
+  <rect x="29" y="29" width="242" height="68" fill="#e7b98a" stroke="none"/>
+  <g stroke="#032d42">
+    <path d="M29 29H271V97H29ZM150 18V108M110 29V97M190 29V97"/>
+  </g>
+  <circle cx="209" cy="69" r="12" fill="#c81024" stroke="none"/>
+  <path d="M202 59Q215 63 217 77M197 69Q212 74 217 60" stroke="#f0dcc0"/>
+</svg>
