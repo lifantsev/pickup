@@ -77,7 +77,38 @@ const promoteWaitlist = async (orm, game) => {
   }
 }
 
-const titleOf = (game) => game.title ?? `${game.sport} at ${game.place}`
+// Moves players off the roster and onto the waitlist, used when the host lowers the player limit.
+// They go to the FRONT of the queue: they already had a place in the game, so they get first refusal
+// on the next spot, ahead of anyone who was only ever waiting. The queue is ordered by createdAt, so
+// "in front" means timestamps before the earliest entry already there. Among themselves they keep
+// their joining order, so whoever joined first is first back in.
+const moveToWaitlist = async (orm, game, participants) => {
+  const [earliest] = await orm.WaitlistEntry.where({ gameId: game.id })
+    .orderBy((e) => e.createdAt.asc())
+    .limit(1)
+    .all()
+  const front = earliest ? new Date(earliest.createdAt).getTime() : Date.now()
+  const byJoined = [...participants].sort((a, b) => new Date(a.joinedAt) - new Date(b.joinedAt))
+
+  for (const [i, player] of byJoined.entries()) {
+    await orm.GameParticipant.where({ gameId: game.id, userId: player.userId }).delete()
+    await orm.WaitlistEntry.create({
+      gameId: game.id,
+      userId: player.userId,
+      createdAt: new Date(front - (byJoined.length - i) * 1000),
+    })
+    await orm.PlayerMessage.create({
+      gameId: game.id,
+      toUserId: player.userId,
+      fromUserId: game.ownerId,
+      body: 'The game was made smaller, so your spot went to the waitlist. You’re near the front of the queue and we’ll put you back in as soon as one opens up.',
+    })
+  }
+}
+
+// Game.place duplicates the location's name. It's only read where the game has no saved location
+// (one made through POST /games, which takes a place name and no locationId).
+const titleOf = (game) => game.title ?? `${game.sport} at ${game.location?.name ?? game.place}`
 
 // Comments are one level deep: top-level comments can have replies, replies can't.
 const formatComment = (c) => ({
@@ -120,6 +151,9 @@ const loadGame = async (id) => {
     sport: game.sport,
     skill: game.skill,
     title: titleOf(game),
+    // The host's own title, empty when `title` above is the "<sport> at <place>" fallback. The
+    // edit field shows this, so the fallback isn't mistaken for a title the host actually set.
+    customTitle: game.title ?? '',
     notes: game.notes,
     status: game.status,
     startsAt: game.time,
@@ -177,14 +211,27 @@ const fail = (status, error) => ({ status, body: { error } })
 
 const hasStarted = (game) => new Date(game.time) <= new Date()
 
-// PATCH /game-details/:id  { sport?, skill?, locationId?, maxPlayers?, startsAt? }
+// PATCH /game-details/:id  { sport?, skill?, locationId?, maxPlayers?, startsAt?, title?, notes? }
 // Host only. Changes the listed fields and returns the game in the same shape as GET /:id.
 router.patch('/:id', (req, res, next) =>
   withLockedGame(req, res, next, async (orm, game, me) => {
     if (game.ownerId !== me) return fail(403, 'Only the host can edit this game')
 
-    const { sport, skill, locationId, maxPlayers, startsAt } = req.body ?? {}
+    const { sport, skill, locationId, maxPlayers, startsAt, title, notes } = req.body ?? {}
     const changes = {}
+    if (title !== undefined) {
+      if (typeof title !== 'string') return fail(400, 'That title isn’t valid')
+      const trimmed = title.trim()
+      if (trimmed.length > 80) return fail(400, 'Title is too long (max 80 characters)')
+      // An empty title falls back to "<sport> at <place>" on the page, so clearing it is allowed.
+      changes.title = trimmed || null
+    }
+    if (notes !== undefined) {
+      if (typeof notes !== 'string') return fail(400, 'That description isn’t valid')
+      const trimmed = notes.trim()
+      if (trimmed.length > 1000) return fail(400, 'Description is too long (max 1000 characters)')
+      changes.notes = trimmed
+    }
     if (sport !== undefined) {
       if (!SPORTS.includes(sport)) return fail(400, 'Pick one of the listed sports')
       changes.sport = sport
@@ -199,10 +246,17 @@ router.patch('/:id', (req, res, next) =>
       changes.locationId = location.id
       changes.place = location.name
     }
+    // Players pushed off the roster by a smaller player limit, moved to the waitlist after the save.
+    let pushedOff = []
     if (maxPlayers !== undefined) {
       if (!Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 30) return fail(400, 'Players must be between 2 and 30')
-      const joined = (await orm.GameParticipant.where({ gameId: game.id }).all()).length + 1
-      if (maxPlayers < joined) return fail(409, `${joined} players have already joined, so the limit can’t go lower than that`)
+      const participants = await orm.GameParticipant.where({ gameId: game.id }).all()
+      // The host holds one of the spots and can't be moved, so the limit is always reachable.
+      const over = participants.length + 1 - maxPlayers
+      if (over > 0) {
+        // Last to join is first to go, so the longest-standing players keep their places.
+        pushedOff = [...participants].sort((a, b) => new Date(b.joinedAt) - new Date(a.joinedAt)).slice(0, over)
+      }
       changes.maxPlayers = maxPlayers
     }
     if (startsAt !== undefined) {
@@ -213,13 +267,15 @@ router.patch('/:id', (req, res, next) =>
     if (Object.keys(changes).length === 0) return fail(400, 'Nothing to change')
 
     const updated = await orm.Game.where({ id: game.id }).update(changes)
+    if (pushedOff.length > 0) await moveToWaitlist(orm, updated, pushedOff)
     await promoteWaitlist(orm, updated)
     return { status: 200, reload: true }
   }),
 )
 
 // DELETE /game-details/:id/players/:userId  { message? }
-// Host only. Removes a player and saves the host's message to them. Returns the new roster.
+// Host only. Removes a player from the roster, or, if they aren't on it, from the waitlist, and
+// saves the host's message to them. Returns the new roster and waitlist.
 router.delete('/:id/players/:userId', (req, res, next) =>
   withLockedGame(req, res, next, async (orm, game, me) => {
     if (game.ownerId !== me) return fail(403, 'Only the host can remove players')
@@ -229,10 +285,14 @@ router.delete('/:id/players/:userId', (req, res, next) =>
     const message = typeof req.body?.message === 'string' ? req.body.message.trim() : ''
     if (message.length > 1000) return fail(400, 'Message is too long (max 1000 characters)')
 
-    const removed = userId === null ? 0 : await orm.GameParticipant.where({ gameId: game.id, userId }).deleteAndCount()
-    if (removed === 0) return fail(404, 'That player isn’t in this game')
+    const fromRoster = userId === null ? 0 : await orm.GameParticipant.where({ gameId: game.id, userId }).deleteAndCount()
+    // Not on the roster: they may be waiting for a spot, which the host can take them off too.
+    const fromWaitlist =
+      fromRoster > 0 || userId === null ? 0 : await orm.WaitlistEntry.where({ gameId: game.id, userId }).deleteAndCount()
+    if (fromRoster + fromWaitlist === 0) return fail(404, 'That player isn’t in this game or on its waitlist')
     if (message) await orm.PlayerMessage.create({ gameId: game.id, toUserId: userId, fromUserId: me, body: message })
-    await promoteWaitlist(orm, game)
+    // Only a freed-up roster spot can promote the next person waiting.
+    if (fromRoster > 0) await promoteWaitlist(orm, game)
     return { status: 200, body: await listsOf(orm, game) }
   }),
 )

@@ -1,11 +1,11 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { FaLocationPin } from 'react-icons/fa6'
+import { FaCalendarPlus, FaDiamondTurnRight, FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api, gameUrl, joinGame } from './api.js'
-import { EditGameDialog, RemovePlayerDialog } from './HostTools.jsx'
+import { RemovePlayerDialog, SKILLS, SPORTS, toLocalInput, useGameEditor, useLocations } from './HostTools.jsx'
 import basketballImg from './assets/images/basketball-court.svg'
 import soccerImg from './assets/images/soccer-pitch.svg'
 import volleyballImg from './assets/images/beach-volleyball-court.svg'
@@ -154,11 +154,28 @@ const card = {
   border: '1px solid var(--border)',
 }
 
-function InfoTile({ label, value, icon }) {
+// Keeps a player card one line tall whatever the name's length, so every card is the same size.
+const oneLine = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
+
+// The "Get directions" / "Add to calendar" links under the map, icon first.
+const cardLink = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 7,
+  fontSize: 15,
+  fontWeight: 700,
+  color: 'var(--accent)',
+  textDecoration: 'none',
+}
+
+// `control` replaces the plain value when the viewer is the host, so the field is edited where it's
+// read instead of in a pop-up.
+function InfoTile({ label, value, icon, control }) {
   return (
     <div style={{ ...card, display: 'flex', gap: 12, alignItems: 'center', padding: 14, borderRadius: 18 }}>
       <span
         style={{
+          flex: 'none',
           width: 44,
           height: 44,
           borderRadius: 12,
@@ -170,34 +187,108 @@ function InfoTile({ label, value, icon }) {
       >
         <span aria-hidden="true" style={{ display: 'flex', fontSize: 20 }}>{icon}</span>
       </span>
-      <span style={{ display: 'flex', flexDirection: 'column' }}>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 13, color: 'var(--muted)' }}>{label}</span>
-        <strong style={{ fontSize: 16, color: 'var(--ink)' }}>{value}</strong>
+        {control || <strong style={{ fontSize: 16, color: 'var(--ink)' }}>{value}</strong>}
       </span>
     </div>
   )
 }
 
+const pillStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  height: 36,
+  padding: '0 14px',
+  borderRadius: 999,
+  background: 'rgba(18,19,22,0.6)',
+  backdropFilter: 'blur(12px)',
+  border: '1px solid rgba(255,255,255,0.2)',
+  color: '#fff',
+  fontSize: 14,
+  fontWeight: 700,
+}
+
 function Pill({ children }) {
+  return <span style={pillStyle}>{children}</span>
+}
+
+const srOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }
+
+// The hero's sport and skill pills, as a drop-down for the host. The pill keeps its look: the
+// <select> itself is transparent and a caret is drawn in the padding on the right.
+function PillSelect({ label, value, options, icon, onChange }) {
   return (
-    <span
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        height: 36,
-        padding: '0 14px',
-        borderRadius: 999,
-        background: 'rgba(18,19,22,0.6)',
-        backdropFilter: 'blur(12px)',
-        border: '1px solid rgba(255,255,255,0.2)',
-        color: '#fff',
-        fontSize: 14,
-        fontWeight: 700,
-      }}
-    >
-      {children}
-    </span>
+    <label style={{ ...pillStyle, position: 'relative', gap: 7, paddingRight: 30, cursor: 'pointer' }}>
+      <span style={srOnly}>{label}</span>
+      {icon}
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        style={{
+          appearance: 'none',
+          border: 0,
+          background: 'transparent',
+          outline: 'none',
+          color: '#fff',
+          font: "700 14px 'Schibsted Grotesk', system-ui, sans-serif",
+          cursor: 'pointer',
+        }}
+      >
+        {options.map((option) => (
+          <option key={option} value={option} style={{ color: 'var(--ink)' }}>{option}</option>
+        ))}
+      </select>
+      <span aria-hidden="true" style={{ position: 'absolute', right: 13, fontSize: 9 }}>▼</span>
+    </label>
   )
+}
+
+// A textarea that is always exactly as tall as its text, so the description box never scrolls and
+// never leaves empty space. It re-measures on every keystroke and when the window width changes,
+// since a narrower box rewraps the text onto more lines.
+function AutoTextarea({ value, style, ...props }) {
+  const ref = useRef(null)
+
+  useLayoutEffect(() => {
+    const el = ref.current
+    const fit = () => {
+      el.style.height = 'auto'
+      // scrollHeight leaves out the borders, which `box-sizing: border-box` counts in the height.
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [value])
+
+  return <textarea ref={ref} value={value} style={{ ...style, overflow: 'hidden', resize: 'none' }} {...props} />
+}
+
+// "Saving…", "Saved" or why the save was refused, shown under the Save button.
+function SaveNote({ status }) {
+  if (!status) return null
+  const { state, message } = status
+  const color = state === 'error' ? 'var(--error)' : state === 'saved' ? 'var(--success)' : 'var(--muted)'
+  return (
+    <p role={state === 'error' ? 'alert' : 'status'} style={{ margin: 0, fontSize: 13, fontWeight: 600, color }}>
+      {state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : message}
+    </p>
+  )
+}
+
+// The host's fields look like controls while editing, so it's clear what can be changed.
+const hostField = {
+  width: '100%',
+  height: 32,
+  marginTop: 2,
+  padding: '0 8px',
+  borderRadius: 10,
+  border: '1px solid var(--border-2)',
+  background: 'var(--surface)',
+  color: 'var(--ink)',
+  font: "600 15px 'Schibsted Grotesk', system-ui, sans-serif",
+  cursor: 'pointer',
 }
 
 const directionsUrl = ({ lat, lng }) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
@@ -414,7 +505,7 @@ function CommentItem({ comment, isReply = false, replyCount = 0, me, host, now, 
 
 function GameView({ game: initialGame, me }) {
   const [game, setGame] = useState(initialGame)
-  const [dialog, setDialog] = useState(null) // { type: 'edit' } | { type: 'remove', player }
+  const [dialog, setDialog] = useState(null) // { type: 'remove', player }
   const [players, setPlayers] = useState(initialGame.players)
   const [waitlist, setWaitlist] = useState(initialGame.waitlist)
   const [busy, setBusy] = useState(false)
@@ -437,6 +528,55 @@ function GameView({ game: initialGame, me }) {
   const applyLists = (lists) => {
     setPlayers(lists.players)
     setWaitlist(lists.waitlist)
+  }
+  // The host edits the game in place, but nothing is sent until they press Save: `edits` holds the
+  // unsaved values until then. Saving returns the whole game, roster included, since raising the
+  // player limit can promote people off the waitlist.
+  const editor = useGameEditor(game, (saved) => {
+    setGame(saved)
+    applyLists(saved)
+  })
+  const locations = useLocations(location, isHost)
+  const [edits, setEdits] = useState(null) // null when not editing
+  const editing = edits !== null
+  const edit = (field, value) => setEdits((current) => ({ ...current, [field]: value }))
+
+  const startEditing = () =>
+    setEdits({
+      title: game.customTitle,
+      notes: game.notes,
+      sport: game.sport,
+      skill: game.skill,
+      locationId: String(location.id),
+      maxPlayers: String(game.maxPlayers),
+      startsAt: toLocalInput(game.startsAt),
+    })
+
+  // Only the fields the host actually changed are sent.
+  const changedFields = () => {
+    const changes = {}
+    if (edits.title !== game.customTitle) changes.title = edits.title
+    if (edits.notes !== game.notes) changes.notes = edits.notes
+    if (edits.sport !== game.sport) changes.sport = edits.sport
+    if (edits.skill !== game.skill) changes.skill = edits.skill
+    if (edits.locationId !== String(location.id)) changes.locationId = edits.locationId
+    if (edits.maxPlayers !== String(game.maxPlayers)) changes.maxPlayers = Number(edits.maxPlayers)
+    if (edits.startsAt !== toLocalInput(game.startsAt)) changes.startsAt = new Date(edits.startsAt).toISOString()
+    return changes
+  }
+
+  // Recomputed as the host types, so the Save button can show whether anything is waiting to be saved.
+  const changes = editing ? changedFields() : {}
+  const hasChanges = Object.keys(changes).length > 0
+  const saving = editor.status?.state === 'saving'
+  // How many players a lowered limit would move to the waitlist, so the host is told before saving.
+  const pushedOff = editing && Number(edits.maxPlayers) >= 2 ? Math.max(0, count - Number(edits.maxPlayers)) : 0
+
+  const saveEdits = async () => {
+    if (saving) return
+    // Nothing touched: close the editor without a request, since the server refuses an empty change.
+    if (!hasChanges) return setEdits(null)
+    if (await editor.save(changes)) setEdits(null)
   }
   const startsIn = startsInText(game.startsAt, now)
   const [sportBg, sportFg] = SPORT_TINTS[game.sport] ?? SPORT_TINTS.Basketball
@@ -550,37 +690,139 @@ function GameView({ game: initialGame, me }) {
               {startsIn}
             </span>
           )}
-          <div style={{ position: 'absolute', left: 22, bottom: 22, display: 'flex', gap: 8 }}>
-            <Pill>{game.sport}</Pill>
-            <Pill>
-              <FaRunning aria-hidden="true" style={{ marginRight: 7 }} />
-              {game.skill}
-            </Pill>
+          <div style={{ position: 'absolute', left: 22, bottom: 22, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+            {editing ? (
+              <>
+                <PillSelect label="Sport" value={edits.sport} options={SPORTS} onChange={(value) => edit('sport', value)} />
+                <PillSelect
+                  label="Skill level"
+                  value={edits.skill}
+                  options={SKILLS}
+                  icon={<FaRunning aria-hidden="true" />}
+                  onChange={(value) => edit('skill', value)}
+                />
+              </>
+            ) : (
+              <>
+                <Pill>{game.sport}</Pill>
+                <Pill>
+                  <FaRunning aria-hidden="true" style={{ marginRight: 7 }} />
+                  {game.skill}
+                </Pill>
+              </>
+            )}
           </div>
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 32 }}>
           <div style={{ flex: '999 1 600px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 36 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-              <h1 style={{ fontSize: 40, lineHeight: 1.15, fontWeight: 400, letterSpacing: '0.01em', textWrap: 'balance' }}>{game.title}</h1>
+              <h1 style={{ fontSize: 40, lineHeight: 1.15, fontWeight: 400, letterSpacing: '0.01em', textWrap: 'balance' }}>
+                {editing ? (
+                  <input
+                    aria-label="Game title"
+                    value={edits.title}
+                    onChange={(event) => edit('title', event.target.value)}
+                    maxLength={80}
+                    placeholder={game.title}
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      margin: '-4px -12px',
+                      padding: '4px 12px',
+                      borderRadius: 14,
+                      border: '1px solid var(--border-2)',
+                      background: 'var(--surface)',
+                      color: 'inherit',
+                      font: 'inherit',
+                      letterSpacing: 'inherit',
+                    }}
+                  />
+                ) : (
+                  game.title
+                )}
+              </h1>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: 12 }}>
                 <InfoTile
                   label="When"
                   value={whenText(game.startsAt, game.durationMin, now)}
                   icon={<FaClock />}
+                  control={
+                    editing && (
+                      <input
+                        type="datetime-local"
+                        aria-label="Start time"
+                        value={edits.startsAt}
+                        onChange={(event) => edit('startsAt', event.target.value)}
+                        style={{ ...hostField, cursor: 'text' }}
+                      />
+                    )
+                  }
                 />
                 <InfoTile
                   label="Where"
                   value={location.name}
                   icon={<FaLocationPin />}
+                  control={
+                    editing && (
+                      <select
+                        aria-label="Location"
+                        value={edits.locationId}
+                        onChange={(event) => edit('locationId', event.target.value)}
+                        style={hostField}
+                      >
+                        {locations.map((l) => (
+                          <option key={l.id} value={l.id}>{l.name}</option>
+                        ))}
+                      </select>
+                    )
+                  }
                 />
               </div>
             </div>
 
-            {game.notes && (
+            {/* While editing, the section is always there so a game with no description can be given one. */}
+            {(game.notes || editing) && (
               <section aria-labelledby="about" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <h2 id="about" style={{ fontSize: 20, fontWeight: 400, letterSpacing: '0.02em' }}>About this game</h2>
-                <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: 'var(--text-2)', maxWidth: 680 }}>{game.notes}</p>
+                {editing ? (
+                  <AutoTextarea
+                    aria-label="Description"
+                    value={edits.notes}
+                    onChange={(event) => edit('notes', event.target.value)}
+                    maxLength={1000}
+                    placeholder="What should players know before they turn up?"
+                    style={{
+                      width: '100%',
+                      maxWidth: 680,
+                      minHeight: 76,
+                      boxSizing: 'border-box',
+                      padding: '10px 12px',
+                      borderRadius: 14,
+                      border: '1px solid var(--border-2)',
+                      background: 'var(--surface)',
+                      color: 'var(--text-2)',
+                      font: "400 17px 'Schibsted Grotesk', system-ui, sans-serif",
+                      lineHeight: 1.6,
+                    }}
+                  />
+                ) : (
+                  // `pre-wrap` keeps the host's line breaks and blank lines; without it HTML
+                  // collapses every run of whitespace into one space.
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: 17,
+                      lineHeight: 1.6,
+                      color: 'var(--text-2)',
+                      maxWidth: 680,
+                      whiteSpace: 'pre-wrap',
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
+                    {game.notes}
+                  </p>
+                )}
               </section>
             )}
 
@@ -591,22 +833,23 @@ function GameView({ game: initialGame, me }) {
                   <strong style={{ color: 'var(--ink)' }}>{count}/{game.maxPlayers}</strong> joined
                 </span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(190px, 100%), 1fr))', gap: 10 }}>
+              {/* Every card is the same size, wide enough for a full name next to the host's Remove button. */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(270px, 100%), 1fr))', gap: 10 }}>
                 {players.map((player) => {
                   const isYou = player.id === me.id
                   return (
-                    <div key={player.id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 16, borderColor: isYou ? 'var(--ink)' : 'var(--border)' }}>
+                    <div key={player.id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 10, height: 62, boxSizing: 'border-box', padding: '10px 12px', borderRadius: 16, borderColor: isYou ? 'var(--ink)' : 'var(--border)' }}>
                       <Avatar userId={player.id} name={player.name} you={isYou} />
-                      <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                        <strong style={{ fontSize: 15, color: 'var(--ink)' }}>{isYou ? 'You' : player.name}</strong>
-                        <span style={{ fontSize: 13, color: 'var(--muted)' }}>{player.id === host.id ? 'Host' : player.skill ?? game.skill}</span>
+                      <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                        <strong title={player.name} style={{ fontSize: 15, color: 'var(--ink)', ...oneLine }}>{isYou ? 'You' : player.name}</strong>
+                        <span style={{ fontSize: 13, color: 'var(--muted)', ...oneLine }}>{player.id === host.id ? 'Host' : player.skill ?? game.skill}</span>
                       </span>
                       {isHost && !isYou && (
                         <button
                           type="button"
                           onClick={() => setDialog({ type: 'remove', player })}
                           aria-label={`Remove ${player.name}`}
-                          style={{ ...actionButton, marginLeft: 'auto', color: 'var(--error)' }}
+                          style={{ ...actionButton, flex: 'none', color: 'var(--error)' }}
                         >
                           Remove
                         </button>
@@ -619,7 +862,6 @@ function GameView({ game: initialGame, me }) {
                           aria-label="Leave game"
                           title="Leave game"
                           style={{
-                            marginLeft: 'auto',
                             flex: 'none',
                             width: 28,
                             height: 28,
@@ -651,6 +893,16 @@ function GameView({ game: initialGame, me }) {
                       <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--muted)', minWidth: 18 }}>{i + 1}</span>
                       <Avatar userId={player.id} name={player.name} size={34} />
                       <span style={{ fontSize: 15, fontWeight: 600 }}>{player.id === me.id ? `${player.name} (you)` : player.name}</span>
+                      {isHost && (
+                        <button
+                          type="button"
+                          onClick={() => setDialog({ type: 'remove', player, waiting: true })}
+                          aria-label={`Take ${player.name} off the waitlist`}
+                          style={{ ...actionButton, flex: 'none', color: 'var(--error)' }}
+                        >
+                          Remove
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ol>
@@ -720,10 +972,39 @@ function GameView({ game: initialGame, me }) {
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
                 <span style={{ fontSize: 44, lineHeight: 1, fontWeight: 800, letterSpacing: '-0.05em', color: 'var(--ink)' }}>
                   {count}
-                  <span style={{ fontSize: 24, color: '#7C7F87' }}>/{game.maxPlayers}</span>
+                  <span style={{ fontSize: 24, color: '#7C7F87' }}>/</span>
+                  {editing ? (
+                    <input
+                      type="number"
+                      aria-label="Player limit"
+                      min={2}
+                      max={30}
+                      value={edits.maxPlayers}
+                      onChange={(event) => edit('maxPlayers', event.target.value)}
+                      style={{
+                        width: 62,
+                        height: 34,
+                        padding: '0 4px 0 8px',
+                        borderRadius: 10,
+                        border: '1px solid var(--border-2)',
+                        background: 'var(--surface)',
+                        color: '#7C7F87',
+                        font: "800 24px 'Schibsted Grotesk', system-ui, sans-serif",
+                        letterSpacing: '-0.05em',
+                      }}
+                    />
+                  ) : (
+                    <span style={{ fontSize: 24, color: '#7C7F87' }}>{game.maxPlayers}</span>
+                  )}
                 </span>
                 <span style={{ fontSize: 15, fontWeight: 700, color: isFull ? 'var(--error)' : 'var(--accent)' }}>{leftText}</span>
               </div>
+              {pushedOff > 0 && (
+                <p role="status" style={{ margin: 0, fontSize: 13, lineHeight: 1.5, fontWeight: 600, color: 'var(--error)' }}>
+                  Saving moves the {pushedOff === 1 ? 'last player to join' : `last ${pushedOff} players to join`} to the
+                  front of the waitlist.
+                </p>
+              )}
               <div style={{ height: 8, borderRadius: 999, background: '#EFEFF2' }}>
                 <div style={{ width: `${Math.min(100, (count / game.maxPlayers) * 100)}%`, height: 8, borderRadius: 999, background: 'var(--ink)' }} />
               </div>
@@ -755,13 +1036,46 @@ function GameView({ game: initialGame, me }) {
                 {busy ? 'Working…' : buttonLabel}
               </button>
               {isHost && (
-                <button
-                  type="button"
-                  onClick={() => setDialog({ type: 'edit' })}
-                  style={{ height: 46, borderRadius: 999, border: '1px solid var(--border-2)', background: 'var(--surface)', color: 'var(--ink)', font: "600 14px 'Schibsted Grotesk', system-ui, sans-serif", cursor: 'pointer' }}
-                >
-                  Edit game
-                </button>
+                <>
+                  <div style={{ display: 'flex', gap: 10 }}>
+                    {/* While editing, Save is black until something is actually changed, then turns red
+                        to show there's work waiting to be saved. */}
+                    <button
+                      type="button"
+                      onClick={editing ? saveEdits : startEditing}
+                      disabled={saving}
+                      style={{
+                        flex: 1,
+                        height: 46,
+                        borderRadius: 999,
+                        border: editing ? 0 : '1px solid var(--border-2)',
+                        background: !editing ? 'var(--surface)' : hasChanges ? 'var(--error)' : 'var(--ink)',
+                        color: editing ? '#fff' : 'var(--ink)',
+                        font: "600 14px 'Schibsted Grotesk', system-ui, sans-serif",
+                        cursor: saving ? 'default' : 'pointer',
+                        opacity: saving ? 0.6 : 1,
+                      }}
+                    >
+                      {editing ? (saving ? 'Saving…' : 'Save changes') : 'Edit game'}
+                    </button>
+                    {editing && (
+                      <button
+                        type="button"
+                        onClick={() => setEdits(null)}
+                        style={{ height: 46, padding: '0 18px', borderRadius: 999, border: '1px solid var(--border-2)', background: 'var(--surface)', color: 'var(--ink)', font: "600 14px 'Schibsted Grotesk', system-ui, sans-serif", cursor: 'pointer' }}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                  {editing && (
+                    <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: 'var(--muted)' }}>
+                      Change the title, description, sport, skill level, start time, place or player limit right where
+                      they’re shown. Nothing is saved until you press Save changes.
+                    </p>
+                  )}
+                  <SaveNote status={editor.status} />
+                </>
               )}
             </div>
 
@@ -786,20 +1100,12 @@ function GameView({ game: initialGame, me }) {
                 <strong style={{ fontSize: 17, color: 'var(--ink)' }}>{location.name}</strong>
                 {location.address && <span style={{ fontSize: 14, color: 'var(--muted)' }}>{location.address}</span>}
                 <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: '8px 20px' }}>
-                  <a
-                    href={directionsUrl(location)}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}
-                  >
+                  <a href={directionsUrl(location)} target="_blank" rel="noreferrer" style={cardLink}>
+                    <FaDiamondTurnRight aria-hidden="true" />
                     Get directions
                   </a>
-                  <a
-                    href={calendarUrl(game)}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}
-                  >
+                  <a href={calendarUrl(game)} target="_blank" rel="noreferrer" style={cardLink}>
+                    <FaCalendarPlus aria-hidden="true" />
                     Add to calendar
                   </a>
                 </div>
@@ -819,17 +1125,12 @@ function GameView({ game: initialGame, me }) {
       </main>
 
       {dialog?.type === 'remove' && (
-        <RemovePlayerDialog gameId={game.id} player={dialog.player} onClose={() => setDialog(null)} onRemoved={applyLists} />
-      )}
-      {dialog?.type === 'edit' && (
-        <EditGameDialog
-          game={game}
-          playerCount={players.length}
+        <RemovePlayerDialog
+          gameId={game.id}
+          player={dialog.player}
+          waiting={dialog.waiting}
           onClose={() => setDialog(null)}
-          onSaved={(saved) => {
-            setGame(saved)
-            applyLists(saved)
-          }}
+          onRemoved={applyLists}
         />
       )}
     </div>
