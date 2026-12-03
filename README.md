@@ -6,7 +6,31 @@ UCLA CS 35L project: a web app for finding, hosting and joining pickup games aro
 
 ## Features
 
-TODO
+
+
+## Features
+
+**Dynamic data** Every page renders from live server data. One `GET /api/games` response powers Discover, My Games and Create Game, computed per viewer with each game's current `playerCount` and your own `host` / `joined` / `waitlisted` status.
+
+**Uploads data from client to back-end** Users create games, join them, comment, edit profiles and add locations. Roster writes run in PostgreSQL transactions with the game row locked, so only one of two people racing for the last spot will get it. 
+
+**Meaningful search** The Discover page searches games by title, sport, location, address, skill and notes. Words match in any order, ignoring case and accents. Composes with sport, skill, distance and date filters.
+
+**Security** Auth required everywhere. Scrypt-hashed passwords with per-user salts, constant-time verification, server-side Google token checks, PostgreSQL-backed `httpOnly` sessions, `Origin` checks against CSRF, and per-action authorization.
+
+**Our own code on both ends** No backend-as-a-service. Our Express server handles routing, auth, sessions, hashing, transactions and the waitlist algorithm; our React client handles filtering, sorting, distance math and the map.
+
+### Three more distinct features
+
+1. **Waitlists with automatic promotion** Full games queue you by join time. When a spot opens, the longest waiter is promoted automatically; lowering a limit sends displaced players to the front of the queue.
+
+2. **Host tools** Edit any field in place, remove players, cancel the game, geocode new locations. The server blocks a player limit below the current roster.
+
+3. **Threaded comments with pinning** Comments, replies, edits and deletes per game. The host pins one to highlight it and float its thread to the top.
+
+4. **Profiles and onboarding** New accounts set a name, bio, home location and sports with skill levels. Profiles show that plus games hosted and joined, reachable from any name on the site.
+
+5. **Map and distance** Games plotted on a Google map beside the list. With location permission, they sort by distance and filter by radius.
 
 ## Requirements
 
@@ -85,7 +109,7 @@ Only run `initdb` and `createdb` once.
 
 ```bash
 cd server
-npx prisma db init    # reinitilizes the db based on the `server/prisma/contract.prisma`
+npx prisma db init    # reinitializes the db based on the `server/prisma/contract.prisma`
 npm run db:seed       # clear the db and add sample data
 npm run db:demo-games # add sample games around the current date
 

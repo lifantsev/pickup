@@ -7,6 +7,7 @@ import { loadGoogleMaps, MAP_ID } from './loadGoogleMaps.js'
 import { RemovePlayerDialog, SKILLS, SPORTS, toLocalInput, useGameEditor, useLocations } from './HostTools.jsx'
 import Avatar from './Avatar.jsx'
 import ParkPin from './ParkPin.jsx'
+import StateBox from './StateBox.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import DateTimeField from './DateTimeField.jsx'
 import { createRoot } from 'react-dom/client'
@@ -212,9 +213,8 @@ function AutoTextarea({ value, style, ...props }) {
 function SaveNote({ status }) {
   if (!status) return null
   const { state, message } = status
-  const color = state === 'error' ? 'var(--error)' : state === 'saved' ? 'var(--success)' : 'var(--muted)'
   return (
-    <p role={state === 'error' ? 'alert' : 'status'} style={{ margin: 0, fontSize: 13, fontWeight: 600, color }}>
+    <p role={state === 'error' ? 'alert' : 'status'} className={`state-message${state === 'error' ? ' bad' : state === 'saved' ? ' ok' : ''}`}>
       {state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : message}
     </p>
   )
@@ -345,20 +345,19 @@ function BackToGames({ children, ...props }) {
   )
 }
 
-function Message({ title, children }) {
+// A whole-page state, in place of the game.
+function PageState(props) {
   return (
     <main style={{ maxWidth: 1280, margin: '0 auto', padding: 32 }}>
-      <h1>{title}</h1>
-      <p>{children}</p>
-      <p>
-        <BackToGames />
-      </p>
+      <StateBox {...props} />
     </main>
   )
 }
 
 export default function GameDetails({ gameId }) {
   const [state, setState] = useState({ status: 'loading' })
+  // Bumping this loads the game again.
+  const [loadAttempt, setLoadAttempt] = useState(0)
 
   // Client-side navigation keeps Discover's scroll position, so start at the top.
   useEffect(() => {
@@ -373,11 +372,29 @@ export default function GameDetails({ gameId }) {
     return () => {
       cancelled = true
     }
-  }, [gameId])
+  }, [gameId, loadAttempt])
 
-  if (state.status === 'loading') return <Message title="Loading game…" />
-  if (state.status === 'missing') return <Message title="Game not found" />
-  if (state.status === 'error') return <Message title="We couldn’t load this game">{state.message}</Message>
+  if (state.status === 'loading') return <PageState kind="loading" message="Loading game…" />
+  if (state.status === 'missing') {
+    return (
+      <PageState message="Game not found.">
+        <BackToGames className="state-button">Back to games</BackToGames>
+      </PageState>
+    )
+  }
+  if (state.status === 'error') {
+    return (
+      <PageState kind="error" message="This game couldn’t be loaded.">
+        <button type="button" className="state-button" onClick={() => {
+          setState({ status: 'loading' })
+          setLoadAttempt((attempt) => attempt + 1)
+        }}>
+          Try again
+        </button>
+        <BackToGames className="state-button outline">Back to games</BackToGames>
+      </PageState>
+    )
+  }
   return <GameView game={state.game} me={state.me} />
 }
 
@@ -470,25 +487,27 @@ function CommentItem({ comment, isReply = false, replyCount = 0, me, host, now, 
                 Cancel
               </button>
             </label>
-            {error && <p role="alert" style={{ margin: '0 14px', fontSize: 13, fontWeight: 600, color: 'var(--error)' }}>{error}</p>}
+            {error && <p className="state-message bad" role="alert">{error}</p>}
           </form>
         ) : confirmingDelete ? (
-          <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', marginTop: 2, fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>
-            {replyCount > 0 ? `Delete this comment and its ${replyCount === 1 ? 'reply' : `${replyCount} replies`}?` : 'Delete this comment?'}
+          <StateBox
+            kind="error"
+            message={replyCount > 0 ? `Delete this comment and its ${replyCount === 1 ? 'reply' : `${replyCount} replies`}?` : 'Delete this comment?'}
+          >
             <button
               type="button"
+              className="state-button red"
               onClick={() => {
                 setConfirmingDelete(false)
                 onDelete(comment)
               }}
-              className="btn btn-red btn-small"
             >
-              Confirm delete
+              Delete comment
             </button>
-            <button type="button" onClick={() => setConfirmingDelete(false)} style={actionButton}>
-              Cancel
+            <button type="button" className="state-button outline" onClick={() => setConfirmingDelete(false)}>
+              Keep comment
             </button>
-          </div>
+          </StateBox>
         ) : (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', marginTop: 2 }}>
             <button type="button" onClick={() => open('reply')} aria-label={`Reply to ${author.name}`} style={actionButton}>Reply</button>
@@ -703,7 +722,7 @@ function GameView({ game: initialGame, me }) {
         setNotice({ kind: 'success', text: `You’re #${lists.waitlist.findIndex((p) => p.id === me.id) + 1} on the waitlist. We’ll add you if a spot opens.` })
       } else {
         applyLists(await joinGame(game.id))
-        setNotice({ kind: 'success', text: `✅ You’re in. See you at ${startClock}.` })
+        setNotice({ kind: 'success', text: `You’re in. See you at ${startClock}.` })
       }
     } catch (err) {
       setNotice({ kind: 'error', text: err.message || 'Something went wrong. Please try again.' })
@@ -734,7 +753,6 @@ function GameView({ game: initialGame, me }) {
               : isFull
                 ? 'JOIN WAITLIST'
                 : 'JOIN GAME'
-  const noticeColor = notice?.kind === 'success' ? 'var(--success)' : notice?.kind === 'error' ? 'var(--error)' : 'var(--muted)'
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
@@ -979,10 +997,9 @@ function GameView({ game: initialGame, me }) {
               <h2 id="thread" style={{ fontSize: 20, fontWeight: 400, letterSpacing: '0.02em' }}>Updates &amp; comments</h2>
               <div style={{ ...card, borderRadius: 6, overflow: 'hidden' }}>
                 {comments.length === 0 && (
-                  <p style={{ margin: 0, padding: '28px 18px', textAlign: 'center', fontSize: 16, color: 'var(--muted)', borderBottom: '1px solid var(--border)' }}>
-                    <span aria-hidden="true" style={{ display: 'block', fontSize: 28, marginBottom: 6 }}>💬</span>
-                    There’s nothing here yet. Start the conversation!
-                  </p>
+                  <div style={{ padding: '12px 12px 0' }}>
+                    <StateBox message="No comments yet." />
+                  </div>
                 )}
                 {comments
                   .filter((c) => !c.parentId)
@@ -1012,7 +1029,7 @@ function GameView({ game: initialGame, me }) {
                     </button>
                   </label>
                   {commentError && (
-                    <p role="alert" style={{ margin: '8px 16px 0', fontSize: 14, fontWeight: 600, color: 'var(--error)' }}>{commentError}</p>
+                    <p className="state-message bad" role="alert" style={{ margin: '8px 0 0' }}>{commentError}</p>
                   )}
                 </form>
               </div>
@@ -1052,7 +1069,7 @@ function GameView({ game: initialGame, me }) {
                 <span style={{ fontSize: 15, fontWeight: 700, color: isFull ? 'var(--error)' : 'var(--accent)' }}>{leftText}</span>
               </div>
               {pushedOff > 0 && (
-                <p role="status" style={{ margin: 0, fontSize: 13, lineHeight: 1.5, fontWeight: 600, color: 'var(--error)' }}>
+                <p className="state-message bad" role="status">
                   Saving moves the {pushedOff === 1 ? 'last player to join' : `last ${pushedOff} players to join`} to the
                   front of the waitlist.
                 </p>
@@ -1060,7 +1077,11 @@ function GameView({ game: initialGame, me }) {
               <div style={{ height: 8, borderRadius: 999, background: '#EFEFF2' }}>
                 <div style={{ width: `${Math.min(100, (count / game.maxPlayers) * 100)}%`, height: 8, borderRadius: 999, background: 'var(--ink)' }} />
               </div>
-              <p role="status" style={{ margin: 0, minHeight: 22, fontSize: 15, fontWeight: 600, color: noticeColor }}>
+              <p
+                className={`state-message${notice?.kind === 'success' ? ' ok' : notice?.kind === 'error' ? ' bad' : ''}`}
+                role="status"
+                style={{ minHeight: 22 }}
+              >
                 {notice?.text ??
                   (isCanceled
                     ? 'This game was canceled.'

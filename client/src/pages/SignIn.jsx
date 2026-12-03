@@ -143,9 +143,9 @@ function SignIn({ onSignedIn }) {
             <div className="sign-in-content">
                 <h1>{registering ? 'Create account' : 'Sign in'}</h1>
                 <div className="sign-in-google" ref={buttonRef} inert={busy} />
-                {status === 'loading' && <p className="sign-in-status" role="status">Loading Google sign-in…</p>}
-                {signingIn && <p className="sign-in-status" role="status">Signing you in…</p>}
-                {error && <p className="sign-in-error" role="alert">{error}</p>}
+                {status === 'loading' && <p className="state-message" role="status">Loading Google sign-in…</p>}
+                {signingIn && <p className="state-message" role="status">Signing you in…</p>}
+                {error && <p className="state-message bad" role="alert">{error}</p>}
 
                 <p className="sign-in-or"><span>or</span></p>
 
@@ -203,7 +203,7 @@ function SignIn({ onSignedIn }) {
                             </button>
                         </div>
                     </div>
-                    {formError && <p className="sign-in-error" role="alert">{formError}</p>}
+                    {formError && <p className="state-message bad" role="alert">{formError}</p>}
                     <button type="submit" className="btn btn-red sign-in-submit" disabled={busy}>
                         {submitting ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}
                     </button>

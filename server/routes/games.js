@@ -117,11 +117,12 @@ router.post('/', async (req, res, next) => {
 //////////
 router.get('/:id_part/participants', async (req, res, next) => {
     res.json(await Promise.all(req.game.participants.map(async p => 
-        (await db.User.where({id: p.userId}).all())[0])))
+        (await db.User.where({id: p.userId}).select('id', 'name').all())[0])))
 })
 
 router.get('/:id_own/owner', async (req, res, next) => {
-    res.json(req.game.owner)
+    const { id, name } = req.game.owner
+    res.json({ id, name })
 })
 
 router.get('/:id', async (req, res, next) => {

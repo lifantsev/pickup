@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useMatch, useParams } from 'react-router-dom'
+import StateBox from './StateBox.jsx'
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
@@ -127,7 +128,7 @@ function App() {
   // ---ONBOARDING PATHWAYS---
 
   if (checking) {
-    return <p role="status">Checking your session…</p>
+    return <StateBox kind="loading" message="Checking your session…" />
   }
 
   if (!user) {

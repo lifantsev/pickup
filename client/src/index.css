@@ -626,24 +626,6 @@ html {
   font-size: 16px; /* smaller text makes iOS zoom in on focus */
 }
 
-.clear-search {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.join-error {
-  margin: 0;
-  color: var(--error);
-  font-size: 14px;
-  font-weight: 600;
-}
-
 .join-count {
   display: inline-flex;
   align-items: center;
@@ -1075,15 +1057,8 @@ html {
   font-size: 15px;
 }
 
-/* An error shows under the button without making the card taller. */
-.row-actions .join-error {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: max-content;
-  max-width: 260px;
-  margin-top: 2px;
-  font-size: 12px;
+.row-actions .state-message.state-message {
+  margin-top: 8px;
   animation: card-enter 180ms ease-out;
 }
 
@@ -1659,7 +1634,133 @@ html {
   font-size: 13px;
 }
 
-/* ---------- "Are you sure?" pop-up (ConfirmDialog.jsx), in the cards' style ---------- */
+/* ---------- Empty, error and loading states (StateBox.jsx) and one-line messages ----------
+   Colors are written out because pages such as .discover-page change the color variables.
+   Same look as the rest of the site: Schibsted Grotesk, 6px corners, navy #003049 and red
+   #c1121f, and .state-button looks exactly like .btn (.btn-navy / .btn-red / .btn-outline). */
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 20px;
+  border: 1px dashed #003049;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #080909;
+  font: 600 16px/1.5 'Schibsted Grotesk', system-ui, sans-serif;
+}
+
+.state-box.error {
+  padding: 16px;
+  border: 2px solid #c1121f;
+}
+
+.state-box.loading {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+}
+
+#root > .state-box.loading {
+  padding: 32px;
+}
+
+.state-box p {
+  margin: 0;
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* .state-button.state-button outranks the pages' own button styles. */
+.state-button.state-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid #003049;
+  border-radius: 6px;
+  background: #003049;
+  color: #ffffff;
+  font: 600 16px 'Helvetica Neue', Arial, sans-serif;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, opacity 180ms ease, transform 100ms ease;
+}
+
+.state-button.state-button:hover {
+  border-color: #001a29;
+}
+
+.state-button.state-button.red {
+  border-color: #c1121f;
+  background: #c1121f;
+}
+
+.state-button.state-button.red:hover {
+  border-color: #780000;
+}
+
+.state-button.state-button.outline {
+  background: #ffffff;
+  color: #003049;
+}
+
+.state-button.state-button.outline:hover {
+  background: #003049;
+  color: #ffffff;
+}
+
+.state-button.state-button:active {
+  transform: scale(0.97);
+}
+
+.state-button.state-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+
+.state-button.state-button:focus-visible {
+  outline: 3px solid #003049;
+  outline-offset: 2px;
+}
+
+.state-message.state-message {
+  margin: 0;
+  color: #4a4d55;
+  font: 600 14px/1.4 'Schibsted Grotesk', system-ui, sans-serif;
+}
+
+.state-message.state-message.ok {
+  color: #003049;
+}
+
+.state-message.state-message.bad {
+  color: #a3263a;
+}
+
+.state-message.ok::before {
+  content: '\2713\00a0' / '';
+}
+
+.state-message.bad::before {
+  content: '!\00a0' / '';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state-button.state-button:active {
+    transform: none;
+  }
+}
+
+/* ---------- "Are you sure?" pop-up (ConfirmDialog.jsx) ---------- */
 .confirm-backdrop {
   position: fixed;
   inset: 0;
@@ -1675,15 +1776,14 @@ html {
   width: 100%;
   max-width: 440px;
   padding: 24px;
-  border-radius: 6px;
-  background: #ffffff;
-  box-shadow: var(--shadow-float);
+  border: 2px solid #ce0c1b;
+  background: #fdfdfc;
   animation: card-enter 180ms ease-out;
 }
 
 .confirm-title {
   margin: 0 0 10px;
-  color: black;
+  color: var(--ink);
   font-family: 'Integral CF', system-ui, sans-serif;
   font-size: 20px;
   font-style: italic;
@@ -1695,13 +1795,6 @@ html {
   color: #4a4d55;
   font-size: 15px;
   line-height: 1.5;
-}
-
-.confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
 }
 
 @keyframes confirm-fade {
