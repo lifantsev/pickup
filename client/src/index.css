@@ -567,7 +567,7 @@ h3 {
 
 /* Keeps the button the same width when it swaps to LEAVE under the pointer. */
 .join-label {
-  min-width: 4.2em;
+  min-width: 5.6em; /* fits JOINING… / LEAVING… / JOINED */
   text-align: left;
 }
 
@@ -786,58 +786,124 @@ h3 {
   }
 }
 
-/* Player bubbles on game cards (Avatar.jsx), overlapping like a stack. */
-.card-players {
-  display: flex;
-  align-items: center;
-}
+/* ---------- Discover: list on the left, map on the right ---------- */
 
-.card-player {
-  box-shadow: 0 0 0 2px var(--surface);
-}
-
-.card-player + .card-player {
-  margin-left: -8px;
-}
-
-.card-player-more {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  background: var(--fill);
-  color: var(--ink);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-/* Discover with the map: the list on the left, the map on the right.
-   The map stays in view (sticky) while the list scrolls with the page. */
+/* The page itself is just the two panes, edge to edge. */
 .discover-page.discover-with-map {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 32px;
+  display: block;
   max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Fills the window under the menu bar (--split-top is set in SplitPane.jsx).
+   The left column is your dragged width, kept between 360px and leaving the map 320px. */
+.split-pane {
+  --split-left: 44%;
+  display: grid;
+  grid-template-columns: clamp(360px, var(--split-left), calc(100% - 330px)) 10px minmax(0, 1fr);
+  height: calc(100dvh - var(--split-top, 0px));
+  margin-top: 16px;
+}
+
+.split-left {
+  min-width: 0;
+  overflow-y: auto; /* the list scrolls inside its column */
+}
+
+.split-right {
+  min-width: 0;
+}
+
+/* The divider: a thin grey line with a grip in the middle that darkens on hover and while dragging. */
+.split-divider {
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+  background: var(--border);
+  transition: background-color 150ms ease;
+}
+
+.split-divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 40px;
+  border-radius: 999px;
+  background: #b9b6b2;
+  transform: translate(-50%, -50%);
+  transition: background-color 150ms ease;
+}
+
+.split-divider:hover,
+.split-divider:focus-visible,
+.split-pane.dragging .split-divider {
+  background: var(--border-2);
+  outline: none;
+}
+
+.split-divider:hover::after,
+.split-divider:focus-visible::after,
+.split-pane.dragging .split-divider::after {
+  background: #5c5f67;
+}
+
+/* While dragging, the map shouldn't grab the pointer or text get selected. */
+.split-pane.dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.split-pane.dragging .split-right {
+  pointer-events: none;
 }
 
 .discover-main {
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  min-width: 0;
+  gap: 16px;
+  padding: 8px 24px 32px 32px;
 }
 
 .discover-map {
-  position: sticky;
-  top: 16px;
-  height: calc(100vh - 32px);
+  height: 100%;
+}
+
+/* Day buttons: small tiles, name on top and the day's number below. */
+.discover-with-map .calendar-bar {
+  gap: 6px;
+}
+
+.discover-with-map .calendar-button {
+  flex: 0 0 64px;
+  height: 56px;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: center;
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+
+/* Picked: navy with a light ring inside a navy outline, like the mockup. */
+.discover-with-map .calendar-button.active {
+  border-color: #ffffff;
+  outline: 2px solid var(--label);
+}
+
+.calendar-button-sub {
+  font-size: 11px;
+  font-weight: 600;
 }
 
 /* "Showing Pauley · Basketball ✕": clears the map pin's filter. */
 .pin-filter {
   align-self: flex-start;
+  margin-bottom: 8px;
   padding: 8px 14px;
   border: 0;
   border-radius: var(--radius-pill);
@@ -848,37 +914,262 @@ h3 {
   cursor: pointer;
 }
 
-/* The calendar button at the end of the day strip, and its hidden date input. */
-.calendar-pick {
-  position: relative;
+.discover-with-map .card-section {
   display: flex;
-  flex: 0 0 64px;
+  flex-direction: column;
 }
 
-.calendar-pick .calendar-button {
-  flex: 1;
+/* ---------- Discover's game card (GameRow.jsx) ----------
+   The big GameCard's look, shorter: info on the left, slanted artwork on the right. */
+.split-left {
+  container-type: inline-size; /* lets the card adapt to the list's width, not the window's */
+}
+
+.game-row {
+  position: relative; /* for the card-wide link and the artwork */
+  display: flex;
+  min-height: 150px;
+  overflow: hidden;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: #ffffff;
+  animation: card-enter 220ms ease-out;
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.game-row:not(.compact):hover {
+  border-color: var(--accent-2);
+  transform: translateY(-3px);
+}
+
+.game-row:has(.card-link:focus-visible) {
+  border-color: var(--accent-2);
+  outline: 3px solid var(--label);
+  outline-offset: 2px;
+}
+
+/* No position here on purpose: the title link's ::after must reach the whole card (.game-row is
+   its positioned ancestor), not just this column, so the artwork is clickable too. */
+.row-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 66%; /* the artwork's slanted edge starts at about 68% */
+  min-width: 0;
+  padding: 18px 22px;
+}
+
+/* The card-wide link sits above the artwork; the join button sits above the link. */
+.game-row .card-link::after {
+  z-index: 2;
+}
+
+.row-sport {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 7px;
+  margin-bottom: 2px;
+  color: var(--accent);
+  font-family: 'Integral CF', system-ui, sans-serif;
+  font-size: 18px;
+  font-style: italic;
+  text-transform: uppercase;
 }
 
-.calendar-pick-input {
+.row-sport svg {
+  width: 18px;
+  height: 18px;
+  font-style: normal;
+}
+
+.discover-page .row-title {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: 'Integral CF', system-ui, sans-serif;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.row-when,
+.row-where {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  margin: 0;
+  color: var(--label);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.row-when {
+  gap: 7px;
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.row-where {
+  gap: 8px;
+  font-size: 13px;
+}
+
+.row-place,
+.row-skill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* The place shrinks (with "…") before the skill does. */
+.row-place {
+  min-width: 0;
+}
+
+.row-place > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row-skill {
+  flex: none;
+}
+
+.row-separator {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.row-when svg,
+.row-where svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+/* The join button sits above the card-wide link so it gets its own clicks. */
+.row-actions {
+  position: relative;
+  z-index: 3;
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.row-actions .join-button {
+  gap: 12px;
+  padding: 7px 12px;
+  font-size: 15px;
+}
+
+/* An error shows under the button without making the card taller. */
+.row-actions .join-error {
   position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
+  top: 100%;
+  left: 0;
+  width: max-content;
+  max-width: 260px;
+  margin-top: 2px;
+  font-size: 12px;
+  animation: card-enter 180ms ease-out;
 }
 
-/* Phones and narrow windows: the map goes on top, then the filters and list. */
-@media (max-width: 900px) {
-  .discover-page.discover-with-map {
-    grid-template-columns: 1fr;
+/* Same slanted panel as the big card's .card-media. */
+.row-media {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 1;
+  width: 42%;
+  clip-path: polygon(25% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.row-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A narrow list: the artwork becomes a thin strip so it never runs into the text. */
+@container (max-width: 520px) {
+  .row-info {
+    width: 80%;
   }
 
-  .discover-map {
-    position: static;
-    order: -1;
-    height: 45vh;
+  .row-media {
+    width: 20%;
+    clip-path: polygon(45% 0, 100% 0, 100% 100%, 0 100%);
   }
+}
+
+/* The smaller copy in the map's hover preview. */
+.game-row.compact {
+  min-height: 0;
+  border: 0;
+  animation: none;
+}
+
+.game-row.compact .row-info {
+  width: 68%;
+  gap: 2px;
+  padding: 10px 12px;
+}
+
+.game-row.compact .row-sport {
+  font-size: 14px;
+}
+
+.game-row.compact .row-title {
+  font-size: 12px;
+}
+
+.game-row.compact .row-when {
+  font-size: 13px;
+}
+
+.game-row.compact .row-where {
+  font-size: 12px;
+}
+
+.game-row.compact .row-media {
+  width: 34%;
+}
+
+.row-count {
+  margin: 4px 0 0;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Phones and narrow windows: no divider; the map on top, the list below it, scrolling with the page. */
+@media (max-width: 900px) {
+  .split-pane {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    margin-top: 12px;
+  }
+
+  .split-divider {
+    display: none;
+  }
+
+  .split-left {
+    overflow: visible;
+  }
+
+  .split-right {
+    order: -1;
+    height: 40vh;
+  }
+
+  .discover-main {
+    padding: 16px;
+  }
+
 }
 
 /* My games: the Hosting / Joined / Waitlist switch. Equal-width segments, so the thumb moves by
@@ -948,4 +1239,525 @@ h3 {
   .segmented-option {
     transition: none;
   }
+}
+
+/* ---------- Join button states ----------
+   While a join or leave is running the button keeps its own color (dimmed) instead of the
+   browser's grey disabled look. Colors fade between states, and a click presses it in a little. */
+.join-button {
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 100ms ease, opacity 180ms ease;
+}
+
+.join-button:enabled:active {
+  transform: scale(0.97);
+}
+
+.join-button:focus {
+  outline: none;
+}
+
+.join-button:focus-visible {
+  outline: 3px solid var(--label);
+  outline-offset: 2px;
+}
+
+.join-button.busy:disabled {
+  opacity: 0.8;
+}
+
+.join-button:disabled:not(.busy) {
+  cursor: default;
+}
+
+/* Waitlisted and joined buttons keep their color while busy too. */
+.join-button.open:disabled.busy {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+.join-button.mine:disabled.busy {
+  background-color: var(--label);
+  color: #ffffff;
+}
+
+.join-button.waitlist:disabled.busy {
+  background-color: #ffffff;
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .join-button:enabled:active {
+    transform: none;
+  }
+}
+
+/* ---------- Filters button and panel (FilterPanel.jsx) ---------- */
+.filters-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--label);
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.filters .filter-panel {
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(640px, 75vh);
+  padding: 16px 16px 0;
+}
+
+.filters-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chip-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.chip-group legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--label);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.chip:hover {
+  border-color: var(--label);
+}
+
+.chip.on {
+  border-color: var(--label);
+  background: var(--label);
+  color: #ffffff;
+}
+
+.chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chip:focus-visible,
+.filters-footer button:focus-visible {
+  outline: 3px solid var(--label);
+  outline-offset: 2px;
+}
+
+/* "Only games with open spots": a switch built from a hidden checkbox. */
+.switch-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.switch-row input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--border-2);
+  transition: background-color 180ms ease;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 180ms ease;
+}
+
+.switch-row input:checked + .switch {
+  background: var(--label);
+}
+
+.switch-row input:checked + .switch::after {
+  transform: translateX(18px);
+}
+
+.switch-row input:focus-visible + .switch {
+  outline: 3px solid var(--label);
+  outline-offset: 2px;
+}
+
+.filters-footer {
+  position: sticky; /* stays in view if the panel scrolls */
+  bottom: 0;
+  margin: 0 -16px;
+  padding: 12px 16px 16px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.filters-footer button {
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filters-clear {
+  padding: 8px 0;
+  background: none;
+  color: var(--label);
+  text-decoration: underline;
+}
+
+.filters-clear:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+
+.filters-done {
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: var(--label);
+  color: #ffffff;
+}
+
+/* ---------- Search bar in the menu bar, with the calendar and filter buttons inside ---------- */
+/* The spot next to the logo (MenuBar.jsx); only Discover fills it. It sits outside
+   .discover-page, so it needs Discover's colors too (same values as .discover-page). */
+.menu-bar-search {
+  --bg: #f2f0ef;
+  --ink: black;
+  --text-2: #242528;
+  --label: #003049;
+  --accent: #c1121f;
+  --accent-2: #780000;
+  --error: #a3263a;
+  flex: 1 1 360px;
+  max-width: 680px;
+}
+
+.menu-bar-search:empty {
+  display: none;
+}
+
+.menu-bar-search .search-bar {
+  position: relative; /* anchors the panels on phones */
+  gap: 8px;
+  padding: 0 6px 0 16px;
+  background: #ffffff;
+}
+
+.menu-bar-search .search-bar input {
+  height: 46px;
+}
+
+/* The calendar and filter buttons: plain icons that get a light grey circle on hover. */
+.date-range,
+.menu-bar-search .filter-dropdown {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.date-range {
+  gap: 2px;
+}
+
+.date-range-dropdown > .filter-button,
+.filters > .filter-button {
+  gap: 6px;
+  min-width: 38px;
+  height: 38px;
+  justify-content: center;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--label);
+  font-size: 17px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.date-range-dropdown > .filter-button:hover,
+.date-range-dropdown > .filter-button[aria-expanded='true'],
+.filters > .filter-button:hover,
+.filters > .filter-button[aria-expanded='true'] {
+  background: var(--bg);
+}
+
+.date-range-dropdown .filter-chevron,
+.filters .filter-chevron {
+  display: none;
+}
+
+/* A chosen date or range shows as a navy pill: "Dec 9–15". */
+.date-range-dropdown.chosen > .filter-button,
+.date-range-dropdown.chosen > .filter-button:hover {
+  background: var(--label);
+  color: #ffffff;
+}
+
+.date-range-label {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ✕ beside a chosen date: back to all dates. */
+.date-range-clear {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--label);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.date-range-clear:hover,
+.date-range-clear:focus-visible {
+  background: var(--bg);
+  outline: none;
+}
+
+/* Both panels open down and to the left, under the search bar. */
+.date-range-dropdown .filter-panel,
+.filters .filter-panel {
+  top: calc(100% + 12px);
+  right: 0;
+  left: auto;
+}
+
+.date-range-dropdown .filter-panel {
+  padding: 12px 16px 0;
+}
+
+.date-range-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* react-day-picker in our colors. */
+.date-range-panel .rdp-root {
+  --rdp-accent-color: var(--label);
+  --rdp-accent-background-color: #dbe7ef;
+  --rdp-today-color: var(--accent);
+  --rdp-day-height: 38px;
+  --rdp-day-width: 38px;
+  --rdp-day_button-height: 36px;
+  --rdp-day_button-width: 36px;
+  --rdp-selected-border: 2px solid var(--label);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Phones: the search bar gets its own row under the logo and links, and the panels open from
+   its left edge so they can't run off the screen. */
+@media (max-width: 900px) {
+  .menu-bar-search {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .date-range,
+  .menu-bar-search .filter-dropdown {
+    position: static;
+  }
+
+  .date-range-dropdown .filter-panel,
+  .filters .filter-panel {
+    right: auto;
+    left: 0;
+  }
+}
+
+.filters .filter-hint {
+  max-width: none;
+  margin-top: -6px;
+  padding: 0;
+  color: var(--muted-2);
+  font-size: 13px;
+}
+
+/* On Discover the panes run edge to edge, so the menu bar does too: the logo lines up with the list. */
+body:has(.discover-with-map) .menu-bar {
+  max-width: none;
+}
+
+/* ---------- "Are you sure?" pop-up (ConfirmDialog.jsx), in the cards' style ---------- */
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+  animation: confirm-fade 150ms ease-out;
+}
+
+.confirm-dialog {
+  width: 100%;
+  max-width: 440px;
+  padding: 24px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: var(--shadow-float);
+  animation: card-enter 180ms ease-out;
+}
+
+.confirm-title {
+  margin: 0 0 10px;
+  color: black;
+  font-family: 'Integral CF', system-ui, sans-serif;
+  font-size: 20px;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.confirm-text {
+  margin: 0 0 20px;
+  color: #4a4d55;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Same shapes as the cards' buttons: Stay like DETAILS, Leave like a red JOIN. The pop-up sits
+   outside .discover-page, so Discover's navy and red are written out here. */
+.confirm-actions button {
+  padding: 8px 16px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: large;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.confirm-actions .confirm-cancel {
+  border-color: #003049;
+  background: #ffffff;
+  color: #003049;
+}
+
+.confirm-actions .confirm-cancel:hover {
+  background: #003049;
+  color: #ffffff;
+}
+
+.confirm-actions .confirm-ok {
+  background: #c1121f;
+  color: #ffffff;
+}
+
+.confirm-actions .confirm-ok:hover {
+  border-color: #780000;
+}
+
+.confirm-actions button:focus-visible {
+  outline: 3px solid #003049;
+  outline-offset: 2px;
+}
+
+@keyframes confirm-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-backdrop,
+  .confirm-dialog {
+    animation: none;
+  }
+}
+
+/* The big join button on a game's page: the cards' JoinButton look, full width. That page sits
+   outside .discover-page, so Discover's navy and reds are set here for the button to use. */
+.join-button.details-join {
+  --label: #003049;
+  --accent: #c1121f;
+  --accent-2: #780000;
+  justify-content: center;
+  width: 100%;
+  height: 52px;
+  font-size: 18px;
+}
+
+.join-button.details-join:disabled:not(.busy) {
+  opacity: 0.7;
+  cursor: default;
 }

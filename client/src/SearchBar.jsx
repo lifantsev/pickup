@@ -3,7 +3,8 @@ import { FaSearch } from 'react-icons/fa'
 
 // The input keeps its own text while you type and reports it after a short pause, because updating
 // the URL on every key can lag behind typing (and Safari limits how often the URL may change).
-function SearchBar({ value, onSearch }) {
+// `children` (e.g. the calendar and filter buttons) go inside the bar, after the text box.
+function SearchBar({ value, onSearch, children }) {
   const inputRef = useRef(null)
   const timerRef = useRef(null)
 
@@ -51,6 +52,7 @@ function SearchBar({ value, onSearch }) {
         placeholder="Search by title, location, sport or skill"
         autoComplete="off"
       />
+      {children}
     </form>
   )
 }

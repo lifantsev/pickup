@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { FaChevronDown } from 'react-icons/fa6'
 
 // A button that opens a small panel of options. Closes on Escape, on a click outside, or when
-// keyboard focus moves away.
-function FilterDropdown({ label, active, children }) {
+// keyboard focus moves away. `children` can also be a function that gets a `close` callback, for
+// panels with their own Done button.
+function FilterDropdown({ label, active, children, className = '' }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
   const buttonRef = useRef(null)
@@ -21,7 +22,7 @@ function FilterDropdown({ label, active, children }) {
   return (
     <div
       ref={rootRef}
-      className="filter-dropdown"
+      className={`filter-dropdown ${className}`}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return
         setOpen(false)
@@ -43,7 +44,9 @@ function FilterDropdown({ label, active, children }) {
         {label}
         <FaChevronDown className={open ? 'filter-chevron open' : 'filter-chevron'} aria-hidden="true" />
       </button>
-      <div id={panelId} className="filter-panel" hidden={!open}>{children}</div>
+      <div id={panelId} className="filter-panel" hidden={!open}>
+        {typeof children === 'function' ? children(() => setOpen(false)) : children}
+      </div>
     </div>
   )
 }

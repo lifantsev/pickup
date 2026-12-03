@@ -1,6 +1,9 @@
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { APIProvider, AdvancedMarker, Map } from '@vis.gl/react-google-maps'
-import { FaBasketballBall, FaFutbol, FaVolleyballBall } from 'react-icons/fa'
-import { FaLocationPin } from 'react-icons/fa6'
+import GameRow from './GameRow.jsx'
+import { hasStarted } from './joinStatus.js'
+import ParkPin from './ParkPin.jsx'
 import './GameMap.css'
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY
@@ -9,37 +12,28 @@ const MAP_ID = import.meta.env.VITE_GOOGLE_MAP_ID
 // Where the map centers when there are no parks to fit around.
 const UCLA = { lat: 34.0689, lng: -118.4452 }
 
-const SPORT_ICONS = {
-  basketball: FaBasketballBall,
-  soccer: FaFutbol,
-  'beach volleyball': FaVolleyballBall,
-}
-// Sports without their own icon get a plain location pin.
-const iconFor = (sport) => SPORT_ICONS[sport.toLowerCase()] ?? FaLocationPin
-
-// Pins at the same park are spread this far apart (px) so they don't cover each other.
-const PIN_SPACING = 44
-
 // Only games with a park that has coordinates can go on the map.
 const placed = (game) => game.location?.lat != null && game.location?.lng != null
 
-// One pin per sport per park: { key, location, sport, count, offset }.
-function pinsFor(games) {
-  const groups = new globalThis.Map()
+// How long (ms) the pointer rests on a pin before its preview opens, so sweeping across the map
+// doesn't flash previews, and how long the preview stays after the pointer leaves.
+const OPEN_DELAY = 120
+const CLOSE_DELAY = 500
+
+// One marker per park, holding one pin per sport played there, side by side:
+// [{ location, pins: [{ key, sport, games }] }]. Sharing one marker keeps a park's pins together
+// when the map zooms. With several pins, each tip sits a little to the side of the park's spot.
+function parksFor(games) {
+  const parks = new globalThis.Map()
   for (const game of games.filter(placed)) {
+    const park = parks.get(game.location.id) ?? { location: game.location, pins: new globalThis.Map() }
     const key = `${game.location.id}:${game.sport}`
-    const group = groups.get(key) ?? { key, location: game.location, sport: game.sport, count: 0 }
-    group.count += 1
-    groups.set(key, group)
+    const pin = park.pins.get(key) ?? { key, sport: game.sport, games: [] }
+    pin.games.push(game)
+    park.pins.set(key, pin)
+    parks.set(game.location.id, park)
   }
-  const pins = [...groups.values()]
-  // Center the pins of each park around its spot: 2 pins sit at -22px and +22px.
-  for (const pin of pins) {
-    const atPark = pins.filter((p) => p.location.id === pin.location.id)
-    const index = atPark.indexOf(pin)
-    pin.offset = (index - (atPark.length - 1) / 2) * PIN_SPACING
-  }
-  return pins
+  return [...parks.values()].map((park) => ({ ...park, pins: [...park.pins.values()] }))
 }
 
 // Fit the map around the given games' parks. A tiny box (one park) is widened so the map
@@ -59,9 +53,56 @@ function boundsAround(games) {
   }
 }
 
+// The game a pin's preview shows: the next one still to come (or the latest, if all started).
+function nextGame(games) {
+  const sorted = [...games].sort((a, b) => new Date(a.time) - new Date(b.time))
+  return sorted.find((game) => !hasStarted(game)) ?? sorted[sorted.length - 1]
+}
+
+// The small card above a hovered pin, like Google Maps: the pin's next game as a mini game card,
+// and how many more games are there. Clicking it opens that game.
+function PinPreview({ pin }) {
+  const navigate = useNavigate()
+  const game = nextGame(pin.games)
+  const more = pin.games.length - 1
+  return (
+    <div
+      className="pin-preview"
+      role="tooltip"
+      onClick={(event) => {
+        event.stopPropagation()
+        navigate(`/games/${game.id}`)
+      }}
+    >
+      <GameRow game={game} compact />
+      {more > 0 && (
+        <p className="pin-preview-more">
+          +{more} more game{more === 1 ? '' : 's'} here
+        </p>
+      )}
+    </div>
+  )
+}
+
 // The Discover map. `games` are the ones that pass Discover's filters; `allGames` only sets
 // the first view. `selected` is { locationId, sport } or null, and `onSelect` changes it.
 function GameMap({ games, allGames, selected, onSelect }) {
+  // The pin under the pointer (its key), for the preview.
+  const [hovered, setHovered] = useState(null)
+  const timer = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  // Moving onto another pin switches right away when a preview is already open.
+  const hoverPin = (key) => {
+    clearTimeout(timer.current)
+    if (hovered !== null) setHovered(key)
+    else timer.current = setTimeout(() => setHovered(key), OPEN_DELAY)
+  }
+  const leavePin = () => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setHovered(null), CLOSE_DELAY)
+  }
+
   // Custom pins (AdvancedMarker) only work on a map with a Map ID, so both are required.
   if (!API_KEY || !MAP_ID) {
     return (
@@ -87,30 +128,50 @@ function GameMap({ games, allGames, selected, onSelect }) {
         gestureHandling="greedy"
         onClick={() => onSelect(null)}
       >
-        {pinsFor(games).map((pin) => {
-          const isSelected =
-            selected?.locationId === pin.location.id && selected?.sport === pin.sport
-          const Icon = iconFor(pin.sport)
+        {parksFor(games).map((park) => {
+          const pinSelected = (pin) =>
+            selected?.locationId === park.location.id && selected?.sport === pin.sport
+          const hoveredPin = park.pins.find((pin) => pin.key === hovered)
           return (
             <AdvancedMarker
-              key={pin.key}
-              position={{ lat: pin.location.lat, lng: pin.location.lng }}
-              title={`${pin.sport} at ${pin.location.name}: ${pin.count} game${pin.count === 1 ? '' : 's'}`}
-              // The selected pin draws on top of nearby ones.
-              zIndex={isSelected ? 10 : 1}
-              // Clicking the selected pin again goes back to all games.
-              onClick={() =>
-                onSelect(isSelected ? null : { locationId: pin.location.id, sport: pin.sport })
-              }
+              key={park.location.id}
+              position={{ lat: park.location.lat, lng: park.location.lng }}
+              title={park.location.name}
+              // The park being hovered or selected draws on top of nearby ones.
+              zIndex={hoveredPin ? 20 : park.pins.some(pinSelected) ? 10 : 1}
+              // Clickable markers keep their clicks from reaching the map, which would deselect.
+              // Each pin handles its own click below.
+              clickable
             >
-              <div
-                className={isSelected ? 'park-pin selected' : 'park-pin'}
-                style={{ '--offset': `${pin.offset}px` }}
-              >
-                <span className="park-pin-icon">
-                  <Icon aria-hidden="true" />
-                  {pin.count > 1 && <span className="park-pin-count">{pin.count}</span>}
-                </span>
+              <div className="park-pins">
+                {park.pins.map((pin) => {
+                  const isSelected = pinSelected(pin)
+                  const count = pin.games.length
+                  return (
+                    <div
+                      key={pin.key}
+                      className="park-pin-wrap"
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={isSelected}
+                      aria-label={`${pin.sport} at ${park.location.name}: ${count} game${count === 1 ? '' : 's'}`}
+                      onMouseEnter={() => hoverPin(pin.key)}
+                      onMouseLeave={leavePin}
+                      // Clicking the selected pin again goes back to all games.
+                      onClick={() =>
+                        onSelect(isSelected ? null : { locationId: park.location.id, sport: pin.sport })
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key !== 'Enter' && event.key !== ' ') return
+                        event.preventDefault()
+                        event.currentTarget.click()
+                      }}
+                    >
+                      {hovered === pin.key && <PinPreview pin={pin} />}
+                      <ParkPin sport={pin.sport} selected={isSelected} />
+                    </div>
+                  )
+                })}
               </div>
             </AdvancedMarker>
           )
