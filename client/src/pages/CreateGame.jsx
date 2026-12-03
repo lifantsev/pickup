@@ -51,6 +51,7 @@ function CreateGame({ games, user }) {
   const [sport, setSport] = useState(existingSports[0] ?? ADD_NEW)
   const [customSport, setCustomSport] = useState('')
   const [title, setTitle] = useState('')
+  const [titleInvalid, setTitleInvalid] = useState(false)
   const [skill, setSkill] = useState(SKILLS[0])
   const [date, setDate] = useState('')
   const [dateInvalid, setDateInvalid] = useState(false)
@@ -94,6 +95,8 @@ function CreateGame({ games, user }) {
 
   const submit = async (event) => {
     event.preventDefault()
+    setTitleInvalid(!title.trim())
+    if (!title.trim()) return
     const resolvedSport = sport === ADD_NEW ? customSport.trim() : sport
     if (!resolvedSport) return setError('Pick a sport, or enter a name for the new one.')
     setDateInvalid(!date)
@@ -148,14 +151,18 @@ function CreateGame({ games, user }) {
       <h1 style={{ fontStyle: 'italic' }}>Create game</h1>
 
       <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 640 }}>
-        <label style={labelStyle}>
+        <label style={{ ...labelStyle, color: titleInvalid ? 'var(--error)' : labelStyle.color }}>
           Title
           <input
             type="text"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value)
+              setTitleInvalid(false)
+            }}
+            onBlur={() => setTitleInvalid(!title.trim())}
             placeholder="Give your game a name"
-            style={inputStyle}
+            style={{ ...inputStyle, border: titleInvalid ? '1px solid var(--error)' : inputStyle.border }}
           />
         </label>
 
