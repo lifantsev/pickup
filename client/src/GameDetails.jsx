@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { FaCalendarPlus, FaDiamondTurnRight, FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
-import { api, gameUrl, joinGame, joinWaitlist, leaveGame, leaveWaitlist } from './api.js'
+import { api, deleteGame, gameUrl, joinGame, joinWaitlist, leaveGame, leaveWaitlist } from './api.js'
 import { loadGoogleMaps, MAP_ID } from './loadGoogleMaps.js'
 import { RemovePlayerDialog, SKILLS, SPORTS, toLocalInput, useGameEditor, useLocations } from './HostTools.jsx'
 import Avatar from './Avatar.jsx'
@@ -552,6 +552,26 @@ function GameView({ game: initialGame, me }) {
   const [edits, setEdits] = useState(null) // null when not editing
   const editing = edits !== null
   const edit = (field, value) => setEdits((current) => ({ ...current, [field]: value }))
+
+  // Deleting the game. Offered only while editing, and only to the host; the server checks too.
+  const navigate = useNavigate()
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
+
+  const runDelete = async () => {
+    setConfirmDelete(false)
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      await deleteGame(game.id)
+      // The game is gone, so there's nothing left to show on this page.
+      navigate('/discover', { replace: true })
+    } catch (err) {
+      setDeleteError(err.message)
+      setDeleting(false)
+    }
+  }
 
   // A game made through POST /games has a place name but no Location row, so there's no id to match
   // against the options. Empty means "no place chosen", which the select shows as a prompt.
@@ -1111,7 +1131,33 @@ function GameView({ game: initialGame, me }) {
                       </button>
                     )}
                   </div>
+                  {/* Deleting is only offered while editing, so it's never a click away from the
+                      page everyone sees, and it sits apart from Save so the two aren't confused. */}
+                  {editing && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(true)}
+                      disabled={deleting || saving}
+                      className="btn btn-outline"
+                      style={{ marginTop: 10, width: '100%', color: 'var(--error)', borderColor: 'var(--error)' }}
+                    >
+                      {deleting ? 'Deleting…' : 'Delete game'}
+                    </button>
+                  )}
                   <SaveNote status={editor.status} />
+                  {deleteError && <p className="state-message bad" role="alert">{deleteError}</p>}
+                  {confirmDelete && (
+                    <ConfirmDialog
+                      title="Delete this game?"
+                      confirmText="DELETE GAME"
+                      cancelText="KEEP IT"
+                      onConfirm={runDelete}
+                      onCancel={() => setConfirmDelete(false)}
+                    >
+                      The game disappears for everyone on the roster and the waitlist, along with its
+                      comments. This can’t be undone.
+                    </ConfirmDialog>
+                  )}
                 </>
               )}
             </div>
