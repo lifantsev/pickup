@@ -23,23 +23,17 @@ We didn't use any backend-as-a-service. All the code was written by our team.
 
 ### Additional Features
 
-#### Waitlists with automatic promotion
-Waitlists are sorted by longest waiting time, and players are automatically added whenever a new spot opens up.
+**Waitlists with automatic promotion**: Waitlists are sorted by longest waiting time, and players are automatically added whenever a new spot opens up.
 
-#### Host Tools
-Edit all game fields, remove players, or cancel the game.
+**Host Tools**: Edit all game fields, remove players, or cancel the game.
 
-#### Geocoding
-When creating a new game at a new location, the user-provided address is geocoded to coordinates and canonicalized, using the Google Maps API.
+**Geocoding**: When creating a new game at a new location, the user-provided address is geocoded to coordinates and canonicalized, using the Google Maps API.
 
-#### Threaded Comments with Pinning
-Each game has a comment section that supports replies and edits. The host can pin important comments.
+**Threaded Comments with Pinning**: Each game has a comment section that supports replies and edits. The host can pin important comments.
 
-#### Profiles and Onboarding
-When creating a new account, users are prompted to set a name, bio, home location and skill levels per sport. Users can browse other players' profiles and see this info.
+**Profiles and Onboarding**: When creating a new account, users are prompted to set a name, bio, home location and skill levels per sport. Users can browse other players' profiles and see this info.
 
-#### Map and Distance
-On the Discover page, games are plotted on a map. With location permissions, they sort by distance and filter by radius.
+**Map and Distance**: On the Discover page, games are plotted on a map. With location permissions, they sort by distance and filter by radius.
 
 ## Requirements
 
