@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api.js'
+import { SPORTS } from '../sports.js'
 
 const SKILLS = ['All levels', 'Beginner', 'Intermediate', 'Advanced']
 const ADD_NEW = '__add_new__'
 const DURATION_STEP = 15
 const DURATION_MAX_HR = 9
 const DURATION_MAX = DURATION_MAX_HR * 60 + 45
+// Same range the host can later edit a game to: see SPORTS/maxPlayers in server/routes/gameDetails.js.
+const MIN_PLAYERS = 2
+const MAX_PLAYERS = 30
 
 // Validates a new location's address and resolves it to coordinates via Google's Geocoding API.
 async function geocodeAddress(address) {
@@ -41,11 +45,19 @@ const inputStyle = {
 // Create game page.
 function CreateGame({ games, user }) {
   const navigate = useNavigate()
-  const existingSports = useMemo(() => {
-    const sports = (games ?? [])
-      .map((game) => (typeof game.sport === 'string' ? game.sport.trim() : ''))
-      .filter(Boolean)
-    return Array.from(new Set(sports)).sort((a, b) => a.localeCompare(b))
+  // The same sports Discover filters by, in the same order, so the two pages agree. Anything a
+  // game already uses that isn't on that list is kept at the end, so older games stay pickable.
+  // Matching ignores case, so "pickleball" doesn't appear next to "Pickleball".
+  const sportOptions = useMemo(() => {
+    const seen = new Set(SPORTS.map((s) => s.toLowerCase()))
+    const extras = []
+    for (const game of games ?? []) {
+      const name = typeof game.sport === 'string' ? game.sport.trim() : ''
+      if (!name || seen.has(name.toLowerCase())) continue
+      seen.add(name.toLowerCase())
+      extras.push(name)
+    }
+    return [...SPORTS, ...extras.sort((a, b) => a.localeCompare(b))]
   }, [games])
 
   const [sport, setSport] = useState('')
@@ -112,7 +124,8 @@ function CreateGame({ games, user }) {
     const durationNum = Number(durationMins)
     if (!Number.isInteger(durationNum) || durationNum < 1) return setError('Enter a valid duration.')
     const maxPlayersNum = Number(maxPlayers)
-    if (!Number.isInteger(maxPlayersNum) || maxPlayersNum < 1) return setError('Enter a valid max players.')
+    if (!Number.isInteger(maxPlayersNum) || maxPlayersNum < MIN_PLAYERS || maxPlayersNum > MAX_PLAYERS)
+      return setError(`Players must be between ${MIN_PLAYERS} and ${MAX_PLAYERS}.`)
     if (locationId === ADD_NEW && !newLocationName.trim()) return setError('Enter a name for the new location.')
     if (locationId === ADD_NEW && !newLocationAddress.trim()) return setError('Enter an address for the new location.')
 
@@ -191,7 +204,7 @@ function CreateGame({ games, user }) {
               }}
             >
               <option value="" disabled>Select a sport…</option>
-              {existingSports.map((s) => <option key={s} value={s}>{s}</option>)}
+              {sportOptions.map((s) => <option key={s} value={s}>{s}</option>)}
               <option value={ADD_NEW}>New…</option>
             </select>
           </label>
@@ -288,7 +301,8 @@ function CreateGame({ games, user }) {
             Max players
             <input
               type="number"
-              min={1}
+              min={MIN_PLAYERS}
+              max={MAX_PLAYERS}
               value={maxPlayers}
               onChange={(e) => setMaxPlayers(e.target.value)}
               style={{ ...inputStyle, width: 100 }}
