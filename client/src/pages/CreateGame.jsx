@@ -65,6 +65,7 @@ function CreateGame({ games, user }) {
 
   const [locations, setLocations] = useState([])
   const [locationId, setLocationId] = useState('')
+  const [locationIdInvalid, setLocationIdInvalid] = useState(false)
   const selectedLocation = locations.find((l) => String(l.id) === locationId)
   const [newLocationName, setNewLocationName] = useState('')
   const [newLocationAddress, setNewLocationAddress] = useState('')
@@ -87,10 +88,7 @@ function CreateGame({ games, user }) {
 
   useEffect(() => {
     api('GET', '/api/locations')
-      .then((rows) => {
-        setLocations(rows)
-        setLocationId((current) => current || (rows[0] ? String(rows[0].id) : ADD_NEW))
-      })
+      .then((rows) => setLocations(rows))
       .catch(() => setError('Couldn’t load the list of locations.'))
   }, [])
 
@@ -109,6 +107,8 @@ function CreateGame({ games, user }) {
     if (!Number.isInteger(durationNum) || durationNum < 1) return setError('Enter a valid duration.')
     const maxPlayersNum = Number(maxPlayers)
     if (!Number.isInteger(maxPlayersNum) || maxPlayersNum < 1) return setError('Enter a valid max players.')
+    setLocationIdInvalid(!locationId)
+    if (!locationId) return
     if (locationId === ADD_NEW && !newLocationName.trim()) return setError('Enter a name for the new location.')
     if (locationId === ADD_NEW && !newLocationAddress.trim()) return setError('Enter an address for the new location.')
 
@@ -207,9 +207,23 @@ function CreateGame({ games, user }) {
         </div>
 
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-          <label style={{ ...labelStyle, flex: locationId === ADD_NEW ? '0 0 100px' : 1 }}>
+          <label style={{ ...labelStyle, flex: locationId === ADD_NEW ? '0 0 100px' : 1, color: locationIdInvalid ? 'var(--error)' : labelStyle.color }}>
             Location
-            <select value={locationId} onChange={(e) => setLocationId(e.target.value)} style={{ ...inputStyle, width: '100%' }}>
+            <select
+              value={locationId}
+              onChange={(e) => {
+                setLocationId(e.target.value)
+                setLocationIdInvalid(false)
+              }}
+              onBlur={() => setLocationIdInvalid(!locationId)}
+              style={{
+                ...inputStyle,
+                width: '100%',
+                border: locationIdInvalid ? '1px solid var(--error)' : inputStyle.border,
+                color: locationId ? inputStyle.color : 'var(--muted)',
+              }}
+            >
+              <option value="" disabled>Select a location…</option>
               {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               <option value={ADD_NEW}>New…</option>
             </select>
