@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { loadGoogleScript } from "../loadGoogleScript"
+import soccerPitch from '../assets/images/soccer-pitch.svg'
+import './Onboarding.css'
 
 const clientID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
@@ -11,6 +13,7 @@ function SignIn({ onSignedIn }) {
 
     useEffect( () => {
         let cancelled = false
+        let observer
         // We define this inside the effect so that it can access the `cancelled` variable.
         async function handleCredentialResponse(response) {
             if (cancelled) return
@@ -58,12 +61,26 @@ function SignIn({ onSignedIn }) {
                     callback: handleCredentialResponse
                 })
 
-                buttonRef.current.innerHTML = '' // Avoid double-rendering the button if this effect runs again.
-                window.google.accounts.id.renderButton(buttonRef.current, {
-                    theme: "outline",
-                    size: "large",
-                    text: "signin_with"
-                })
+                const host = buttonRef.current
+                let lastWidth = 0
+
+                function renderGoogleButton() {
+                    const width = host.clientWidth
+                    if (!width || width === lastWidth) return
+
+                    lastWidth = width
+                    host.replaceChildren()
+                    window.google.accounts.id.renderButton(host, {
+                        theme: 'outline',
+                        size: 'large',
+                        text: 'signin_with',
+                        width: String(width),
+                    })
+                }
+
+                renderGoogleButton()
+                observer = new ResizeObserver(renderGoogleButton)
+                observer.observe(host)
 
                 setStatus('ready')
             })
@@ -73,27 +90,43 @@ function SignIn({ onSignedIn }) {
                 setStatus('error')
             })
 
-        return () => { cancelled = true }
+        return () => {
+            cancelled = true
+            observer?.disconnect()
+        }
     }, [])
 
     return (
-        <div style={{ maxWidth: 1350, margin: '0 auto', padding: 32 }}>
-            <h1 style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1.2, marginBottom: 150 }}>
-                pickup
-            </h1>
-            <h1 style={{ maxWidth: 600, lineHeight: 0.99, fontSize: 84, fontWeight: 800, letterSpacing: '-0.05em' }}>
-                Play pickup tonight.
-            </h1>
-            <div class="msg" style={{ maxWidth: 450 }}>
-                Use your Google account to sign in.
+        <main className="pickup-profile-setup">
+            <div className="pickup-profile-setup__brand">pickup</div>
+            <h1>Sign in</h1>
+
+            <div className="pickup-profile-setup__layout">
+                <div style={{ width: '100%', maxWidth: 400 }}>
+                    <p className="msg" style={{ marginTop: 0 }}>
+                        Sign in to join, comment or create a game.
+                    </p>
+
+                    <div ref={buttonRef} inert={signingIn} />
+
+                    {status === 'loading' && <p role="status">Loading Google sign-in…</p>}
+                    {signingIn && <p role="status">Signing you in…</p>}
+                    {error && <p role="alert">{error}</p>}
+
+                    <p style={{
+                        marginTop: 16,
+                        paddingTop: 10,
+                        borderTop: '1px solid var(--border-2)',
+                        color: 'var(--muted-2)',
+                        fontSize: 12,
+                    }}>
+                        New to pickup? Signing in with Google creates your account.
+                    </p>
+                </div>
+
+                <img className="pickup-profile-setup__court" src={soccerPitch} alt="" />
             </div>
-
-            {status === 'loading' && <p>Loading Google sign-in...</p>}
-            {signingIn && <p>Signing you in...</p>}
-            {error && <p role='alert' style={{ color: 'crimson' }}>{error}</p>}
-
-            <div ref={buttonRef} style={{ display: 'inline-block', maxWidth: 450 }} />
-        </div>
+        </main>
     )
 }
 
