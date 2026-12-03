@@ -308,6 +308,8 @@ project-local instance either. Run the `initdb` command from
 **`prisma db update` refuses to run because of the `session` table** — that table is created by the
 login session store, not by the contract, so Prisma offers to drop it. Dropping it would sign
 everyone out, so apply your change with `ALTER TABLE` by hand instead.
+To give everyone the change, add the same statement (with `IF NOT EXISTS`) to
+`server/db/upgrade.js`, which the server runs on every start.
 
 ## Project layout
 

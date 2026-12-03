@@ -62,15 +62,23 @@ h3 {
   font-size: 14px;
 }
 
+/* Full width and the same height on every page (52px fits Discover's search bar), so the logo
+   and links never move when you switch pages. */
 .menu-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  max-width: 1280px;
-  margin: 0 auto;
+  min-height: 76px; /* 24px padding + 52px row */
+  margin: 0;
   padding: 24px 32px 0;
+}
+
+/* Keep room for the scrollbar on every page, so a page that scrolls doesn't shift the menu
+   (it only matters where scrollbars take up space, e.g. with a mouse plugged in). */
+html {
+  scrollbar-gutter: stable;
 }
 
 .menu-bar-logo {
@@ -802,7 +810,8 @@ h3 {
   --split-left: 44%;
   display: grid;
   grid-template-columns: clamp(360px, var(--split-left), calc(100% - 330px)) 10px minmax(0, 1fr);
-  height: calc(100dvh - var(--split-top, 0px));
+  /* dvh is shrunk by the page's zoom like everything else, so divide it back out. */
+  height: calc(100dvh / var(--ui-scale, 1) - var(--split-top, 0px));
   margin-top: 16px;
 }
 
@@ -1644,11 +1653,6 @@ h3 {
   font-size: 13px;
 }
 
-/* On Discover the panes run edge to edge, so the menu bar does too: the logo lines up with the list. */
-body:has(.discover-with-map) .menu-bar {
-  max-width: none;
-}
-
 /* ---------- "Are you sure?" pop-up (ConfirmDialog.jsx), in the cards' style ---------- */
 .confirm-backdrop {
   position: fixed;
@@ -1760,4 +1764,85 @@ body:has(.discover-with-map) .menu-bar {
 .join-button.details-join:disabled:not(.busy) {
   opacity: 0.7;
   cursor: default;
+}
+
+/* ---------- Default scale ----------
+   The whole app is drawn at 90%, like the browser zoomed out one step. --ui-scale changes it.
+   The Discover map is scaled back to 100%, because Google Maps misplaces clicks and drags
+   inside a zoomed element. Pop-ups rendered into <body> (ConfirmDialog) aren't scaled. */
+:root {
+  --ui-scale: 0.9;
+}
+
+#root {
+  zoom: var(--ui-scale);
+}
+
+.split-right {
+  zoom: calc(1 / var(--ui-scale));
+}
+
+/* ---------- Shared buttons, in the cards' style (JOIN / DETAILS) ----------
+   For pages outside .discover-page (like Game Details), so the colors are written out:
+   navy #003049, red #c1121f, dark red #780000. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn:focus-visible {
+  outline: 3px solid #003049;
+  outline-offset: 2px;
+}
+
+.btn-small {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.btn-navy {
+  background: #003049;
+  color: #ffffff;
+}
+
+.btn-navy:enabled:hover {
+  border-color: #001a29;
+}
+
+.btn-red {
+  background: #c1121f;
+  color: #ffffff;
+}
+
+.btn-red:enabled:hover {
+  border-color: #780000;
+}
+
+.btn-outline {
+  border-color: #003049;
+  background: #ffffff;
+  color: #003049;
+}
+
+.btn-outline:enabled:hover {
+  background: #003049;
+  color: #ffffff;
 }

@@ -791,6 +791,9 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "passwordHash": {
                 "nullable": true,
                 "type": {
@@ -937,6 +940,7 @@
                 },
                 "onboardingCompleted": {
                   "column": "onboardingCompleted"
+                },
                 "passwordHash": {
                   "column": "passwordHash"
                 }
@@ -1765,6 +1769,7 @@
                     "value": false
                   },
                   "nullable": false
+                },
                 "passwordHash": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1948,7 +1953,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "c8fa1fbc0812009e8d55f9ac99f261dc3f1624989c87bb595e5baba0e70148aa"
+    "storageHash": "37e776c870e6649c1e146adabfeb57d8138dfd35c27b69c812f23725f2c1d7cb"
   },
   "capabilities": {
     "postgres": {

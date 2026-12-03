@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useMatch, useParams } from 'react-router-dom'
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
@@ -15,7 +14,6 @@ import { useUserLocation } from './useUserLocation.js'
 function GameDetailsRoute() {
   const { id } = useParams()
   return <GameDetails key={id} gameId={id} />
-}
 }
 
 // App loads the data; Discover decides how to display it.
@@ -151,7 +149,7 @@ function App() {
   // ------------------------
   return (
     <>
-      {location.pathname !== '/signin' && <MenuBar />}
+      <MenuBar />
       <Routes>
         <Route path="/discover" element={
           <Discover
@@ -178,6 +176,8 @@ function App() {
         <Route path="/users/:id" element={profilePage} />
         <Route path="/onboarding" element={<Navigate to="/discover" replace />} />
         <Route path="/create-game" element={<CreateGame games={games} user={user} />} />
+        {/* Anything else, like / or an old /map link, goes to Discover. */}
+        <Route path="*" element={<Navigate to="/discover" replace />} />
       </Routes>
     </>
   )

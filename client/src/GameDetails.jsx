@@ -432,7 +432,7 @@ function CommentItem({ comment, isReply = false, replyCount = 0, me, host, now, 
 
         {mode ? (
           <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 2 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 4px 4px 14px', borderRadius: 999, background: 'var(--fill)' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 4px 4px 14px', borderRadius: 6, background: 'var(--fill)' }}>
               <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
                 {mode === 'edit' ? 'Edit comment' : `Reply to ${author.name}`}
               </span>
@@ -445,11 +445,7 @@ function CommentItem({ comment, isReply = false, replyCount = 0, me, host, now, 
                 placeholder={mode === 'edit' ? 'Edit your comment' : `Reply to ${author.name}`}
                 style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', outline: 'none', color: 'var(--ink)', font: "400 15px 'Schibsted Grotesk', system-ui, sans-serif" }}
               />
-              <button
-                type="submit"
-                disabled={busy || !draft.trim()}
-                style={{ height: 34, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--ink)', color: '#fff', font: "600 13px 'Schibsted Grotesk', system-ui, sans-serif", cursor: busy || !draft.trim() ? 'default' : 'pointer', opacity: busy || !draft.trim() ? 0.45 : 1 }}
-              >
+              <button type="submit" disabled={busy || !draft.trim()} className="btn btn-navy btn-small">
                 {busy ? 'Saving…' : mode === 'edit' ? 'Save' : 'Reply'}
               </button>
               <button type="button" onClick={() => setMode(null)} style={{ ...actionButton, padding: '0 10px' }}>
@@ -467,7 +463,7 @@ function CommentItem({ comment, isReply = false, replyCount = 0, me, host, now, 
                 setConfirmingDelete(false)
                 onDelete(comment)
               }}
-              style={{ height: 28, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--error)', color: '#fff', font: "600 13px 'Schibsted Grotesk', system-ui, sans-serif", cursor: 'pointer' }}
+              className="btn btn-red btn-small"
             >
               Confirm delete
             </button>
@@ -973,7 +969,7 @@ function GameView({ game: initialGame, me }) {
                     </Fragment>
                   ))}
                 <form onSubmit={submitComment} style={{ padding: 12 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 6px 6px 16px', borderRadius: 999, background: 'var(--fill)' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 6px 6px 16px', borderRadius: 6, background: 'var(--fill)' }}>
                     <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Comment</span>
                     <input
                       type="text"
@@ -983,21 +979,7 @@ function GameView({ game: initialGame, me }) {
                       placeholder="Add a comment for the group"
                       style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', outline: 'none', color: 'var(--ink)', font: "400 15px 'Schibsted Grotesk', system-ui, sans-serif" }}
                     />
-                    <button
-                      type="submit"
-                      disabled={posting || !draft.trim()}
-                      style={{
-                        height: 40,
-                        padding: '0 18px',
-                        borderRadius: 999,
-                        border: 0,
-                        background: 'var(--ink)',
-                        color: '#fff',
-                        font: "600 14px 'Schibsted Grotesk', system-ui, sans-serif",
-                        cursor: posting || !draft.trim() ? 'default' : 'pointer',
-                        opacity: posting || !draft.trim() ? 0.45 : 1,
-                      }}
-                    >
+                    <button type="submit" disabled={posting || !draft.trim()} className="btn btn-navy btn-small">
                       {posting ? 'Posting…' : 'Post'}
                     </button>
                   </label>
@@ -1087,42 +1069,23 @@ function GameView({ game: initialGame, me }) {
               {isHost && (
                 <>
                   <div style={{ display: 'flex', gap: 10 }}>
-                    {/* While editing, Save is black until something is actually changed, then turns red
+                    {/* While editing, Save is navy until something is actually changed, then turns red
                         to show there's work waiting to be saved. */}
                     <button
                       type="button"
                       onClick={editing ? saveEdits : startEditing}
                       disabled={saving}
-                      style={{
-                        flex: 1,
-                        height: 46,
-                        borderRadius: 999,
-                        border: editing ? 0 : '1px solid var(--border-2)',
-                        background: !editing ? 'var(--surface)' : hasChanges ? 'var(--error)' : 'var(--ink)',
-                        color: editing ? '#fff' : 'var(--ink)',
-                        font: "600 14px 'Schibsted Grotesk', system-ui, sans-serif",
-                        cursor: saving ? 'default' : 'pointer',
-                        opacity: saving ? 0.6 : 1,
-                      }}
+                      className={`btn ${!editing ? 'btn-outline' : hasChanges ? 'btn-red' : 'btn-navy'}`}
+                      style={{ flex: 1 }}
                     >
                       {editing ? (saving ? 'Saving…' : 'Save changes') : 'Edit game'}
                     </button>
                     {editing && (
-                      <button
-                        type="button"
-                        onClick={cancelEditing}
-                        style={{ height: 46, padding: '0 18px', borderRadius: 999, border: '1px solid var(--border-2)', background: 'var(--surface)', color: 'var(--ink)', font: "600 14px 'Schibsted Grotesk', system-ui, sans-serif", cursor: 'pointer' }}
-                      >
+                      <button type="button" onClick={cancelEditing} className="btn btn-outline">
                         Cancel
                       </button>
                     )}
                   </div>
-                  {editing && (
-                    <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: 'var(--muted)' }}>
-                      Change the title, description, sport, skill level, start time, place or player limit right where
-                      they’re shown. Nothing is saved until you press Save changes.
-                    </p>
-                  )}
                   <SaveNote status={editor.status} />
                 </>
               )}
