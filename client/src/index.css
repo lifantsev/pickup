@@ -421,8 +421,33 @@ h3 {
   outline-offset: 2px;
 }
 
+.join-button.waitlist {
+  border-color: var(--accent);
+  background-color: #ffffff;
+  color: var(--accent);
+}
+
+.join-button.waitlist:enabled:hover {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
 .join-button.mine {
   background-color: var(--label);
+}
+
+/* Keeps the button the same width when it swaps to LEAVE under the pointer. */
+.join-label {
+  min-width: 4.2em;
+  text-align: left;
+}
+
+.join-label.leaveWaitlist {
+  min-width: 6.4em;
+}
+
+.join-button.mine.leave {
+  background-color: var(--accent-2);
 }
 
 .join-button:disabled:hover {
@@ -471,11 +496,6 @@ h3 {
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
-}
-
-.sort-note {
-  margin: 0;
-  font-size: 14px;
 }
 
 .join-error {

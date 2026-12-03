@@ -43,6 +43,10 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
   )
   const selectedDate = dates.find((date) => dateParam(date) === searchParams.get('date')) ?? nextDate ?? dates[0]
   const dateFilter = selectedDate.toDateString()
+  // ?date=all shows every game still to come, including ones past the calendar's seven days.
+  const showAll = searchParams.get('date') === 'all'
+  const matchesDate = (game) =>
+    showAll ? !hasStarted(game) : new Date(game.time).toDateString() === dateFilter
 
   // Replaces the history entry so Back leaves Discover instead of undoing each filter.
   function updateParams(change) {
@@ -52,9 +56,7 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
   }
 
   function updateSearch(search) {
-    const onSelectedDay = games.some(
-      (game) => new Date(game.time).toDateString() === dateFilter && matchesFilters(game, search),
-    )
+    const onSelectedDay = showAll || games.some((game) => matchesDate(game) && matchesFilters(game, search))
     updateParams((params) => {
       if (search) params.set('q', search)
       else params.delete('q')
@@ -84,14 +86,11 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
     })
   }
 
+  const searchScope = showAll ? 'among upcoming games' : nextDate ? 'on this day' : 'in the next seven days'
   const visibleGames = sortGames(
-    games.filter((game) => new Date(game.time).toDateString() === dateFilter && matchesFilters(game)),
+    games.filter((game) => matchesDate(game) && matchesFilters(game)),
     userLocation,
   )
-  const anyDistance = visibleGames.some((game) => gameMiles(game, userLocation) !== null)
-  const sortNote = !anyDistance
-    ? 'Soonest first'
-    : `Soonest first, then closest to ${userLocation.source === 'home' ? 'your home location' : 'you'}`
 
   return (
     <main className="discover-page">
@@ -101,7 +100,7 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
 
       <SearchBar value={query} onSearch={updateSearch} />
 
-      <CalendarBar dateFilter={dateFilter} toggleDateFilter={toggleDateFilter} dates={dates} />
+      <CalendarBar dateFilter={dateFilter} toggleDateFilter={toggleDateFilter} dates={dates} showAll={showAll} onShowAll={() => updateParams((params) => params.set('date', 'all'))} />
 
       <FilterBar
         sportFilter={sportFilter}
@@ -112,12 +111,11 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
 
       <section className="card-section" aria-labelledby="games-heading">
         <h2 id="games-heading">Upcoming games</h2>
-        {!loading && !error && visibleGames.length > 0 && <p className="sort-note">{sortNote}</p>}
         {loading && <p role="status">Loading games…</p>}
         {error && <p role="alert">Couldn't load games: {error}</p>}
         {!loading && !error && visibleGames.length === 0 && (
           <p role="status">
-            {query ? `No games match “${query}” ${nextDate ? 'on this day' : 'in the next seven days'}.` : 'No games found.'}{' '}
+            {query ? `No games match “${query}” ${searchScope}.` : 'No games found.'}{' '}
             {query && <button type="button" className="clear-search" onClick={() => updateSearch('')}>Clear search</button>}
           </p>
         )}
@@ -125,7 +123,7 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
           <ul className="game-list">
             {visibleGames.map((game) => (
               <li key={game.id}>
-                <GameCard game={game} miles={gameMiles(game, userLocation)} onGameChange={onGameChange} onReload={onReload} />
+                <GameCard game={game} miles={gameMiles(game, userLocation)} showDate={showAll} onGameChange={onGameChange} onReload={onReload} />
               </li>
             ))}
           </ul>
