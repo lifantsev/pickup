@@ -29,7 +29,7 @@ function App() {
   const onMap = useMatch('/map') !== null
 
   const userId = user?.id ?? null
-  const userLocation = useUserLocation(onDiscover && userId !== null)
+  const userLocation = useUserLocation(onMap || (onDiscover && userId !== null))
   // Bumping this refetches the games.
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -106,6 +106,7 @@ function App() {
               games={games}
               gamesLoading={loading}
               gamesError={error}
+              userLocation={userLocation}
               onGameChange={updateGame}
               onReload={() => setReloadKey((key) => key + 1)}
             />
