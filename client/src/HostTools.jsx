@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api, gameUrl } from './api.js'
+import { SPORTS } from './sports.js'
 
 // Pop-ups for the game's host: removing a player (with a message) and editing the game.
 
-const SPORTS = ['Basketball', 'Soccer', 'Beach volleyball', 'Tennis', 'Ultimate', 'Spikeball']
 const SKILLS = ['All levels', 'Beginner', 'Intermediate', 'Advanced']
 
 const font = "'Schibsted Grotesk', system-ui, sans-serif"

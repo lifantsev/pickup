@@ -1,19 +1,11 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import basketballImg from './assets/images/basketball-court.svg'
-import soccerImg from './assets/images/soccer-pitch.svg'
-import volleyballImg from './assets/images/beach-volleyball-court.svg'
 import { FaChevronRight, FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import { IoPerson } from 'react-icons/io5'
 import { joinGame, joinWaitlist, leaveGame, leaveWaitlist } from './api.js'
 import { joinStatus } from './joinStatus.js'
-
-const sportImages = {
-  basketball: basketballImg,
-  soccer: soccerImg,
-  'beach volleyball': volleyballImg,
-}
+import { sportImage } from './sports.js'
 
 // What each button action calls, shows while it runs, and makes you afterwards.
 const actions = {
@@ -59,7 +51,6 @@ function GameCard({ game, miles, showDate, onGameChange, onReload }) {
   const day = new Date(game.time).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
   const sport = typeof game.sport === 'string' ? game.sport.trim() : ''
   const title = game.title ?? `${sport || 'Pickup game'} at ${game.place}`
-  const image = sport ? sportImages[sport.toLowerCase()] : null
 
   const detailsTo = `/games/${game.id}`
   const detailsState = { discoverSearch: search }
@@ -111,11 +102,9 @@ function GameCard({ game, miles, showDate, onGameChange, onReload }) {
         </div>
       </div>
 
-      {image && (
-        <div className="card-media">
-          <img className="card-image" src={image} alt="" />
-        </div>
-      )}
+      <div className="card-media">
+        <img className="card-image" src={sportImage(sport)} alt="" />
+      </div>
     </div>
   )
 }

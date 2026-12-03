@@ -5,10 +5,8 @@ import { FaClock, FaRunning } from 'react-icons/fa'
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api, gameUrl, joinGame, joinWaitlist, leaveGame, leaveWaitlist } from './api.js'
+import { sportImage } from './sports.js'
 import { EditGameDialog, RemovePlayerDialog } from './HostTools.jsx'
-import basketballImg from './assets/images/basketball-court.svg'
-import soccerImg from './assets/images/soccer-pitch.svg'
-import volleyballImg from './assets/images/beach-volleyball-court.svg'
 
 // Game detail page (design/screens/Game.dc.html).
 // Loads the game from GET /api/game-details/:id and the viewer from GET /api/me.
@@ -22,21 +20,6 @@ const AVATARS = [
   ['#F7E3E6', '#9A2F45'],
   ['#E6EEF2', '#2D5A70'],
 ]
-const SPORT_TINTS = {
-  Basketball: ['#F3E6D8', '#7A4A1E'],
-  Soccer: ['#E0F0E6', '#22663F'],
-  'Beach volleyball': ['#E3EEF7', '#24598C'],
-  Tennis: ['#E3E9F5', '#2F62B0'],
-  Ultimate: ['#DDEEE8', '#22594A'],
-  Spikeball: ['#FBF0D4', '#7A5A0C'],
-}
-
-// Hero image per sport (same art as the Discover cards). Sports without one keep the tinted block.
-const SPORT_IMAGES = {
-  basketball: basketballImg,
-  soccer: soccerImg,
-  'beach volleyball': volleyballImg,
-}
 
 const initials = (name) =>
   name
@@ -420,8 +403,6 @@ function GameView({ game: initialGame, me }) {
     setWaitlist(lists.waitlist)
   }
   const startsIn = startsInText(game.startsAt, now)
-  const [sportBg, sportFg] = SPORT_TINTS[game.sport] ?? SPORT_TINTS.Basketball
-  const sportImage = SPORT_IMAGES[game.sport.toLowerCase()]
   const startClock = fmt(new Date(game.startsAt), { hour: 'numeric', minute: '2-digit' }).replace(' PM', '').replace(' AM', '')
 
   const submitComment = async (event) => {
@@ -523,8 +504,8 @@ function GameView({ game: initialGame, me }) {
           ← All games
         </BackToGames>
 
-        <div style={{ position: 'relative', height: 320, borderRadius: 30, overflow: 'hidden', background: sportBg, color: sportFg }}>
-          {sportImage && <img src={sportImage} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
+        <div style={{ position: 'relative', height: 320, borderRadius: 30, overflow: 'hidden' }}>
+          <img src={sportImage(game.sport)} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
           {startsIn && (
             <span style={{ position: 'absolute', left: 22, top: 22, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 15px', borderRadius: 999, background: 'var(--ink)', color: '#fff', fontSize: 14, fontWeight: 600 }}>
               <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--live)' }} />

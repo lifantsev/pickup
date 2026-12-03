@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="488" viewBox="0 0 300 122" fill="none" stroke-width="1.5">
+  <title>Spikeball net</title>
+  <defs>
+    <clipPath id="net-interior">
+      <circle cx="150" cy="61" r="28"/>
+    </clipPath>
+  </defs>
+  <rect width="300" height="122" fill="#fbefd6"/>
+  <path d="M0 0H92L58 122H0ZM222 0H300V122H258Z" fill="#6598b6" fill-opacity=".29"/>
+  <circle cx="150" cy="61" r="50" stroke="#032d42" stroke-opacity=".56" stroke-dasharray="4 5"/>
+  <path d="M150 26V22M150 96V100M115 61H111M185 61H189" stroke="#032d42" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="150" cy="61" r="32" fill="#032d42"/>
+  <g clip-path="url(#net-interior)" stroke="#6598b6" stroke-width="1" opacity=".82">
+    <path d="M122 33V89M130 33V89M138 33V89M146 33V89M154 33V89M162 33V89M170 33V89M178 33V89"/>
+    <path d="M122 33H178M122 41H178M122 49H178M122 57H178M122 65H178M122 73H178M122 81H178M122 89H178"/>
+  </g>
+  <circle cx="150" cy="61" r="29" stroke="#6598b6" stroke-width="3"/>
+  <path d="M177 57Q189 54 196 45" stroke="#032d42" stroke-dasharray="3 4" stroke-linecap="round"/>
+  <circle cx="203" cy="37" r="8" fill="#c81024" stroke="#032d42" stroke-width="1.4"/>
+  <path d="M197 33Q203 36 206 44" stroke="#fbefd6" stroke-width="1.2"/>
+</svg>

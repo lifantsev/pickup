@@ -1,60 +1,30 @@
-function FilterBar({
-    sportFilter,
-    toggleSport,
-    onlyJoinable,
-    onToggleJoinable 
-}) {
-    return(
-         <div className="filter-button-container">
-      <button
+import { SPORTS } from './sports.js'
 
-          onClick={() => {
-            onToggleJoinable()
-            
-          }}
-          aria-pressed={onlyJoinable}
-          className = {onlyJoinable ? "filter-button active" : "filter-button"}
-          >
-          Only Joinable Games
+function FilterBar({ sportFilter, toggleSport, onlyJoinable, onToggleJoinable }) {
+  return (
+    <div className="filter-button-container">
+      <button
+        type="button"
+        onClick={onToggleJoinable}
+        aria-pressed={onlyJoinable}
+        className={onlyJoinable ? 'filter-button active' : 'filter-button'}
+      >
+        Only Joinable Games
       </button>
 
-      <button
-
-          onClick={() => {
-            toggleSport("Soccer")
-        
-          }}
-          aria-pressed={sportFilter.has("Soccer")}
-          className = {sportFilter.has("Soccer") ? "filter-button active" : "filter-button"}
-          >
-          Soccer
-      </button>
-
-      <button
-
-          onClick={() => {
-            toggleSport("Basketball")
-          
-          }}
-          aria-pressed={sportFilter.has("Basketball")}
-          className = {sportFilter.has("Basketball") ? "filter-button active" : "filter-button"}
-          >
-          Basketball
-      </button>
-
-      <button
-
-          onClick={() => {
-            toggleSport("Beach volleyball")
-          
-          }}
-          aria-pressed={sportFilter.has("Beach volleyball")}
-          className = {sportFilter.has("Beach volleyball") ? "filter-button active" : "filter-button"}
-          >
-          Beach volleyball
-      </button>
+      {SPORTS.map((sport) => (
+        <button
+          key={sport}
+          type="button"
+          onClick={() => toggleSport(sport)}
+          aria-pressed={sportFilter.has(sport)}
+          className={sportFilter.has(sport) ? 'filter-button active' : 'filter-button'}
+        >
+          {sport}
+        </button>
+      ))}
     </div>
-    )
+  )
 }
 
 export default FilterBar

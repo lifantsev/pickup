@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="488" viewBox="0 0 300 122" fill="none" stroke-width="1.5">
+  <title>Badminton court</title>
+  <rect width="300" height="122" fill="#6598b6"/>
+  <rect x="27" y="22" width="246" height="78" fill="#032d42"/>
+  <path d="M27 22H273V100H27ZM27 31H273M27 91H273M43 22V100M257 22V100M121 22V100M179 22V100M27 61H121M179 61H273" stroke="#fbefd6"/>
+  <path d="M150 17V105" stroke="#6598b6" stroke-width="4"/>
+  <path d="M150 17V105" stroke="#fbefd6" stroke-width="1.5" stroke-dasharray="2 2"/>
+  <g transform="rotate(-28 205 69)">
+    <path d="M172 69H187" stroke="#fbefd6" stroke-dasharray="3 4" stroke-linecap="round"/>
+    <path d="M190 59L208 65V73L190 79Z" fill="#fbefd6" stroke="#032d42" stroke-linejoin="round"/>
+    <path d="M190 65L208 68M190 73L208 70" stroke="#6598b6" stroke-width="1.25"/>
+    <path d="M208 65H211A4 4 0 0 1 211 73H208Z" fill="#c81024" stroke="#032d42"/>
+  </g>
+</svg>
