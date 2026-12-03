@@ -67,7 +67,7 @@ router.post('/:id/participants', async (req, res, next) => {
 })
 
 router.post('/', async (req, res, next) => {
-    const { sport, locationId, time, ownerId, title, skill, maxPlayers, durationMin } = req.body
+    const { sport, locationId, time, ownerId, title, skill, maxPlayers, durationMin, notes } = req.body
     if (!sport)      return res.status(400).json({ error: 'Game creation: Missing sport field'})
     if (!locationId) return res.status(400).json({ error: 'Game creation: Missing location field'})
     if (!time)       return res.status(400).json({ error: 'Game creation: Missing time field'})
@@ -81,6 +81,8 @@ router.post('/', async (req, res, next) => {
         return res.status(400).json({ error: 'maxPlayers must be a positive 32-bit integer' })
     if (durationMin !== undefined && (!Number.isInteger(durationMin) || durationMin < 1 || durationMin > 2_147_483_647))
         return res.status(400).json({ error: 'durationMin must be a positive 32-bit integer' })
+    if (notes !== undefined && (typeof notes !== 'string' || notes.trim().length > 1000))
+        return res.status(400).json({ error: 'Description must be text of at most 1000 characters' })
     const parsedTime = new Date(time)
     if (isNaN(parsedTime.getTime()))
         return res.status(400).json({ error: 'Invalid time format. Use ISO 8601 (ie 2026-11-20T17:30:00Z)' })
@@ -104,6 +106,7 @@ router.post('/', async (req, res, next) => {
         ...(skill !== undefined ? { skill: skill.trim() } : {}),
         ...(durationMin !== undefined ? { durationMin } : {}),
         ...(maxPlayers !== undefined ? { maxPlayers } : {}),
+        ...(notes !== undefined ? { notes: notes.trim() } : {}),
     })
 
     res.status(201).json(game)
