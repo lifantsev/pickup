@@ -6,14 +6,14 @@
 
   max-width: 1280px;
   margin: 0 auto;
-  padding: 16px 32px 64px;
+  padding: 32px 32px 80px;
   color: var(--ink);
   font-family: 'Archivo', system-ui, sans-serif;
   font-size: 16px;
 }
 
 .create-page h1 {
-  margin-bottom: 24px;
+  margin-bottom: 40px;
   font-size: clamp(36px, 8vw, 54px);
   font-style: italic;
   font-weight: 900;
@@ -26,14 +26,13 @@
 .create-page form {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  max-width: 646px;
+  gap: 44px;
 }
 
 .create-page fieldset {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 22px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -55,7 +54,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: start;
-  gap: 16px 18px;
+  gap: 22px 28px;
 }
 
 .create-field {
@@ -125,7 +124,7 @@ select.create-input option {
 }
 
 textarea.create-input {
-  min-height: 88px;
+  min-height: 120px;
   line-height: 1.4;
   resize: vertical;
 }
@@ -194,7 +193,7 @@ textarea.create-input {
 }
 
 .create-hint {
-  margin: -8px 0 0;
+  margin: -14px 0 0;
   color: var(--text-2);
   font-size: 15px;
 }
@@ -202,7 +201,7 @@ textarea.create-input {
 .create-tiles {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: 12px;
 }
 
 .create-tile {
@@ -281,7 +280,7 @@ textarea.create-input {
   text-underline-offset: 3px;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .create-page {
     padding-inline: 20px;
   }
