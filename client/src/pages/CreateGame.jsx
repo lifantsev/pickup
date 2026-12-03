@@ -189,10 +189,16 @@ function CreateGame({ games, user }) {
               {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               <option value={ADD_NEW}>New…</option>
             </select>
-            {locationId !== ADD_NEW && selectedLocation?.address && (
-              <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--muted)' }}>{selectedLocation.address}</span>
-            )}
           </label>
+
+          {locationId !== ADD_NEW && selectedLocation && (
+            <label style={{ ...labelStyle, flex: 2 }}>
+              Address
+              <div style={{ ...inputStyle, display: 'flex', alignItems: 'center', color: 'var(--muted)', cursor: 'default', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+                {selectedLocation.address || "Location Doesn't Specify an Address"}
+              </div>
+            </label>
+          )}
 
           {locationId === ADD_NEW && (
             <>
