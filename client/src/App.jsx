@@ -4,6 +4,7 @@ import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
 import Profile from './pages/Profile.jsx'
+import CreateGame from './pages/CreateGame.jsx'
 import GameDetails from './GameDetails.jsx'
 
 function GameDetailsRoute() {
@@ -66,6 +67,7 @@ function App() {
         <Route path="/discover" element={<Discover games={games} loading={loading} error={error} />} />
         <Route path="/games/:id" element={<GameDetailsRoute />} />
         <Route path="/profile" element={<Profile user={user} />} />
+        <Route path="/create-game" element={<CreateGame games={games} user={user} />} />
         <Route path="*" element={<Navigate to="/discover" replace />} />
       </Routes>
     </>
