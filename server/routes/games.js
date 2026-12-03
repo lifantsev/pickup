@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import db from '../prisma/db.js'
+import { currentUserId } from '../currentUser.js'
 const router = Router()
 
 async function getgame(idStr, include) {
@@ -114,11 +115,26 @@ router.get('/:id', async (req, res, next) => {
 })
 
 router.get('/', async (req, res, next) => {
-    const games = await db.Game.include('participants').all()
-    res.json(games.map(({ participants, ...game }) => ({
-        ...game,
-        playerCount: participants.length + 1
-    })))
+    try {
+        const me = await currentUserId(req)
+        const games = await db.Game.include('participants').include('location').all()
+        const waiting = me === null ? [] : await db.WaitlistEntry.where({ userId: me }).all()
+        const waitingIds = new Set(waiting.map(w => w.gameId))
+
+        // The current user's place in a game: host, joined, waitlisted or none
+        const viewerStatus = (game) => {
+            if (me === null) return 'none'
+            if (game.ownerId === me) return 'host'
+            if (game.participants.some(p => p.userId === me)) return 'joined'
+            return waitingIds.has(game.id) ? 'waitlisted' : 'none'
+        }
+
+        res.json(games.map(({ participants, ...game }) => ({
+            ...game,
+            playerCount: participants.length + 1,
+            viewerStatus: viewerStatus({ ...game, participants })
+        })))
+    } catch (err) { next(err) }
 })
 
 export default router

@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useMatch, useParams } from 'react-router-dom'
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
 import Profile from './pages/Profile.jsx'
 import GameDetails from './GameDetails.jsx'
+import { useUserLocation } from './useUserLocation.js'
 
+// The key starts the page fresh when the URL switches to another game.
 function GameDetailsRoute() {
   const { id } = useParams()
-  return <GameDetails gameId={id} />
+  return <GameDetails key={id} gameId={id} />
 }
 
 // App loads the data; Discover decides how to display it.
@@ -20,7 +22,21 @@ function App() {
   const [user, setUser] = useState(null)
   const [checking, setChecking] = useState(true)
 
+  const onDiscover = useMatch('/discover') !== null
+
+  const userId = user?.id ?? null
+  const userLocation = useUserLocation(onDiscover && userId !== null)
+  // Bumping this refetches the games.
+  const [reloadKey, setReloadKey] = useState(0)
+
+  const updateGame = (id, changes) =>
+    setGames((list) => list.map((game) => (game.id === id ? { ...game, ...changes } : game)))
+
+  // Waits for sign-in, because the response includes the viewer's own status in each game.
+  // Refetch each time Discover opens so player counts are current. The previous list stays on
+  // screen meanwhile, which also lets the browser restore the scroll position.
   useEffect(() => {
+    if (!onDiscover || userId === null) return
     const controller = new AbortController()
     const { signal } = controller
 
@@ -32,7 +48,9 @@ function App() {
         return res.json()
       })
       .then((data) => {
-        if (!signal.aborted) setGames(data)
+        if (signal.aborted) return
+        setGames(data)
+        setError(null)
       })
       .catch((err) => {
         if (!signal.aborted) setError(err.message)
@@ -40,6 +58,13 @@ function App() {
       .finally(() => {
         if (!signal.aborted) setLoading(false)
       })
+
+    return () => controller.abort()
+  }, [onDiscover, userId, reloadKey])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
 
     fetch('/api/auth/me', { credentials: 'include', signal })
       .then((res) => res.ok ? res.json() : null)
@@ -63,7 +88,16 @@ function App() {
     <>
       <MenuBar />
       <Routes>
-        <Route path="/discover" element={<Discover games={games} loading={loading} error={error} />} />
+        <Route path="/discover" element={
+          <Discover
+            games={games}
+            loading={loading}
+            error={error}
+            userLocation={userLocation}
+            onGameChange={updateGame}
+            onReload={() => setReloadKey((key) => key + 1)}
+          />
+        } />
         <Route path="/games/:id" element={<GameDetailsRoute />} />
         <Route path="/profile" element={<Profile user={user} />} />
         <Route path="*" element={<Navigate to="/discover" replace />} />

@@ -234,7 +234,7 @@ h3 {
   border-color: var(--accent-2);
 }
 
-.join-button.full{
+.join-button.closed{
   background-color: #e2e2e6;
   color:#5c5f67;
 }
@@ -393,6 +393,174 @@ h3 {
 }
 
 
+/* The title link covers the whole card, so clicking anywhere opens the details page. */
+.card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-link:focus-visible {
+  outline: none; /* the whole card shows focus instead */
+}
+
+.card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* Keep the button above the card-wide link. */
+.game-card .join-button {
+  position: relative;
+  z-index: 1;
+}
+
+.game-card:has(.card-link:focus-visible) {
+  border-color: var(--accent-2);
+  outline: 3px solid var(--label);
+  outline-offset: 2px;
+}
+
+.join-button.mine {
+  background-color: var(--label);
+}
+
+.join-button:disabled:hover {
+  border-color: transparent;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--label);
+  transition: border-color 180ms ease;
+}
+
+.search-bar:hover,
+.search-bar:focus-within {
+  border-color: var(--label);
+}
+
+.search-bar svg {
+  flex-shrink: 0;
+}
+
+.search-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  outline: none; /* the bar's border shows focus */
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* smaller text makes iOS zoom in on focus */
+}
+
+.clear-search {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sort-note {
+  margin: 0;
+  font-size: 14px;
+}
+
+.join-error {
+  margin: 0;
+  color: var(--error);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.join-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.details-button {
+  position: relative;
+  z-index: 1;
+  padding: 8px 14px;
+  border: 2px solid var(--label);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--label);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 600;
+  font-size: large;
+  text-decoration: none;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.join-button,
+.details-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.details-button:hover,
+.details-button:focus-visible {
+  background: var(--label);
+  color: #ffffff;
+}
+
+.details-button:focus-visible {
+  outline: 3px solid var(--label);
+  outline-offset: 2px;
+}
+
+.details-chevrons {
+  display: inline-flex;
+  font-size: 0.7em;
+}
+
+.details-chevrons svg {
+  stroke: currentColor; /* thickens the icon to match the label */
+  stroke-width: 50;
+}
+
+/* The chevrons light up one after another, left to right. */
+@keyframes chevron-run {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateX(-2px);
+  }
+  40% {
+    opacity: 1;
+    transform: translateX(2px);
+  }
+}
+
+.details-button:hover svg,
+.details-button:focus-visible svg {
+  animation: chevron-run 900ms ease-in-out var(--delay, 0ms) infinite both;
+}
+
+.details-chevrons svg:nth-child(2) {
+  --delay: 150ms;
+}
+
+.details-chevrons svg:nth-child(3) {
+  --delay: 300ms;
+}
+
 /* Diagonal game card rebuild — pair these steps with the GameCard.jsx TODOs.
  *
  * TODO 2: Lay out the two panels.
@@ -452,6 +620,15 @@ h3 {
 
 @media (prefers-reduced-motion: reduce) {
   .game-card {
+    animation: none;
+  }
+
+  .details-button {
+    transition: none;
+  }
+
+  .details-button:hover svg,
+  .details-button:focus-visible svg {
     animation: none;
   }
 }
