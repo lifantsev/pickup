@@ -21,7 +21,7 @@ async function geocodeAddress(address) {
     throw new Error(reason)
   }
   const { lat, lng } = data.results[0].geometry.location
-  return { lat, lng }
+  return { lat, lng, formattedAddress: data.results[0].formatted_address }
 }
 
 const font = "'Schibsted Grotesk', system-ui, sans-serif"
@@ -62,8 +62,25 @@ function CreateGame({ games, user }) {
 
   const [locations, setLocations] = useState([])
   const [locationId, setLocationId] = useState('')
+  const selectedLocation = locations.find((l) => String(l.id) === locationId)
   const [newLocationName, setNewLocationName] = useState('')
   const [newLocationAddress, setNewLocationAddress] = useState('')
+  const [addressValid, setAddressValid] = useState(null)
+  const [geocoded, setGeocoded] = useState(null)
+
+  const checkAddress = async () => {
+    const value = newLocationAddress.trim()
+    if (!value) return setAddressValid(null)
+    try {
+      const { lat, lng, formattedAddress } = await geocodeAddress(value)
+      setNewLocationAddress(formattedAddress)
+      setGeocoded({ address: formattedAddress, lat, lng })
+      setAddressValid(true)
+    } catch (err) {
+      console.error(err.message)
+      setAddressValid(false)
+    }
+  }
 
   useEffect(() => {
     api('GET', '/api/locations')
@@ -90,10 +107,13 @@ function CreateGame({ games, user }) {
     try {
       let resolvedLocationId
       if (locationId === ADD_NEW) {
-        const { lat, lng } = await geocodeAddress(newLocationAddress.trim())
+        const trimmedAddress = newLocationAddress.trim()
+        const { lat, lng } = geocoded && geocoded.address === trimmedAddress
+          ? geocoded
+          : await geocodeAddress(trimmedAddress)
         const location = await api('POST', '/api/locations', {
           name: newLocationName.trim(),
-          address: newLocationAddress.trim(),
+          address: trimmedAddress,
           lat,
           lng,
         })
@@ -164,6 +184,9 @@ function CreateGame({ games, user }) {
               {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               <option value={ADD_NEW}>New…</option>
             </select>
+            {locationId !== ADD_NEW && selectedLocation?.address && (
+              <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--muted)' }}>{selectedLocation.address}</span>
+            )}
           </label>
 
           {locationId === ADD_NEW && (
@@ -178,14 +201,22 @@ function CreateGame({ games, user }) {
                   style={inputStyle}
                 />
               </label>
-              <label style={{ ...labelStyle, flex: 1, minWidth: 200 }}>
+              <label style={{ ...labelStyle, flex: 1, minWidth: 200, color: addressValid === false ? 'var(--error)' : labelStyle.color }}>
                 New location address
                 <input
                   type="text"
                   value={newLocationAddress}
-                  onChange={(e) => setNewLocationAddress(e.target.value)}
+                  onChange={(e) => {
+                    setNewLocationAddress(e.target.value)
+                    setAddressValid(null)
+                    setGeocoded(null)
+                  }}
+                  onBlur={checkAddress}
                   placeholder="e.g. 301 Westwood Plaza, Los Angeles, CA 90095"
-                  style={inputStyle}
+                  style={{
+                    ...inputStyle,
+                    border: addressValid === false ? '1px solid var(--error)' : inputStyle.border,
+                  }}
                 />
               </label>
             </>
