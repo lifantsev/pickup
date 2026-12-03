@@ -1,20 +1,9 @@
-/* Styles for the Map page. Colors and sizes come from the shared tokens in index.css
-   (--live, --accent, --secondary, ...) so the map matches the other pages. */
-.map-page {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 24px 32px 64px;
-  background: var(--bg);
-  color: var(--live);
-}
+/* Map-only styles. The page itself uses Discover's `.discover-page` class (index.css) for its
+   layout, fonts, colors, day strip, filter chips and game cards, so everything here is just
+   the search box, the map and its markers. Colors come from the shared tokens in index.css. */
 
-.map-title {
-  margin: 16px 0 24px;
-  font-size: 56px;
-  font-weight: 900;
+.map-page h1 {
   font-style: italic;
-  text-transform: uppercase;
-  letter-spacing: -0.02em;
 }
 
 .map-search span {
@@ -26,202 +15,131 @@
 
 .map-search input {
   width: 100%;
-  height: 56px;
+  height: 52px;
   padding: 0 16px;
-  border: 2px solid var(--live);
+  border: 2px solid var(--input-border);
+  border-radius: var(--radius-input);
   background: var(--surface);
   font: inherit;
   font-size: 18px;
+  transition: border-color 180ms ease;
 }
 
-.map-days {
+.map-search input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+/* Map on the left, the park's games on the right. Both columns are the same height,
+   and the games column scrolls on its own. */
+.map-layout {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
-  margin-top: 20px;
-}
-
-.map-days button {
-  height: 52px;
-  padding: 6px 8px;
-  border: 0;
-  background: var(--secondary);
-  color: var(--live);
-  font: inherit;
-  font-weight: 800;
-  text-align: left;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.map-days button.active {
-  background: var(--live);
-  color: var(--on-primary);
-}
-
-.map-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 20px 0;
-}
-
-.map-chips button {
-  padding: 12px 20px;
-  border: 0;
-  background: var(--surface);
-  color: var(--accent);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.map-chips button.active {
-  background: var(--live);
-  color: var(--on-primary);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  height: min(75vh, 760px);
 }
 
 .map-canvas {
-  height: 560px;
-  border: 1px solid var(--border);
+  height: 100%;
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  box-shadow: var(--shadow-float);
 }
 
 .map-missing-key {
   padding: 40px;
+  border-radius: var(--radius-panel);
   background: var(--cream);
   font-weight: 700;
 }
 
-/* Square numbered marker with a small pointer under it.
-   Google anchors a marker's bottom-center to its coordinate, so the marker box
-   is only the square plus its pointer (the padding), and the park name is
-   positioned outside the box. That keeps the pointer tip on the park at every zoom. */
-.park-marker {
-  position: relative;
-  padding-bottom: 8px;
-  cursor: pointer;
+.map-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0; /* lets the column shrink to the grid row so it can scroll */
+  overflow-y: auto;
+  padding: 0 4px 8px;
 }
 
-.park-count {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 42px;
-  height: 42px;
-  background: var(--live);
-  color: var(--on-primary);
-  font-size: 18px;
-  font-weight: 800;
+.map-side h2 {
+  margin: 0;
 }
 
-.park-count::after {
-  content: '';
-  position: absolute;
-  bottom: -8px;
-  left: 50%;
-  transform: translateX(-50%);
-  border: 8px solid transparent;
-  border-bottom: 0;
-  border-top-color: var(--live);
+/* The side column is narrower than Discover's list, so the cards use the same stacked
+   layout Discover uses on phones (index.css): picture on top, details underneath. */
+.map-side .game-card {
+  flex-direction: column;
 }
 
-.park-marker.empty .park-count {
+.map-side .card-information {
+  width: 100%;
+}
+
+.map-side .card-media {
+  position: static;
+  width: 100%;
+  aspect-ratio: 12 / 5;
+  clip-path: none;
+}
+
+.map-side-empty {
+  margin: 0;
+  padding: 24px;
+  border-radius: var(--radius-card);
   background: var(--surface);
-  color: var(--live);
-  border: 3px solid var(--live);
-}
-
-.park-marker.selected .park-count {
-  background: var(--accent);
-}
-
-.park-marker.selected .park-count::after {
-  border-top-color: var(--accent);
-}
-
-.park-name {
-  position: absolute;
-  left: calc(100% + 8px);
-  top: 21px;
-  transform: translateY(-50%);
-  padding: 2px 4px;
-  background: rgba(255, 255, 255, 0.85);
-  color: var(--live);
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.map-caption {
-  margin: 12px 0 40px;
-  font-size: 14px;
   font-weight: 600;
 }
 
-.park-games h2 {
-  font-size: 26px;
-  font-weight: 900;
-  text-transform: uppercase;
+/* Pins are dewdrops (a circle with a point at the bottom) in the day buttons' colors:
+   light blue, dark navy when selected, with the same border animation on hover.
+   The shape is a square with three round corners, turned 45 degrees so the
+   square corner points down. The number is turned back so it reads upright.
+   Google anchors a marker's bottom-center to its coordinate; turning the square
+   pushes its tip about 8px lower, so translateY lifts it back onto the park. */
+.park-pin {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 3px solid transparent;
+  border-radius: 50% 50% 50% 0;
+  background-color: var(--secondary);
+  color: var(--ink);
+  box-shadow: 0 4px 10px rgba(18, 19, 22, 0.25);
+  transform: translateY(-8px) rotate(-45deg);
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
 }
 
-.park-meta,
-.card-meta,
-.card-time {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.park-pin-count {
+  transform: rotate(45deg);
+  font-family: 'Integral CF', system-ui, sans-serif;
+  font-size: 15px;
   font-weight: 700;
 }
 
-.park-meta span,
-.card-meta span {
-  color: var(--muted);
+.park-pin:hover {
+  border-color: var(--label);
 }
 
-.map-game-card {
-  margin-top: 16px;
-  padding: 28px 30px;
-  background: linear-gradient(115deg, var(--surface) 58%, var(--secondary) 58%);
-  border: 1px solid var(--border);
+.park-pin.selected {
+  background-color: var(--label);
+  color: #dfdfe3;
 }
 
-.map-game-card h3 {
-  font-size: 22px;
-  font-weight: 800;
-  text-transform: uppercase;
-  color: var(--ink);
-}
+/* Phones and narrow windows: the games go under the map instead of beside it. */
+@media (max-width: 900px) {
+  .map-layout {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
 
-.card-sport {
-  margin: 0 0 4px;
-  color: var(--accent);
-  font-size: 26px;
-  font-weight: 900;
-  font-style: italic;
-  text-transform: uppercase;
-}
+  .map-canvas {
+    height: 60vh;
+  }
 
-.card-actions {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  margin-top: 16px;
-  font-size: 20px;
-  font-weight: 800;
-}
-
-.card-actions button {
-  padding: 14px 20px;
-  border: 0;
-  background: var(--accent);
-  color: var(--on-primary);
-  font: inherit;
-  font-size: 18px;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.card-actions button:disabled {
-  background: var(--fill);
-  color: var(--muted);
-  cursor: not-allowed;
+  .map-side {
+    overflow: visible;
+  }
 }

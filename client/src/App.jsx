@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import MenuBar from './MenuBar.jsx'
 import SignIn from './pages/SignIn'
 import Discover from './pages/Discover.jsx'
@@ -22,7 +22,6 @@ function App() {
   const [checking, setChecking] = useState(true)
 
   const location = useLocation()
-  const navigate = useNavigate()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -72,18 +71,10 @@ function App() {
     <>
       {location.pathname !== '/signin' && <MenuBar />}
       <Routes>
-        {/* The map is public. Joining a game from it still needs an account. */}
+        {/* The map is public. Opening a game from it still needs an account. */}
         <Route
           path="/map"
-          element={
-            <MapPage
-              user={user}
-              onSignInNeeded={() => navigate('/signin', { state: { from: '/map' } })}
-              games={games}
-              gamesLoading={loading}
-              gamesError={error}
-            />
-          }
+          element={<MapPage games={games} gamesLoading={loading} gamesError={error} />}
         />
         <Route
           path="/signin"

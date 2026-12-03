@@ -1,56 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { APIProvider, AdvancedMarker, Map } from '@vis.gl/react-google-maps'
-import { FaClock, FaLocationArrow } from 'react-icons/fa'
-import { FaLocationPin } from 'react-icons/fa6'
-import { IoPerson } from 'react-icons/io5'
-import { MdBarChart } from 'react-icons/md'
 import { api } from './api.js'
+import CalendarBar from './CalendarBar.jsx'
+import FilterBar from './FilterBar.jsx'
+import GameCard from './GameCard.jsx'
 import './MapPage.css'
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY
 const MAP_ID = import.meta.env.VITE_GOOGLE_MAP_ID
 
-// Where distances are measured from until the map asks for the browser's location.
+// Where the map centers when there are no parks to fit around.
 const UCLA = { lat: 34.0689, lng: -118.4452 }
 
-const SPORTS = ['Soccer', 'Basketball', 'Beach volleyball']
-
-// The next 7 days starting today, for the day strip.
-function nextSevenDays() {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return Array.from({ length: 7 }, (_, i) => {
-    const day = new Date(today)
-    day.setDate(today.getDate() + i)
-    return day
-  })
-}
-
-function sameDay(a, b) {
-  return a.toDateString() === b.toDateString()
-}
-
-function dayLabel(day) {
-  return day.toLocaleDateString([], { weekday: 'short', day: 'numeric' })
-}
-
-// Straight-line distance in miles (haversine formula).
-function milesBetween(a, b) {
-  const toRad = (deg) => (deg * Math.PI) / 180
-  const dLat = toRad(b.lat - a.lat)
-  const dLng = toRad(b.lng - a.lng)
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2
-  return 3958.8 * 2 * Math.asin(Math.sqrt(h))
-}
-
-function formatMiles(miles) {
-  return `${miles < 10 ? miles.toFixed(1) : Math.round(miles)} mi`
-}
-
-// Fit the map around every location instead of hard-coding a zoom level.
-// Returns null when there are no locations: Math.max() of nothing is -Infinity, which would
+// Fit the map around the given parks instead of hard-coding a zoom level.
+// Returns null when there are none: Math.max() of nothing is -Infinity, which would
 // give Google Maps an impossible box.
 function boundsAround(locations) {
   if (locations.length === 0) return null
@@ -65,25 +28,18 @@ function boundsAround(locations) {
   }
 }
 
-// The API's game shape, turned into what this page uses. Doing it in one place means the rest of
-// the page doesn't care how the server names things (e.g. `time` vs `startsAt`).
-function toMapGame(g) {
-  return {
-    id: g.id,
-    sport: g.sport,
-    skill: g.skill,
-    title: g.title ?? `${g.sport} at ${g.place}`,
-    locationId: g.locationId,
-    startsAt: new Date(g.time),
-    maxPlayers: g.maxPlayers,
-    playerCount: g.playerCount,
-  }
-}
-
 // `games`, `gamesLoading` and `gamesError` come from App, which loads the games once for every page.
-function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesError }) {
-  const days = useMemo(() => nextSevenDays(), [])
-  const allGames = useMemo(() => apiGames.map(toMapGame), [apiGames])
+// The games keep the API's shape (`time`, `place`, ...) so they can go straight into Discover's GameCard.
+function MapPage({ games: allGames, gamesLoading, gamesError }) {
+  // The same 7-day strip Discover shows.
+  const [dates] = useState(() => {
+    const today = new Date()
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(today)
+      date.setDate(today.getDate() + i)
+      return date
+    })
+  })
 
   const [locations, setLocations] = useState([])
   const [locationsLoading, setLocationsLoading] = useState(true)
@@ -110,12 +66,6 @@ function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesErr
   const loading = gamesLoading || locationsLoading
   const error = gamesError || locationsError
 
-  const [query, setQuery] = useState('')
-  const [day, setDay] = useState(days[0])
-  const [sport, setSport] = useState(null)
-  const [joinableOnly, setJoinableOnly] = useState(false)
-  const [selectedLocationId, setSelectedLocationId] = useState(null)
-
   // id -> location, built once per locations list, so each game finds its park in one step
   // instead of searching the whole list.
   const locationsById = useMemo(
@@ -123,19 +73,48 @@ function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesErr
     [locations],
   )
 
-  // Every filter narrows the same list, so the markers and the game list
-  // below the map always agree.
+  // Filters. Nothing is selected at first, so the map shows every upcoming game.
+  // `day` is a date string like "Wed Dec 02 2026" (what CalendarBar compares against), or null for all days.
+  const [query, setQuery] = useState('')
+  const [day, setDay] = useState(null)
+  const [sportFilter, setSportFilter] = useState(() => new Set())
+  const [onlyJoinable, setOnlyJoinable] = useState(false)
+  const [selectedLocationId, setSelectedLocationId] = useState(null)
+
+  // Clicking the selected day again goes back to all days.
+  function toggleDay(date) {
+    const clicked = date.toDateString()
+    setDay((previous) => (previous === clicked ? null : clicked))
+  }
+
+  // Same as Discover: a Set, so several sports can be on at once.
+  function toggleSport(sport) {
+    setSportFilter((previous) => {
+      const next = new Set(previous)
+      if (next.has(sport)) next.delete(sport)
+      else next.add(sport)
+      return next
+    })
+  }
+
+  // Every filter narrows the same list, so the markers and the cards always agree.
+  const now = new Date()
   const q = query.trim().toLowerCase()
+  // Compare sports in lowercase, like Discover, so "Beach Volleyball" and "Beach volleyball" match.
+  const selectedSports = new Set(Array.from(sportFilter, (s) => s.toLowerCase()))
   const games = allGames.filter((g) => {
+    const startsAt = new Date(g.time)
     const location = locationsById[g.locationId]
-    if (!sameDay(g.startsAt, day)) return false
-    if (sport && g.sport !== sport) return false
-    if (joinableOnly && g.playerCount >= g.maxPlayers) return false
+    if (startsAt < now) return false // already started
+    if (day && startsAt.toDateString() !== day) return false
+    if (selectedSports.size > 0 && !selectedSports.has(g.sport.toLowerCase())) return false
+    if (onlyJoinable && g.playerCount >= g.maxPlayers) return false
     // Search matches the title, the sport ("soccer") or the park's name.
     // A game can have no location (locationId is optional), so `location` may be undefined.
+    const title = g.title ?? ''
     if (
       q &&
-      !g.title.toLowerCase().includes(q) &&
+      !title.toLowerCase().includes(q) &&
       !g.sport.toLowerCase().includes(q) &&
       !location?.name.toLowerCase().includes(q)
     )
@@ -143,22 +122,30 @@ function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesErr
     return true
   })
 
-  const shownLocations = q
-    ? locations.filter(
-        (l) => l.name.toLowerCase().includes(q) || games.some((g) => g.locationId === l.id),
-      )
-    : locations
+  // How many matching games each park has. Only parks with at least one get a marker.
+  const gameCounts = {}
+  for (const g of games) gameCounts[g.locationId] = (gameCounts[g.locationId] ?? 0) + 1
+  const shownLocations = locations.filter((l) => gameCounts[l.id] > 0)
 
-  const bounds = boundsAround(locations)
-  // Fit around the parks when there are some, otherwise start centered on campus.
+  // The first view fits around every park that has any upcoming game.
+  const parksWithGames = locations.filter((l) =>
+    allGames.some((g) => g.locationId === l.id && new Date(g.time) >= now),
+  )
+  const bounds = boundsAround(parksWithGames)
   const camera = bounds ? { defaultBounds: bounds } : { defaultCenter: UCLA, defaultZoom: 14 }
 
+  // The list on the right: the selected park's games, or every matching game when no park
+  // is selected. Soonest first.
   const selectedLocation = locationsById[selectedLocationId]
-  const selectedGames = games.filter((g) => g.locationId === selectedLocationId)
+  const listedGames = (
+    selectedLocation ? games.filter((g) => g.locationId === selectedLocationId) : games
+  ).toSorted((a, b) => new Date(a.time) - new Date(b.time))
 
   return (
-    <div className="map-page">
-      <h1 className="map-title">Map</h1>
+    <main className="discover-page map-page">
+      <header>
+        <h1>Map</h1>
+      </header>
 
       <label className="map-search">
         <span>Search parks and games</span>
@@ -170,130 +157,85 @@ function MapPage({ user, onSignInNeeded, games: apiGames, gamesLoading, gamesErr
         />
       </label>
 
-      <div className="map-days">
-        {days.map((d) => (
-          <button
-            key={d.toISOString()}
-            type="button"
-            className={sameDay(d, day) ? 'active' : ''}
-            onClick={() => setDay(d)}
-          >
-            {dayLabel(d)}
-          </button>
-        ))}
-      </div>
+      <CalendarBar dateFilter={day} toggleDateFilter={toggleDay} dates={dates} />
 
-      <div className="map-chips">
-        <button
-          type="button"
-          className={joinableOnly ? 'active' : ''}
-          aria-pressed={joinableOnly}
-          onClick={() => setJoinableOnly(!joinableOnly)}
-        >
-          Only joinable games
-        </button>
-        {SPORTS.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={sport === s ? 'active' : ''}
-            aria-pressed={sport === s}
-            onClick={() => setSport(sport === s ? null : s)}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
+      <FilterBar
+        sportFilter={sportFilter}
+        toggleSport={toggleSport}
+        onlyJoinable={onlyJoinable}
+        onToggleJoinable={() => setOnlyJoinable((previous) => !previous)}
+      />
 
       {loading && <p role="status">Loading the map…</p>}
       {error && <p role="alert">Couldn't load the map: {error}</p>}
 
-      {/* Custom markers (AdvancedMarker) only work on a map with a Map ID, so both are required. */}
-      {loading || error ? null : API_KEY && MAP_ID ? (
-        <APIProvider apiKey={API_KEY}>
-          <Map
-            className="map-canvas"
-            mapId={MAP_ID}
-            {...camera}
-            disableDefaultUI
-            zoomControl
-            clickableIcons={false}
-            gestureHandling="cooperative"
-          >
-            {shownLocations.map((location) => {
-              const count = games.filter((g) => g.locationId === location.id).length
-              const state =
-                location.id === selectedLocationId ? 'selected' : count === 0 ? 'empty' : ''
-              return (
-                <AdvancedMarker
-                  key={location.id}
-                  position={{ lat: location.lat, lng: location.lng }}
-                  title={location.name}
-                  onClick={() => setSelectedLocationId(location.id)}
-                >
-                  <div className={`park-marker ${state}`}>
-                    <span className="park-count">{count}</span>
-                    <span className="park-name">{location.name}</span>
-                  </div>
-                </AdvancedMarker>
-              )
-            })}
-          </Map>
-        </APIProvider>
-      ) : (
-        <p className="map-missing-key">
-          Add VITE_GOOGLE_MAPS_API_KEY and VITE_GOOGLE_MAP_ID to client/.env, then restart the
-          client.
-        </p>
-      )}
+      {/* Map on the left, the selected park's games on the right (stacked on phones). */}
+      {!loading && !error && (
+        <div className="map-layout">
+          {/* Custom markers (AdvancedMarker) only work on a map with a Map ID, so both are required. */}
+          {API_KEY && MAP_ID ? (
+            <APIProvider apiKey={API_KEY}>
+              <Map
+                className="map-canvas"
+                mapId={MAP_ID}
+                {...camera}
+                disableDefaultUI
+                zoomControl
+                clickableIcons={false}
+                // "greedy": scrolling zooms and dragging pans right away, like on Google Maps.
+                gestureHandling="greedy"
+                onClick={() => setSelectedLocationId(null)}
+              >
+                {shownLocations.map((location) => {
+                  const selected = location.id === selectedLocationId
+                  const count = gameCounts[location.id]
+                  return (
+                    <AdvancedMarker
+                      key={location.id}
+                      position={{ lat: location.lat, lng: location.lng }}
+                      title={location.name}
+                      // The selected pin draws on top of nearby ones.
+                      zIndex={selected ? 10 : 1}
+                      // Clicking the selected pin again goes back to all games.
+                      onClick={() => setSelectedLocationId(selected ? null : location.id)}
+                    >
+                      {/* The park's name shows on hover (the marker's title) and above the cards. */}
+                      <div className={selected ? 'park-pin selected' : 'park-pin'}>
+                        <span className="park-pin-count">{count}</span>
+                      </div>
+                    </AdvancedMarker>
+                  )
+                })}
+              </Map>
+            </APIProvider>
+          ) : (
+            <p className="map-missing-key">
+              Add VITE_GOOGLE_MAPS_API_KEY and VITE_GOOGLE_MAP_ID to client/.env, then restart the
+              client.
+            </p>
+          )}
 
-      <p className="map-caption">
-        The number on a marker is the games on {dayLabel(day)}. Select a park to see its games.
-      </p>
-
-      {selectedLocation && (
-        <section className="park-games">
-          <h2>{selectedLocation.name}</h2>
-          <p className="park-meta">
-            <FaLocationPin /> {selectedGames.length} game{selectedGames.length === 1 ? '' : 's'} on{' '}
-            {dayLabel(day)} <span>|</span> {formatMiles(milesBetween(UCLA, selectedLocation))}
-          </p>
-
-          {selectedGames.length === 0 && <p>No games here that match your filters.</p>}
-
-          {selectedGames.map((game) => (
-            <article key={game.id} className="map-game-card">
-              <p className="card-sport">{game.sport}</p>
-              <h3>{game.title}</h3>
-              <p className="card-time">
-                <FaClock />{' '}
-                {game.startsAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          <section className="map-side" aria-labelledby="park-heading">
+            <h2 id="park-heading">{selectedLocation ? selectedLocation.name : 'Upcoming games'}</h2>
+            {listedGames.length > 0 ? (
+              <ul className="game-list">
+                {listedGames.map((game) => (
+                  <li key={game.id}>
+                    <GameCard game={game} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="map-side-empty">
+                {selectedLocation
+                  ? `No games at ${selectedLocation.name} match your filters.`
+                  : 'No upcoming games match your filters.'}
               </p>
-              <p className="card-meta">
-                <FaLocationPin /> {selectedLocation.name} <span>|</span> <FaLocationArrow />{' '}
-                {formatMiles(milesBetween(UCLA, selectedLocation))} <span>|</span> <MdBarChart />{' '}
-                {game.skill}
-              </p>
-              <div className="card-actions">
-                {/* TODO: join through POST /api/game-details/:id/join (next PR) */}
-                <button
-                  type="button"
-                  disabled={game.playerCount >= game.maxPlayers}
-                  onClick={() => {
-                    if (!user) onSignInNeeded()
-                  }}
-                >
-                  {game.playerCount >= game.maxPlayers ? 'Game full' : 'Join game'}
-                </button>
-                <span>
-                  <IoPerson /> {game.playerCount} / {game.maxPlayers}
-                </span>
-              </div>
-            </article>
-          ))}
-        </section>
+            )}
+          </section>
+        </div>
       )}
-    </div>
+    </main>
   )
 }
 
