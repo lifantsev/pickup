@@ -9,7 +9,7 @@ const router = Router()
 
 // Keep in sync with client/src/sports.js
 const SPORTS = [
-  'Soccer', 'Basketball', 'Beach volleyball', 'Tennis', 'Pickleball', 'Badminton',
+  'Soccer', 'Basketball', 'Volleyball', 'Beach volleyball', 'Tennis', 'Pickleball', 'Badminton',
   'Table tennis', 'Flag football', 'Ultimate', 'Baseball', 'Spikeball',
 ]
 const SKILLS = ['All levels', 'Beginner', 'Intermediate', 'Advanced']

@@ -1,11 +1,14 @@
+import { OTHER_SPORT, isOtherSport } from './sports.js'
 export const SKILLS = ['All levels', 'Beginner', 'Intermediate', 'Advanced']
 export const RADII_MI = [1, 3, 5, 10, 25]
 
 const clean = (text) => String(text ?? '').trim().toLowerCase()
 
 // Case doesn't matter. Nothing selected means any sport.
+// "Other" matches any sport that isn't one of the standard ones (see sports.js).
 export const matchesSport = (game, sports) =>
-  sports.size === 0 || [...sports].some((sport) => clean(sport) === clean(game.sport))
+  sports.size === 0
+  || [...sports].some((sport) => clean(sport) === clean(game.sport) || (sport === OTHER_SPORT && isOtherSport(game.sport)))
 
 // "All levels" games are open to everyone, so they match whichever level is selected.
 export const matchesSkill = (game, skills) =>

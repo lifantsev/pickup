@@ -2,7 +2,7 @@ import { FaSliders } from 'react-icons/fa6'
 import FilterDropdown from './FilterDropdown.jsx'
 import SportIcon from './SportIcon.jsx'
 import { RADII_MI, SKILLS } from './filterOptions.js'
-import { SPORTS } from './sports.js'
+import { OTHER_SPORT, SPORTS } from './sports.js'
 
 // A row of on/off chips. `selected(option)` says whether one is on; `onPick(option)` flips it.
 function Chips({ legend, options, selected, onPick, render = (option) => option, disabled = false }) {
@@ -51,7 +51,7 @@ function FilterPanel({
         <div className="filters-body">
           <Chips
             legend="Sport"
-            options={SPORTS}
+            options={[...SPORTS, OTHER_SPORT]}
             selected={(sport) => sportFilter.has(sport)}
             onPick={toggleSport}
             render={(sport) => (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DayPicker } from 'react-day-picker'
 import 'react-day-picker/style.css'
 import { Link, useNavigate } from 'react-router-dom'
@@ -6,6 +6,8 @@ import { api } from '../api.js'
 import { SPORTS } from '../sports.js'
 import './CreateGame.css'
 import TimePicker from '../TimePicker.jsx'
+import ComboBox from '../ComboBox.jsx'
+import SportIcon from '../SportIcon.jsx'
 import NumberStepper from '../NumberStepper.jsx'
 import { SKILLS } from '../filterOptions.js' // same list and order as Discover's filters
 
@@ -15,7 +17,8 @@ const MAX_PLAYERS = 30
 const ADD_NEW = '__add_new__'
 // Minutes
 // The lengths a game can have, in minutes, picked from a row of tiles like Skill level.
-const DURATIONS = [30, 60, 90, 120, 150, 180, 240]
+// Minutes. The last one reads "4+ hr": longer games are saved as 4 hours.
+const DURATIONS = [30, 60, 90, 120, 150, 180, 210, 240]
 
 // Validates a new location's address and resolves it to coordinates via Google's Geocoding API.
 async function geocodeAddress(address) {
@@ -58,15 +61,9 @@ const formatTime = ({ hours, minutes }) =>
 const formatDate = (date) =>
   date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 
-// "45 min", "2 hr" or "1 hr 30 min".
-function formatDuration(mins) {
-  const hours = Math.floor(mins / 60)
-  const rest = mins % 60
-  return [hours && `${hours} hr`, rest && `${rest} min`].filter(Boolean).join(' ')
-}
-
-// "30 min", "1 hr", "1.5 hr", for the duration tiles.
-const shortDuration = (mins) => (mins < 60 ? `${mins} min` : `${mins / 60} hr`)
+// "30 min", "1 hr", "1.5 hr", "4+ hr", for the duration dropdown.
+const shortDuration = (mins) =>
+  mins < 60 ? `${mins} min` : mins >= 240 ? '4+ hr' : `${mins / 60} hr`
 
 // A row of tiles where one can be picked (radio buttons underneath).
 function Tiles({ name, options, value, onChange, className = '', labelledBy }) {
@@ -175,20 +172,9 @@ function CreateGame({ games, user }) {
   const navigate = useNavigate()
   const formRef = useRef(null)
 
-  // The same sports Discover filters by, in the same order, so the two pages agree. Anything a
-  // game already uses that isn't on that list is kept at the end, so older games stay pickable.
-  // Matching ignores case, so "pickleball" doesn't appear next to "Pickleball".
-  const sportOptions = useMemo(() => {
-    const seen = new Set(SPORTS.map((s) => s.toLowerCase()))
-    const extras = []
-    for (const game of games ?? []) {
-      const name = typeof game.sport === 'string' ? game.sport.trim() : ''
-      if (!name || seen.has(name.toLowerCase())) continue
-      seen.add(name.toLowerCase())
-      extras.push(name)
-    }
-    return [...SPORTS, ...extras.sort((a, b) => a.localeCompare(b))]
-  }, [games])
+  // Only the standard sports, the same ones Discover filters by. Sports typed in with "Other…" on
+  // older games aren't listed, so the list stays short.
+  const sportOptions = SPORTS.map((name) => ({ value: name, label: name, icon: <SportIcon sport={name} /> }))
 
   const [sport, setSport] = useState('')
   const [customSport, setCustomSport] = useState('')
@@ -320,19 +306,18 @@ function CreateGame({ games, user }) {
           <legend>Sport</legend>
           <Field id="game-sport" label="Sport" hideLabel error={errors.sport}>
             {(props) => (
-              <select
+              <ComboBox
                 {...props}
-                className={`create-input${sport ? '' : ' empty'}`}
                 value={sport}
-                onChange={(e) => {
-                  setSport(e.target.value)
+                onChange={(value) => {
+                  setSport(value)
                   clearError('sport', 'customSport')
                 }}
-              >
-                <option value="" disabled>Choose a sport</option>
-                {sportOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-                <option value={ADD_NEW}>Other…</option>
-              </select>
+                options={sportOptions}
+                extra={{ value: ADD_NEW, label: 'Other…' }}
+                placeholder="Choose a sport"
+                searchLabel="Search sports"
+              />
             )}
           </Field>
           {sport === ADD_NEW && (
@@ -383,39 +368,37 @@ function CreateGame({ games, user }) {
               }}
             </Field>
           </div>
-          <div className="create-field">
-            <div className="create-duration-label">
-              <span id="game-duration">Duration</span>
-              <output aria-live="polite">{formatDuration(durationMins)}</output>
-            </div>
-            <Tiles
-              name="duration"
-              className="create-durations"
-              labelledBy="game-duration"
-              options={DURATIONS.map((mins) => ({ value: mins, label: shortDuration(mins) }))}
-              value={durationMins}
-              onChange={setDurationMins}
-            />
-          </div>
+          <Field id="game-duration" label="Duration" className="create-narrow">
+            {(props) => (
+              <ComboBox
+                {...props}
+                value={durationMins}
+                onChange={setDurationMins}
+                options={DURATIONS.map((mins) => ({ value: mins, label: shortDuration(mins) }))}
+                placeholder="Choose a length"
+                searchLabel="Duration"
+                searchable={false}
+              />
+            )}
+          </Field>
         </fieldset>
 
         <fieldset>
           <legend>Where</legend>
-          <Field id="game-venue" label="Venue" error={errors.location}>
+          <Field id="game-venue" label="Venue" hideLabel error={errors.location}>
             {(props) => (
-              <select
+              <ComboBox
                 {...props}
-                className={`create-input${locationId ? '' : ' empty'}`}
                 value={locationId}
-                onChange={(e) => {
-                  setLocationId(e.target.value)
+                onChange={(value) => {
+                  setLocationId(value)
                   clearError('location', 'locationName', 'address')
                 }}
-              >
-                <option value="" disabled>Choose a venue</option>
-                {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-                <option value={ADD_NEW}>Add a new venue…</option>
-              </select>
+                options={locations.map((l) => ({ value: String(l.id), label: l.name, hint: l.address }))}
+                extra={{ value: ADD_NEW, label: 'Add a new venue…' }}
+                placeholder="Choose a venue"
+                searchLabel="Search venues"
+              />
             )}
           </Field>
           {selectedLocation && (

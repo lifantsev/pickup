@@ -4,6 +4,8 @@ import {
   TbBallBasketball,
   TbBallFootball,
   TbBallTennis,
+  TbBallVolleyball,
+  TbDots,
   TbMapPin,
   TbPingPong,
   TbPlayVolleyball,
@@ -71,6 +73,7 @@ const Spikeball = (props) => (
 const ICONS = {
   soccer: TbBallFootball,
   basketball: TbBallBasketball,
+  volleyball: TbBallVolleyball,
   'beach volleyball': TbPlayVolleyball,
   tennis: TbBallTennis,
   pickleball: Pickleball,
@@ -80,6 +83,8 @@ const ICONS = {
   ultimate: Ultimate,
   baseball: TbBallBaseball,
   spikeball: Spikeball,
+  // The "Other" filter choice.
+  other: TbDots,
 }
 
 // Like sportImage in sports.js: case and stray spaces don't matter, and unknown sports get a pin.

@@ -24,7 +24,7 @@ const PROFILE_FIELDS = new Set(['name', 'bio', 'sports', 'homeLocation', 'onboar
 const MAX_NAME_LENGTH = 60 // same as the sign-up form
 // Same list games use (routes/gameDetails.js and client/src/sports.js).
 const SPORTS = new Set([
-  'Soccer', 'Basketball', 'Beach volleyball', 'Tennis', 'Pickleball', 'Badminton',
+  'Soccer', 'Basketball', 'Volleyball', 'Beach volleyball', 'Tennis', 'Pickleball', 'Badminton',
   'Table tennis', 'Flag football', 'Ultimate', 'Baseball', 'Spikeball',
 ])
 const SKILLS = new Set(['All levels', 'Beginner', 'Intermediate', 'Advanced'])
