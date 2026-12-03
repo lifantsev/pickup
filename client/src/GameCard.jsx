@@ -6,7 +6,7 @@ import volleyballImg from './assets/images/beach-volleyball-court.svg'
 import { FaChevronRight, FaLocationPin } from 'react-icons/fa6'
 import { FaClock, FaRunning } from 'react-icons/fa'
 import { IoPerson } from 'react-icons/io5'
-import { joinGame } from './api.js'
+import { joinGame, leaveGame } from './api.js'
 import { joinStatus } from './joinStatus.js'
 
 const sportImages = {
@@ -18,23 +18,30 @@ const sportImages = {
 // TODOs for the diagonal card layout are in index.css and todo.txt.
 function GameCard({ game, miles, showDate, onGameChange, onReload }) {
   const { search } = useLocation()
-  const [joining, setJoining] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [joinError, setJoinError] = useState(null)
+  // Whether to offer LEAVE. Set when the pointer arrives, so right after joining you see JOINED.
+  const [showLeave, setShowLeave] = useState(false)
   const { label, kind } = joinStatus(game)
+  const joined = kind === 'joined'
 
-  const handleJoin = async () => {
-    setJoining(true)
+  const handleJoinClick = async (event) => {
+    if (event.detail > 1) return // the second click of a double-click would undo the first
+    setBusy(true)
     setJoinError(null)
     try {
-      const { players } = await joinGame(game.id)
-      onGameChange(game.id, { playerCount: players.length, viewerStatus: 'joined' })
+      const { players } = await (joined ? leaveGame(game.id) : joinGame(game.id))
+      onGameChange(game.id, { playerCount: players.length, viewerStatus: joined ? 'none' : 'joined' })
     } catch (err) {
       setJoinError(err.message)
       onReload() // the card was probably out of date, e.g. someone took the last spot
     } finally {
-      setJoining(false)
+      setBusy(false)
+      setShowLeave(false)
     }
   }
+
+  const buttonText = busy ? (joined ? 'LEAVING…' : 'JOINING…') : joined && showLeave ? 'LEAVE' : label
 
   const startsAt = new Date(game.time).toLocaleTimeString([], {
     hour: '2-digit',
@@ -67,8 +74,16 @@ function GameCard({ game, miles, showDate, onGameChange, onReload }) {
             <span className="card-label"><FaRunning aria-hidden="true" /><span>{game.skill}</span></span>
           </div>
           <div className="card-actions">
-            <button type="button" className={`join-button ${kind}`} onClick={handleJoin} disabled={kind !== 'open' || joining}>
-              {joining ? 'JOINING…' : label}
+            <button
+              type="button"
+              className={`join-button ${kind}${joined && showLeave ? ' leave' : ''}`}
+              onClick={handleJoinClick}
+              onMouseEnter={() => setShowLeave(true)}
+              onMouseLeave={() => setShowLeave(false)}
+              disabled={busy || (kind !== 'open' && !joined)}
+              aria-label={joined && !busy ? `Joined, ${game.playerCount} of ${game.maxPlayers} players. Leave game` : undefined}
+            >
+              <span className={joined ? 'join-label' : undefined}>{buttonText}</span>
               <span className="join-count">
                 <IoPerson aria-hidden="true" />
                 {game.playerCount} / {game.maxPlayers}

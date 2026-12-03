@@ -91,10 +91,6 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
     games.filter((game) => matchesDate(game) && matchesFilters(game)),
     userLocation,
   )
-  const anyDistance = visibleGames.some((game) => gameMiles(game, userLocation) !== null)
-  const sortNote = !anyDistance
-    ? 'Soonest first'
-    : `Soonest first, then closest to ${userLocation.source === 'home' ? 'your home location' : 'you'}`
 
   return (
     <main className="discover-page">
@@ -115,7 +111,6 @@ function Discover({ games, loading, error, userLocation, onGameChange, onReload 
 
       <section className="card-section" aria-labelledby="games-heading">
         <h2 id="games-heading">Upcoming games</h2>
-        {!loading && !error && visibleGames.length > 0 && <p className="sort-note">{sortNote}</p>}
         {loading && <p role="status">Loading games…</p>}
         {error && <p role="alert">Couldn't load games: {error}</p>}
         {!loading && !error && visibleGames.length === 0 && (

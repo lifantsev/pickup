@@ -421,8 +421,19 @@ h3 {
   outline-offset: 2px;
 }
 
-.join-button.mine {
+.join-button.mine,
+.join-button.joined {
   background-color: var(--label);
+}
+
+/* Keeps the button the same width when JOINED swaps to LEAVE under the pointer. */
+.join-label {
+  min-width: 4.2em;
+  text-align: left;
+}
+
+.join-button.joined.leave {
+  background-color: var(--accent-2);
 }
 
 .join-button:disabled:hover {
@@ -471,11 +482,6 @@ h3 {
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
-}
-
-.sort-note {
-  margin: 0;
-  font-size: 14px;
 }
 
 .join-error {
