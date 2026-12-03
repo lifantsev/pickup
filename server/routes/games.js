@@ -68,8 +68,10 @@ router.post('/:id/participants', async (req, res, next) => {
 
 router.post('/', async (req, res, next) => {
     const { sport, locationId, time, ownerId, title, skill, maxPlayers, durationMin } = req.body
-    if (!sport || !locationId || !time || !ownerId)
-        return res.status(400).json({ error: 'One of required fields for game creation is missing: sport, locationId, time, ownerId'})
+    if (!sport)      return res.status(400).json({ error: 'Game creation: Missing sport field'})
+    if (!locationId) return res.status(400).json({ error: 'Game creation: Missing location field'})
+    if (!time)       return res.status(400).json({ error: 'Game creation: Missing time field'})
+    if (!ownerId)    return res.status(400).json({ error: 'Game creation: Missing ownerId field'})
 
     if (title != null && (typeof title !== 'string' || !title.trim()))
         return res.status(400).json({ error: 'Title must be a non-empty string' })
